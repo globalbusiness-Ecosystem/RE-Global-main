@@ -279,3 +279,76 @@ export const DISTRIBUTIONS = {
   approveBtn: { ar: 'اعتماد وإنشاء المستحقات', en: 'Approve and create the payouts' },
   locked: { ar: '🔒 الاعتماد مقفول', en: '🔒 Approval is locked' },
 } as const satisfies Record<string, Bi>;
+
+export const BOOKINGS = {
+  status_confirmed: { ar: 'مؤكد', en: 'Confirmed' },
+  status_review: { ar: 'مراجعة', en: 'Needs review' },
+  status_cancelled: { ar: 'ملغي', en: 'Cancelled' },
+  confirmCard: {
+    ar: 'تلغي حجز {name} (دفع ببطاقة {amount} {currency})؟ الأيام هترجع متاحة، لكن الاسترداد لازم تعمله بنفسك من لوحة شركة الدفع.',
+    en: 'Cancel {name}’s booking (paid by card, {amount} {currency})? The days become available again, but you must refund it yourself from the payment provider dashboard.',
+  },
+  confirmPi: { ar: 'تلغي حجز @{name} وترجّعله {amount} π؟ الأيام هترجع متاحة.', en: 'Cancel @{name}’s booking and refund {amount} π? The days become available again.' },
+  title: { ar: '🗓️ الحجوزات', en: '🗓️ Bookings' },
+  confirmed: { ar: 'حجوزات مؤكدة', en: 'Confirmed bookings' },
+  upcoming: { ar: 'قادمة', en: 'Upcoming' },
+  nights: { ar: 'إجمالي الليالي', en: 'Total nights' },
+  revenue: { ar: 'الإيراد', en: 'Revenue' },
+  reviewWarn: { ar: '⚠️ {n} حجز محتاج مراجعة (الضيف دفع بعد ما الأيام اتاخدت). الغيه عشان يتعمله استرداد.', en: '⚠️ {n} bookings need review (the guest paid after the days were taken). Cancel them so they get refunded.' },
+  nightsN: { ar: '· {n} ليلة', en: '· {n} nights' },
+  guestsN: { ar: '· {n} ضيف', en: '· {n} guests' },
+  cancelBtn: { ar: 'إلغاء + استرداد', en: 'Cancel and refund' },
+} as const satisfies Record<string, Bi>;
+
+export const ARRIVALS = {
+  title: { ar: '🛎️ الوصول والمغادرة', en: '🛎️ Arrivals and departures' },
+  windowDays: { ar: '{n} أيام', en: '{n} days' },
+  arrivals: { ar: 'وصول', en: 'Arrivals' },
+  departures: { ar: 'مغادرة', en: 'Departures' },
+  guestsArriving: { ar: 'ضيوف واصلين', en: 'Arriving guests' },
+  none: { ar: 'مفيش وصول ولا مغادرة في الفترة دي.', en: 'No arrivals or departures in this period.' },
+  today: { ar: 'النهارده', en: 'Today' },
+  arrivalsHead: { ar: '⬇️ وصول ({n})', en: '⬇️ Arrivals ({n})' },
+  departuresHead: { ar: '⬆️ مغادرة ({n})', en: '⬆️ Departures ({n})' },
+  nightsN: { ar: '{n} ليلة', en: '{n} nights' },
+  guestsN: { ar: '{n} ضيف', en: '{n} guests' },
+} as const satisfies Record<string, Bi>;
+
+export const OCCUPANCY = {
+  title: { ar: '📊 الإشغال', en: '📊 Occupancy' },
+  windowDays: { ar: '{n} يوم', en: '{n} days' },
+  rate: { ar: 'نسبة الإشغال', en: 'Occupancy rate' },
+  bookedNights: { ar: 'ليالي محجوزة', en: 'Booked nights' },
+  blockedNights: { ar: 'ليالي مقفولة', en: 'Blocked nights' },
+  booked: { ar: 'محجوز {n}', en: 'Booked {n}' },
+  blocked: { ar: 'مقفول {n}', en: 'Blocked {n}' },
+  free: { ar: 'فاضي {n}', en: 'Free {n}' },
+  nextFree: { ar: 'أول ليلة فاضية: {d}', en: 'First free night: {d}' },
+  raise: { ar: '📈 الطلب عالي: فكّر ترفع السعر', en: '📈 Demand is high: consider raising the price' },
+  lower: { ar: '📉 الإشغال ضعيف: فكّر تعمل عرض أو تخفّض السعر', en: '📉 Occupancy is low: consider an offer or a lower price' },
+} as const satisfies Record<string, Bi>;
+
+export const BLOCKS = {
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+  closed: { ar: '✅ الأيام اتقفلت', en: '✅ The days were closed' },
+  confirmOpen: { ar: 'تفتح الأيام من {start} إلى {end} تاني؟', en: 'Open the days from {start} to {end} again?' },
+  title: { ar: '🔒 قفل أيام على فندق / إيجار', en: '🔒 Close dates on a hotel / rental' },
+  intro: {
+    ar: 'الأيام المقفولة مش بتتحجز ولا بتتدفع. لو فيها حجز ضيف، الغي الحجز الأول من لوحة الحجوزات.',
+    en: 'Closed days cannot be booked or paid for. If a guest booking is on them, cancel the booking first from the Bookings panel.',
+  },
+  icalIntro: {
+    ar: 'رابط التقويم (iCal) — حطه في Google Calendar أو Airbnb أو Booking عشان الأيام المحجوزة تتزامن:',
+    en: 'Calendar link (iCal): add it to Google Calendar, Airbnb or Booking so the booked days sync:',
+  },
+  icalAria: { ar: 'رابط التقويم (iCal)', en: 'Calendar link (iCal)' },
+  copy: { ar: 'انسخ', en: 'Copy' },
+  copied: { ar: '✅ الرابط اتنسخ', en: '✅ Link copied' },
+  property: { ar: 'العقار', en: 'Property' },
+  choose: { ar: '— اختار —', en: '— Choose —' },
+  from: { ar: 'من (أول ليلة)', en: 'From (first night)' },
+  to: { ar: 'إلى (يوم الخروج)', en: 'To (check-out day)' },
+  note: { ar: 'ملاحظة (اختياري، مثلاً: صيانة)', en: 'Note (optional, e.g. maintenance)' },
+  closeBtn: { ar: 'اقفل الأيام دي', en: 'Close these days' },
+  openBtn: { ar: 'افتح', en: 'Open' },
+} as const satisfies Record<string, Bi>;

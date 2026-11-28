@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import type { AdminLang } from '@/lib/admin-i18n';
 import { pick, type Bi, type Vars } from '@/lib/admin-panels-i18n';
 
@@ -8,8 +8,9 @@ import { pick, type Bi, type Vars } from '@/lib/admin-panels-i18n';
 export const AdminLangContext = createContext<{ lang: AdminLang; setLang: (l: AdminLang) => void }>({ lang: 'ar', setLang: () => undefined });
 export const useAdminLang = () => useContext(AdminLangContext);
 
-/** The texts of one panel in the chosen language: t('key', { n: 3 }). The panel never tests the language itself. */
+/** The texts of one panel in the chosen language: t('key', { n: 3 }). The panel never tests the language itself. t keeps its identity until the language changes, so it is safe in effect dependencies. */
 export function useLabels<D extends Record<string, Bi>>(dict: D) {
   const { lang } = useAdminLang();
-  return { lang, t: (key: keyof D & string, vars?: Vars) => pick(dict, key, lang, vars) };
+  const t = useCallback((key: keyof D & string, vars?: Vars) => pick(dict, key, lang, vars), [dict, lang]);
+  return { lang, t };
 }

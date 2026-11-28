@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
 import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { BOOKINGS } from '@/lib/admin-panels-i18n';
 
 type Booking = { id: string; propertyTitle: string; propertyType: string; username: string; start: string; end: string; nights: number; amount: number; currency?: string; status: string; guests?: number; note?: string };
 type Data = { totals: { confirmed: number; upcoming: number; nights: number; revenue: number; review: number }; bookings: Booking[] };
 
-const LABEL: Record<string, string> = { confirmed: 'مؤكد', review: 'مراجعة', cancelled: 'ملغي' };
+type Key = keyof typeof BOOKINGS;
+const isKey = (k: string): k is Key => k in BOOKINGS;
 
 // Admin view of dated bookings (rent / hotel): what is booked, what needs a look, and cancel + refund.
 export default function BookingsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(BOOKINGS);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -24,7 +28,7 @@ export default function BookingsPanel({ onUnauthorized }: { onUnauthorized: () =
 
   const cancel = async (b: Booking) => {
     const card = b.currency && b.currency !== 'Pi';
-    if (!window.confirm(card ? `تلغي حجز ${b.username} (دفع ببطاقة ${b.amount} ${b.currency})؟ الأيام هترجع متاحة، لكن الاسترداد لازم تعمله بنفسك من لوحة شركة الدفع.` : `تلغي حجز @${b.username} وترجّعله ${b.amount} π؟ الأيام هترجع متاحة.`)) return;
+    if (!window.confirm(card ? t('confirmCard', { name: b.username, amount: b.amount, currency: b.currency ?? '' }) : t('confirmPi', { name: b.username, amount: b.amount }))) return;
     setBusy(b.id); setError('');
     try {
       await adminApi('/api/admin/bookings', { method: 'PATCH', body: JSON.stringify({ id: b.id }) });
@@ -38,17 +42,17 @@ export default function BookingsPanel({ onUnauthorized }: { onUnauthorized: () =
   if (!data.bookings.length) return null;
   const { totals } = data;
   return (
-    <Card title="🗓️ الحجوزات" right={<Btn small onClick={() => downloadCsv('bookings', ['id', 'property', 'guest', 'start', 'end', 'nights', 'amount', 'status', 'request'], data.bookings.map((x) => [x.id, x.propertyTitle, x.username, x.start, x.end, x.nights, x.amount, x.status, x.note ?? '']))}>⬇️ CSV</Btn>}>
+    <Card title={t('title')} right={<Btn small onClick={() => downloadCsv('bookings', ['id', 'property', 'guest', 'start', 'end', 'nights', 'amount', 'status', 'request'], data.bookings.map((x) => [x.id, x.propertyTitle, x.username, x.start, x.end, x.nights, x.amount, x.status, x.note ?? '']))}>⬇️ CSV</Btn>}>
       {error && <p className="mb-2 text-xs text-red-300">❌ {error}</p>}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="حجوزات مؤكدة" value={totals.confirmed} />
-        <Stat label="قادمة" value={totals.upcoming} />
-        <Stat label="إجمالي الليالي" value={totals.nights} />
-        <Stat label="الإيراد" value={`${totals.revenue} π`} />
+        <Stat label={t('confirmed')} value={totals.confirmed} />
+        <Stat label={t('upcoming')} value={totals.upcoming} />
+        <Stat label={t('nights')} value={totals.nights} />
+        <Stat label={t('revenue')} value={`${totals.revenue} π`} />
       </div>
       {totals.review > 0 && (
         <div className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
-          ⚠️ {totals.review} حجز محتاج مراجعة (الضيف دفع بعد ما الأيام اتاخدت). الغيه عشان يتعمله استرداد.
+          {t('reviewWarn', { n: totals.review })}
         </div>
       )}
       <div className="space-y-2">
@@ -59,15 +63,15 @@ export default function BookingsPanel({ onUnauthorized }: { onUnauthorized: () =
               <span className="shrink-0 text-xs text-foreground/80">{b.amount} {b.currency && b.currency !== 'Pi' ? b.currency : 'π'}</span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-              <Badge tone={b.status === 'confirmed' ? 'green' : b.status === 'review' ? 'red' : 'gray'}>{LABEL[b.status] ?? b.status}</Badge>
+              <Badge tone={b.status === 'confirmed' ? 'green' : b.status === 'review' ? 'red' : 'gray'}>{isKey(`status_${b.status}`) ? t(`status_${b.status}` as Key) : b.status}</Badge>
               <span>@{b.username}</span>
               <span dir="ltr">{b.start} → {b.end}</span>
-              <span>· {b.nights} ليلة</span>
-              {b.guests ? <span>· {b.guests} ضيف</span> : null}
+              <span>{t('nightsN', { n: b.nights })}</span>
+              {b.guests ? <span>{t('guestsN', { n: b.guests })}</span> : null}
             </div>
             {b.note ? <p className="mt-2 whitespace-pre-line break-words rounded-lg bg-muted p-2 text-xs text-yellow-200">💬 {b.note}</p> : null}
             {(b.status === 'confirmed' || b.status === 'review') && (
-              <div className="mt-2"><Btn small kind="danger" onClick={() => cancel(b)} disabled={busy === b.id}>إلغاء + استرداد</Btn></div>
+              <div className="mt-2"><Btn small kind="danger" onClick={() => cancel(b)} disabled={busy === b.id}>{t('cancelBtn')}</Btn></div>
             )}
           </div>
         ))}
