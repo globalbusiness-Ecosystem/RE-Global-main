@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { keyTab, pickTab } from '@/lib/sub-tabs';
+import { groupTabs, keyTab, pickTab } from '@/lib/sub-tabs';
 import { GOLD } from './admin-ui';
 import { NAV_EVENT, SUB_STORE_PREFIX } from '@/lib/admin-nav';
 import { useAdminLang } from './admin-lang';
-import { subLabel } from '@/lib/admin-i18n';
+import { groupLabel, subLabel } from '@/lib/admin-i18n';
 
-type SubTab = { id: string; icon: string; label: string; badge?: number; render: () => ReactNode };
+type SubTab = { id: string; icon: string; label: string; badge?: number; group?: string; render: () => ReactNode };
 
 const KEY = SUB_STORE_PREFIX;
 
@@ -58,6 +58,7 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
   };
 
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
+  const sections = groupTabs(tabs);
   if (!current) return null;
 
   return (
@@ -67,9 +68,13 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
         role="tablist"
         aria-orientation="horizontal"
         onKeyDown={onKey}
-        className="sticky top-[52px] z-[9] -mx-1 flex gap-1.5 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur md:static md:flex-wrap md:overflow-visible"
+        className="sticky top-[52px] z-[9] -mx-1 flex gap-3 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur md:static md:flex-wrap md:overflow-visible md:gap-x-5 md:gap-y-3"
       >
-        {tabs.map((t) => {
+        {sections.map((sec, si) => (
+          <div key={sec.group ?? `g${si}`} role="presentation" className="flex shrink-0 flex-col gap-1 md:shrink">
+            {sec.group && <span className="px-1 text-[11px] font-semibold text-muted-foreground">{groupLabel(sec.group, lang)}</span>}
+            <div role="presentation" className="flex gap-1.5 md:flex-wrap">
+        {sec.tabs.map((t) => {
           const on = t.id === current.id;
           return (
             <button
@@ -91,6 +96,9 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
             </button>
           );
         })}
+            </div>
+          </div>
+        ))}
       </div>
       <div role="tabpanel" id={`sp-${storeKey}`} aria-labelledby={`st-${storeKey}-${current.id}`} className="space-y-3">
         {current.render()}

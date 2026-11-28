@@ -52,12 +52,12 @@ const GRANTS: Record<AdminRole, Grant> = {
 
 /** Which main tabs of the panel a role sees (the server enforces the real limits; this only hides what would be refused). */
 export const TAB_ACCESS: Record<AdminRole, string[]> = {
-  owner: ['dashboard', 'properties', 'payments', 'users', 'content', 'admins'],
-  compliance: ['dashboard', 'payments', 'users'],
-  reviewer: ['dashboard', 'payments'],
-  finance: ['dashboard', 'payments', 'users'],
-  content: ['dashboard', 'properties', 'content'],
-  viewer: ['dashboard', 'properties', 'content'],
+  owner: ['dashboard', 'alerts', 'properties', 'payments', 'users', 'content', 'admins'],
+  compliance: ['dashboard', 'alerts', 'payments', 'users'],
+  reviewer: ['dashboard', 'alerts', 'payments'],
+  finance: ['dashboard', 'alerts', 'payments', 'users'],
+  content: ['dashboard', 'alerts', 'properties', 'content'],
+  viewer: ['dashboard', 'alerts', 'properties', 'content'],
 };
 
 export const isRole = (v: unknown): v is AdminRole => typeof v === 'string' && (ROLES as readonly string[]).includes(v);

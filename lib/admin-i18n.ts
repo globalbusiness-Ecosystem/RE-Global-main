@@ -13,6 +13,7 @@ export const dirOf = (l: AdminLang): 'rtl' | 'ltr' => (l === 'en' ? 'ltr' : 'rtl
 
 export const SHELL = {
   tab_dashboard: { ar: 'الرئيسية', en: 'Home' },
+  tab_alerts: { ar: 'التنبيهات', en: 'Alerts' },
   tab_properties: { ar: 'العقارات', en: 'Properties' },
   tab_payments: { ar: 'المدفوعات', en: 'Payments' },
   tab_users: { ar: 'المستخدمون', en: 'Users' },
@@ -30,6 +31,7 @@ export const SHELL = {
   sidebarAria: { ar: 'القائمة الجانبية', en: 'Side menu' },
   sectionsAria: { ar: 'الأقسام', en: 'Sections' },
   bottomAria: { ar: 'التنقل السفلي', en: 'Bottom navigation' },
+  alertsAria: { ar: 'التنبيهات', en: 'Alerts' },
   langSwitch: { ar: 'English', en: 'العربية' },
   langSwitchShort: { ar: 'EN', en: 'ع' },
   langAria: { ar: 'تغيير اللغة إلى الإنجليزية', en: 'Switch language to Arabic' },
@@ -41,6 +43,14 @@ export const tabLabel = (id: string, lang: AdminLang, fallback = ''): string => 
   const k = `tab_${id}` as ShellKey;
   return k in SHELL ? SHELL[k][lang] : fallback;
 };
+
+/** Names of the groups inside a section bar (a tab can say which group it belongs to). */
+export const GROUPS = {
+  money: { ar: 'الفلوس', en: 'Money' },
+  trust: { ar: 'الهوية والامتثال', en: 'Identity and compliance' },
+  stays: { ar: 'الحجوزات والتقييمات', en: 'Stays and reviews' },
+} as const;
+export const groupLabel = (id: string, lang: AdminLang): string => (id in GROUPS ? GROUPS[id as keyof typeof GROUPS][lang] : id);
 
 /** The section name for a sub-tab: English from the jump list, or the given Arabic label. */
 export function subLabel(storeKey: string, id: string, lang: AdminLang, arabic: string): string {

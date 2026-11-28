@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Card, Stat, Empty, Badge, TYPE_LABELS, fmtDate, GOLD } from './admin-ui';
-import AttentionPanel from './attention-panel';
 import { formatNumber } from '@/lib/format';
-import ReadinessPanel from './readiness-panel';
 import ActivityLog from './activity-log';
 import CspPanel from './csp-panel';
 import ClientErrorsPanel from './client-errors-panel';
@@ -16,7 +14,7 @@ import BackupPanel from './backup-panel';
 import SubTabs from './sub-tabs';
 import { auditLabel, auditSummary } from '@/lib/audit-labels';
 
-export default function DashboardTab({ onUnauthorized, goto }: { onUnauthorized: () => void; goto: (tab: string) => void }) {
+export default function DashboardTab({ onUnauthorized, goto, alerts }: { onUnauthorized: () => void; goto: (tab: string) => void; alerts: { total: number; bad: number } | null }) {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
 
@@ -32,8 +30,13 @@ export default function DashboardTab({ onUnauthorized, goto }: { onUnauthorized:
   const max = Math.max(1, ...data.series.map((s: any) => s.count));
   return (
     <div className="space-y-4">
-      <AttentionPanel onUnauthorized={onUnauthorized} goto={goto} />
-      <ReadinessPanel onUnauthorized={onUnauthorized} />
+      {alerts && alerts.total > 0 && (
+        <button type="button" onClick={() => goto('alerts')} className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3 text-start text-sm font-bold ${alerts.bad > 0 ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-yellow-500/40 bg-yellow-500/10 text-yellow-200'}`}>
+          <span>🔔 {alerts.total} تنبيه محتاج انتباهك{alerts.bad > 0 ? ` (${alerts.bad} عاجل)` : ''}</span>
+          <span className="shrink-0 text-xs underline">افتح التنبيهات</span>
+        </button>
+      )}
+      {alerts && alerts.total === 0 && <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-300">✅ كل حاجة تمام: مفيش حاجة محتاجة تدخّل.</div>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="العقارات" value={data.properties.total} sub={`${data.properties.hidden} مخفي · ${data.properties.featured} مميز`} />
         <Stat label="العقود الموقّعة" value={data.contracts.total} sub={`آخر 7 أيام: ${data.contracts.last7.count}`} />

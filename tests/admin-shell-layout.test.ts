@@ -6,7 +6,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('admin shell layout', () => {
   it('the phone bottom bar has a column for every item, the Security link included', () => {
     const s = read('app/admin/page.tsx');
-    expect(s).toContain('repeat(${tabs.length + 1}, minmax(0, 1fr))');
+    expect(s).toContain('repeat(${bottomTabs.length + 1}, minmax(0, 1fr))');
     expect(s).toContain('href="/admin/security"');
   });
   it('a long number wraps inside its card and cannot hide under the next one', () => {

@@ -37,7 +37,7 @@ describe('launch readiness', () => {
   });
   it('wiring: admin only, flags only, shown on the dashboard', () => {
     expect(readFileSync('app/api/admin/readiness/route.ts', 'utf8')).toContain('isAdminRequest');
-    expect(readFileSync('components/admin/dashboard-tab.tsx', 'utf8')).toContain('<ReadinessPanel');
+    expect(readFileSync('components/admin/alerts-tab.tsx', 'utf8')).toContain('<ReadinessPanel');
     // Only the checks and the summary are returned, built from yes/no flags.
     expect(readFileSync('lib/admin-readiness.ts', 'utf8')).toContain('return { checks, summary: readinessSummary(checks) }');
   });

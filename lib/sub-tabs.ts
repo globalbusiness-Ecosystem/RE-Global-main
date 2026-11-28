@@ -14,6 +14,17 @@ export function stepTab(ids: string[], current: string, delta: number): string {
   return ids[(from + delta + ids.length) % ids.length];
 }
 
+/** Splits the tabs into runs that share a group (tabs with no group make one unnamed run). The order is kept. */
+export function groupTabs<T extends { group?: string }>(tabs: T[]): { group?: string; tabs: T[] }[] {
+  const out: { group?: string; tabs: T[] }[] = [];
+  for (const t of tabs) {
+    const last = out[out.length - 1];
+    if (last && last.group === t.group) last.tabs.push(t);
+    else out.push({ group: t.group, tabs: [t] });
+  }
+  return out;
+}
+
 /** Maps a keyboard key to the next tab id, or null when the key is not a tab key. */
 export function keyTab(ids: string[], current: string, key: string, rtl: boolean): string | null {
   if (key === 'Home') return ids[0] ?? null;

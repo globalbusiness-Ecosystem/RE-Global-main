@@ -24,21 +24,33 @@ import PartnerReferralsPanel from './partner-referrals-panel';
 import PartnerProjectsPanel from './partner-projects-panel';
 import SubTabs from './sub-tabs';
 
+// Three groups, each in one run: money (payments, card orders, payouts, income, shares, partners),
+// identity and compliance, and stays (bookings, reviews and policies).
 export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const u = onUnauthorized;
   return (
     <SubTabs
       storeKey="payments"
       tabs={[
-        { id: 'payments', icon: '💳', label: 'المدفوعات', render: () => <PaymentsList onUnauthorized={u} /> },
-        { id: 'card-orders', icon: '🧾', label: 'طلبات البطاقة', render: () => <CardOrdersPanel onUnauthorized={u} /> },
-        { id: 'kyc', icon: '🪪', label: 'التحقق من الهوية', render: () => <KycPanel onUnauthorized={u} /> },
-        { id: 'compliance', icon: '🛡️', label: 'سجل الامتثال', render: () => <CompliancePanel onUnauthorized={u} /> },
-        { id: 'partners', icon: '🤝', label: 'الشركاء', render: () => (<><PartnerApplicationsPanel onUnauthorized={u} /><div className="mt-4"><PartnerProjectsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerProgramSettings onUnauthorized={u} /></div><div className="mt-4"><PartnerCommissionsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerReferralsPanel onUnauthorized={u} /></div></>) },
-        { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', render: () => <PayoutsPanel onUnauthorized={u} /> },
-        { id: 'distributions', icon: '📊', label: 'توزيع العوائد', render: () => <DistributionsPanel onUnauthorized={u} /> },
+        { id: 'payments', icon: '💳', label: 'المدفوعات', group: 'money', render: () => <PaymentsList onUnauthorized={u} /> },
+        { id: 'card-orders', icon: '🧾', label: 'طلبات البطاقة', group: 'money', render: () => <CardOrdersPanel onUnauthorized={u} /> },
+        { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', group: 'money', render: () => <PayoutsPanel onUnauthorized={u} /> },
+        { id: 'distributions', icon: '📊', label: 'توزيع العوائد', group: 'money', render: () => <DistributionsPanel onUnauthorized={u} /> },
         {
-          id: 'bookings', icon: '🛏️', label: 'الحجوزات',
+          id: 'shares', icon: '🧩', label: 'سوق الحصص', group: 'money',
+          render: () => (
+            <>
+              <HoldingsPanel onUnauthorized={u} />
+              <MarketAdminPanel onUnauthorized={u} />
+              <MarketFeeSettings onUnauthorized={u} />
+            </>
+          ),
+        },
+        { id: 'partners', icon: '🤝', label: 'الشركاء', group: 'money', render: () => (<><PartnerApplicationsPanel onUnauthorized={u} /><div className="mt-4"><PartnerProjectsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerProgramSettings onUnauthorized={u} /></div><div className="mt-4"><PartnerCommissionsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerReferralsPanel onUnauthorized={u} /></div></>) },
+        { id: 'kyc', icon: '🪪', label: 'التحقق من الهوية', group: 'trust', render: () => <KycPanel onUnauthorized={u} /> },
+        { id: 'compliance', icon: '🛡️', label: 'سجل الامتثال', group: 'trust', render: () => <CompliancePanel onUnauthorized={u} /> },
+        {
+          id: 'bookings', icon: '🛏️', label: 'الحجوزات', group: 'stays',
           render: () => (
             <>
               <BookingsPanel onUnauthorized={u} />
@@ -49,23 +61,13 @@ export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => 
           ),
         },
         {
-          id: 'policies', icon: '⭐', label: 'التقييمات والسياسات',
+          id: 'policies', icon: '⭐', label: 'التقييمات والسياسات', group: 'stays',
           render: () => (
             <>
               <ReviewStats onUnauthorized={u} />
               <ReviewsPanel onUnauthorized={u} />
               <CancellationSettings onUnauthorized={u} />
               <NotifyPanel onUnauthorized={u} />
-            </>
-          ),
-        },
-        {
-          id: 'shares', icon: '🧩', label: 'سوق الحصص',
-          render: () => (
-            <>
-              <HoldingsPanel onUnauthorized={u} />
-              <MarketAdminPanel onUnauthorized={u} />
-              <MarketFeeSettings onUnauthorized={u} />
             </>
           ),
         },
