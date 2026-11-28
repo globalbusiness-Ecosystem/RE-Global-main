@@ -101,7 +101,8 @@ describe('what the holder sees', () => {
     expect(all).not.toMatch(/guarantee|guaranteed|profit/);
   });
   it('the admin sees the kind and the activity log has a label', () => {
-    expect(read('components/admin/payouts-panel.tsx')).toContain("'توزيع عوائد'");
+    expect(read('components/admin/payouts-panel.tsx')).toContain("'kindDistribution'");
+    expect(read('lib/admin-panels-i18n.ts')).toContain("kindDistribution: { ar: 'توزيع عوائد'");
     expect(auditLabel('distribution.approve')).toBe('اعتماد توزيع عوائد وإنشاء مستحقات');
     expect(auditSummary('distribution.approve', { paid: 4, held: 1 })).toBe('4 مستحق · 1 محجوز');
   });

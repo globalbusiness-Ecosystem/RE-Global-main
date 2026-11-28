@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { dateLocale, type AdminLang } from '@/lib/admin-i18n';
 
 export const GOLD = 'var(--accent)'; // the platform's gold token, so the admin follows the brand
 
@@ -93,5 +94,5 @@ export const TYPE_LABELS: Record<string, string> = {
 };
 export const STATUS_LABELS: Record<string, string> = { available: 'متاح', sold: 'مباع', under_construction: 'تحت الإنشاء' };
 
-export const fmtDate = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+export const fmtDate = (iso?: string | null, lang: AdminLang = 'ar') =>
+  iso ? new Date(iso).toLocaleString(dateLocale(lang), { dateStyle: 'medium', timeStyle: 'short' }) : '—';

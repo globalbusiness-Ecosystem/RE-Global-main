@@ -10,6 +10,8 @@ export const LANG_KEY = 'admin_lang';
 export const parseLang = (v: unknown): AdminLang => (v === 'en' ? 'en' : 'ar');
 export const otherLang = (l: AdminLang): AdminLang => (l === 'en' ? 'ar' : 'en');
 export const dirOf = (l: AdminLang): 'rtl' | 'ltr' => (l === 'en' ? 'ltr' : 'rtl');
+/** The locale for dates and numbers: Arabic digits in Arabic, Latin digits in English. */
+export const dateLocale = (l: AdminLang): string => (l === 'en' ? 'en-GB' : 'ar-EG');
 
 export const SHELL = {
   tab_dashboard: { ar: 'الرئيسية', en: 'Home' },

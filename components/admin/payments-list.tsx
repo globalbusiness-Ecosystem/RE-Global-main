@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
-import { adminApi, UnauthorizedError, Btn, Card, Stat, Empty, Badge, inputCls, TYPE_LABELS, fmtDate, GOLD } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Stat, Empty, Badge, inputCls, fmtDate, GOLD } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { PAYMENTS, typeLabel } from '@/lib/admin-panels-i18n';
 
 export default function PaymentsList({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t, lang } = useLabels(PAYMENTS);
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -33,42 +36,42 @@ export default function PaymentsList({ onUnauthorized }: { onUnauthorized: () =>
     );
 
   if (error) return <Empty>❌ {error}</Empty>;
-  if (!rows) return <Empty>...جاري التحميل</Empty>;
+  if (!rows) return <Empty>{t('loading')}</Empty>;
 
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="عدد المدفوعات" value={filtered.length} />
-        <Stat label="الإجمالي" value={`${total} π`} />
-        <Stat label="المتوسط" value={filtered.length ? `${(total / filtered.length).toFixed(1)} π` : '—'} />
+        <Stat label={t('count')} value={filtered.length} />
+        <Stat label={t('total')} value={`${total} π`} />
+        <Stat label={t('average')} value={filtered.length ? `${(total / filtered.length).toFixed(1)} π` : '—'} />
       </div>
-      <Card title="المدفوعات والعقود الموقّعة" right={<Btn small kind="ghost" onClick={exportCsv} disabled={!filtered.length}>⬇️ تصدير CSV</Btn>}>
+      <Card title={t('title')} right={<Btn small kind="ghost" onClick={exportCsv} disabled={!filtered.length}>{t('export')}</Btn>}>
         <div className="grid gap-2 sm:grid-cols-2">
-          <input className={inputCls} placeholder="🔍 عقار / مشتري / رقم عقد / txid" aria-label="عقار / مشتري / رقم عقد / txid" value={q} onChange={(e) => { setQ(e.target.value); setShown(30); }} />
-          <select aria-label="نوع العملية" className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setShown(30); }}>
-            <option value="all">كل الأنواع</option>
-            {types.map((t) => <option key={t} value={t}>{TYPE_LABELS[t] || t}</option>)}
+          <input className={inputCls} placeholder={t('searchPh')} aria-label={t('searchAria')} value={q} onChange={(e) => { setQ(e.target.value); setShown(30); }} />
+          <select aria-label={t('typeAria')} className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setShown(30); }}>
+            <option value="all">{t('allTypes')}</option>
+            {types.map((ty) => <option key={ty} value={ty}>{typeLabel(ty, lang)}</option>)}
           </select>
         </div>
       </Card>
-      {filtered.length === 0 && <Empty>مفيش مدفوعات مطابقة.</Empty>}
+      {filtered.length === 0 && <Empty>{t('none')}</Empty>}
       {filtered.slice(0, shown).map((c) => (
         <div key={c.id} className="rounded-2xl border border-border bg-card p-3">
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0 truncate font-bold text-foreground">{c.propertyTitle}</p>
             <span className="shrink-0 font-bold" style={{ color: GOLD }}>{c.amount} {c.currency}</span>
           </div>
-          <p className="text-xs text-muted-foreground">@{c.buyerUsername} · {fmtDate(c.createdAt)}</p>
+          <p className="text-xs text-muted-foreground">@{c.buyerUsername} · {fmtDate(c.createdAt, lang)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1">
-            <Badge tone="gold">{TYPE_LABELS[c.type] || c.type}</Badge>
+            <Badge tone="gold">{typeLabel(c.type, lang)}</Badge>
             <Badge tone={c.status === 'completed' ? 'green' : 'gray'}>{c.status}</Badge>
-            <a href={'/verify/' + c.id} target="_blank" rel="noreferrer" className="text-xs text-blue-400">فتح العقد ↗</a>
-            {c.type === 'rent' && <Btn small kind="ghost" onClick={() => { try { navigator.clipboard.writeText(location.origin + '/verify/' + c.id); } catch { /* clipboard not available */ } }}>📋 نسخ رابط للمالك</Btn>}
+            <a href={'/verify/' + c.id} target="_blank" rel="noreferrer" className="text-xs text-blue-400">{t('openContract')}</a>
+            {c.type === 'rent' && <Btn small kind="ghost" onClick={() => { try { navigator.clipboard.writeText(location.origin + '/verify/' + c.id); } catch { /* clipboard not available */ } }}>{t('copyOwner')}</Btn>}
           </div>
           {c.txid && <p className="mt-1 truncate text-[10px] text-muted-foreground/70" dir="ltr">tx: {c.txid}</p>}
         </div>
       ))}
-      {filtered.length > shown && <div className="text-center"><Btn kind="ghost" onClick={() => setShown(shown + 30)}>عرض المزيد ({filtered.length - shown})</Btn></div>}
+      {filtered.length > shown && <div className="text-center"><Btn kind="ghost" onClick={() => setShown(shown + 30)}>{t('more', { n: filtered.length - shown })}</Btn></div>}
     </div>
   );
 }
