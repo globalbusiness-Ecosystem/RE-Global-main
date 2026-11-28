@@ -352,3 +352,62 @@ export const BLOCKS = {
   closeBtn: { ar: 'اقفل الأيام دي', en: 'Close these days' },
   openBtn: { ar: 'افتح', en: 'Open' },
 } as const satisfies Record<string, Bi>;
+
+export const REVIEWS = {
+  statsTitle: { ar: '📊 رضا الضيوف', en: '📊 Guest satisfaction' },
+  avg: { ar: 'المتوسط', en: 'Average' },
+  shown: { ar: 'تقييمات ظاهرة', en: 'Visible reviews' },
+  unanswered: { ar: 'بدون رد', en: 'Unanswered' },
+  statsHint: { ar: 'العقارات من الأقل تقييماً للأعلى (آخر 100 تقييم)', en: 'Properties from lowest to highest rating (last 100 reviews)' },
+  reviewsN: { ar: '{n} تقييم', en: '{n} reviews' },
+  title: { ar: '⭐ تقييمات الضيوف ({n})', en: '⭐ Guest reviews ({n})' },
+  filterAria: { ar: 'فلتر التقييمات', en: 'Review filter' },
+  filter_all: { ar: 'الكل', en: 'All' },
+  filter_reported: { ar: '🚩 مُبلَّغ عنها', en: '🚩 Reported' },
+  filter_unanswered: { ar: 'بدون رد', en: 'Unanswered' },
+  filter_hidden: { ar: 'مخفية', en: 'Hidden' },
+  emptyFilter: { ar: 'مفيش تقييمات في الفلتر ده', en: 'No reviews in this filter' },
+  replyPlaceholder: { ar: 'اكتب ردك العلني على التقييم', en: 'Write your public reply to the review' },
+  publish: { ar: 'انشر الرد', en: 'Publish reply' },
+  deleteReply: { ar: 'احذف الرد', en: 'Delete reply' },
+  cancel: { ar: 'إلغاء', en: 'Cancel' },
+  hiddenBadge: { ar: 'مخفي', en: 'Hidden' },
+  editReply: { ar: 'عدّل الرد', en: 'Edit reply' },
+  reply: { ar: 'رد', en: 'Reply' },
+  show: { ar: 'اظهر', en: 'Show' },
+  hide: { ar: 'اخفي', en: 'Hide' },
+} as const satisfies Record<string, Bi>;
+
+export const POLICY = {
+  title: { ar: '↩️ سياسة إلغاء الحجز', en: '↩️ Booking cancellation policy' },
+  intro: {
+    ar: 'الضيف يقدر يلغي حجزه بنفسه لحد اليوم اللي قبل الوصول. المبلغ اللي يرجعله بيتحسب حسب بدري قد إيه ألغى، وبيتسجل في المدفوعات كاسترداد مستني وإنت اللي بتدفعه.',
+    en: 'A guest can cancel their own booking up to the day before arrival. The refund depends on how early they cancel, and it is recorded in Payments as a pending refund that you pay out.',
+  },
+  freeDays: { ar: 'استرداد كامل قبل الوصول بـ (يوم)', en: 'Full refund when cancelling at least (days) before arrival' },
+  partDays: { ar: 'استرداد جزئي قبل الوصول بـ (يوم)', en: 'Partial refund when cancelling at least (days) before arrival' },
+  partPct: { ar: 'نسبة الاسترداد الجزئي % (0 = من غير جزئي)', en: 'Partial refund % (0 = no partial refund)' },
+  guestSees: { ar: 'الضيف هيشوف: {text}', en: 'The guest will see: {text}' },
+  save: { ar: '💾 حفظ', en: '💾 Save' },
+  saved: { ar: '✅ اتحفظت. بتتطبق على أي إلغاء من دلوقتي، وبتظهر للضيوف في صفحة الفندق.', en: '✅ Saved. It applies to every cancellation from now on and guests see it on the hotel page.' },
+} as const satisfies Record<string, Bi>;
+
+export const NOTIFY = {
+  err_mail_not_configured: { ar: 'خدمة الإيميل مش متظبطة لسه.', en: 'The e-mail service is not configured yet.' },
+  err_admin_email_missing: { ar: 'ADMIN_ALERT_EMAIL مش متظبط.', en: 'ADMIN_ALERT_EMAIL is not set.' },
+  err_send_failed: { ar: 'الإرسال فشل. راجع بيانات الإيميل (غالباً App Password غلط).', en: 'Sending failed. Check the e-mail credentials (usually a wrong App Password).' },
+  err_other: { ar: 'حصل خطأ. جرّب تاني.', en: 'Something went wrong. Try again.' },
+  sent: { ar: '✅ اتبعت. شوف الإيميل (وفولدر Spam).', en: '✅ Sent. Check the inbox (and the Spam folder).' },
+  title: { ar: '🔔 جاهزية إشعارات الإيميل', en: '🔔 E-mail notification readiness' },
+  ready: { ar: 'تذكيرات الضيوف جاهزة وهتتبعت يومياً الساعة 9 الصبح بتوقيت القاهرة.', en: 'Guest reminders are ready and go out daily at 9:00 AM Cairo time.' },
+  notReady: { ar: 'تذكيرات الضيوف لسه مش هتتبعت. كمّل الناقص تحت.', en: 'Guest reminders will not be sent yet. Complete what is missing below.' },
+  item_mail: { ar: 'خدمة الإيميل', en: 'E-mail service' },
+  item_cron: { ar: 'تشغيل التذكير اليومي (CRON_SECRET)', en: 'Daily reminder job (CRON_SECRET)' },
+  item_adminEmail: { ar: 'إيميل تنبيهات الأدمن (ADMIN_ALERT_EMAIL)', en: 'Admin alert e-mail (ADMIN_ALERT_EMAIL)' },
+  fix_mail: { ar: 'ضيف في Vercel: GMAIL_USER و GMAIL_APP_PASSWORD (أو RESEND_API_KEY) ثم Redeploy.', en: 'In Vercel add GMAIL_USER and GMAIL_APP_PASSWORD (or RESEND_API_KEY), then Redeploy.' },
+  fix_cron: { ar: 'ضيف CRON_SECRET في Vercel: نص عشوائي 16 حرف أو أكتر، ثم Redeploy.', en: 'In Vercel add CRON_SECRET: a random string of 16 characters or more, then Redeploy.' },
+  fix_adminEmail: { ar: 'ضيف ADMIN_ALERT_EMAIL في Vercel بإيميل صحيح، ثم Redeploy. بيستخدم للإيميل التجريبي وتنبيهات الأدمن.', en: 'In Vercel add ADMIN_ALERT_EMAIL with a valid address, then Redeploy. It is used for the test mail and admin alerts.' },
+  okBadge: { ar: '✅ جاهز', en: '✅ Ready' },
+  missingBadge: { ar: '⚠️ ناقص', en: '⚠️ Missing' },
+  testBtn: { ar: 'ابعتلي إيميل تجريبي', en: 'Send me a test e-mail' },
+} as const satisfies Record<string, Bi>;

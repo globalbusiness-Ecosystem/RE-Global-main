@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Card, Btn, Badge } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { NOTIFY } from '@/lib/admin-panels-i18n';
 import type { ReadinessItem } from '@/lib/notify-readiness';
 
-const ERRORS: Record<string, string> = {
-  'mail-not-configured': 'خدمة الإيميل مش متظبطة لسه.',
-  'admin-email-missing': 'ADMIN_ALERT_EMAIL مش متظبط.',
-  'send-failed': 'الإرسال فشل. راجع بيانات الإيميل (غالباً App Password غلط).',
-};
-
+type Key = keyof typeof NOTIFY;
+const isKey = (k: string): k is Key => k in NOTIFY;
 // Admin: are guest e-mail reminders ready, and a button that sends a test mail to the admin address.
 export default function NotifyPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(NOTIFY);
   const [data, setData] = useState<{ items: ReadinessItem[]; ready: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -26,33 +25,34 @@ export default function NotifyPanel({ onUnauthorized }: { onUnauthorized: () => 
     setBusy(true); setMsg('');
     try {
       await adminApi('/api/admin/notify-test', { method: 'POST' });
-      setMsg('✅ اتبعت. شوف الإيميل (وفولدر Spam).');
+      setMsg(t('sent'));
     } catch (e) {
       if (e instanceof UnauthorizedError) return onUnauthorized();
       const code = e instanceof Error ? e.message : '';
-      setMsg('❌ ' + (ERRORS[code] ?? 'حصل خطأ. جرّب تاني.'));
+      const key = `err_${code.replace(/-/g, '_')}`;
+      setMsg('❌ ' + (isKey(key) ? t(key) : t('err_other')));
     } finally { setBusy(false); }
   };
 
   if (!data) return null;
   return (
-    <Card title="🔔 جاهزية إشعارات الإيميل">
+    <Card title={t('title')}>
       <p className="mb-3 text-xs text-muted-foreground">
-        {data.ready ? 'تذكيرات الضيوف جاهزة وهتتبعت يومياً الساعة 9 الصبح بتوقيت القاهرة.' : 'تذكيرات الضيوف لسه مش هتتبعت. كمّل الناقص تحت.'}
+        {data.ready ? t('ready') : t('notReady')}
       </p>
       <div className="space-y-2">
         {data.items.map((i) => (
           <div key={i.id} className="rounded-lg bg-card px-3 py-2 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-foreground">{i.label}</span>
-              <Badge tone={i.ok ? 'green' : 'gold'}>{i.ok ? '✅ جاهز' : '⚠️ ناقص'}</Badge>
+              <span className="text-foreground">{isKey(`item_${i.id}`) ? t(`item_${i.id}` as Key) : i.label}</span>
+              <Badge tone={i.ok ? 'green' : 'gold'}>{i.ok ? t('okBadge') : t('missingBadge')}</Badge>
             </div>
-            {!i.ok && <p className="mt-1 text-muted-foreground">{i.fix}</p>}
+            {!i.ok && <p className="mt-1 text-muted-foreground">{isKey(`fix_${i.id}`) ? t(`fix_${i.id}` as Key) : i.fix}</p>}
           </div>
         ))}
       </div>
       <div className="mt-3 flex items-center gap-3">
-        <Btn onClick={test} disabled={busy}>{busy ? '...' : 'ابعتلي إيميل تجريبي'}</Btn>
+        <Btn onClick={test} disabled={busy}>{busy ? '...' : t('testBtn')}</Btn>
         {msg && <span role="status" className="text-xs text-foreground/80">{msg}</span>}
       </div>
     </Card>
