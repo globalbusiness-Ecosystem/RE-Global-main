@@ -27,7 +27,8 @@ describe('ownership registry status', () => {
     expect(s).toContain('platform-anchor');
   });
   it('the panel explains every registry state', () => {
-    const p = src('components/admin/card-orders-panel.tsx');
-    for (const k of ['not_configured', 'ok', 'not_ready', 'admin_mismatch', 'unreachable']) expect(p).toContain(`${k}:`);
+    const p = src('lib/admin-panels-i18n.ts');
+    for (const k of ['not_configured', 'ok', 'not_ready', 'admin_mismatch', 'unreachable']) expect(p).toContain(`reg_${k}:`);
+    expect(src('components/admin/card-orders-panel.tsx')).toContain('REGISTRY_HELP');
   });
 });

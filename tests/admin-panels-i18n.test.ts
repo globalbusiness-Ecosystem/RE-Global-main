@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { KYC, PAYMENTS, PAYOUTS, TYPE_NAMES, fill, pick, typeLabel } from '@/lib/admin-panels-i18n';
+import { CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS, KYC, PAYMENTS, PAYOUTS, TYPE_NAMES, fill, pick, typeLabel } from '@/lib/admin-panels-i18n';
 import { dateLocale } from '@/lib/admin-i18n';
 import { fmtDate } from '@/components/admin/admin-ui';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const ARABIC = new RegExp('[' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6ff) + ']');
-const DICTS = { PAYMENTS, PAYOUTS, KYC } as Record<string, Record<string, { ar: string; en: string }>>;
+const DICTS = { PAYMENTS, PAYOUTS, KYC, CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS } as Record<string, Record<string, { ar: string; en: string }>>;
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 
 describe('fill and pick', () => {
@@ -52,7 +52,7 @@ describe('contract types and dates', () => {
 });
 
 describe('the three panels read the language and have no text of their own', () => {
-  const files = ['components/admin/payments-list.tsx', 'components/admin/payouts-panel.tsx', 'components/admin/kyc-panel.tsx'];
+  const files = ['components/admin/payments-list.tsx', 'components/admin/payouts-panel.tsx', 'components/admin/kyc-panel.tsx', 'components/admin/card-orders-panel.tsx', 'components/admin/compliance-panel.tsx', 'components/admin/distributions-panel.tsx'];
   it('each one uses useLabels and keeps no Arabic letters in its code', () => {
     for (const f of files) {
       const s = read(f);
@@ -64,6 +64,7 @@ describe('the three panels read the language and have no text of their own', () 
   it('every key a panel asks for exists in its dictionary', () => {
     const want: [string, Record<string, unknown>][] = [
       ['components/admin/payments-list.tsx', PAYMENTS], ['components/admin/payouts-panel.tsx', PAYOUTS], ['components/admin/kyc-panel.tsx', KYC],
+      ['components/admin/card-orders-panel.tsx', CARD_ORDERS], ['components/admin/compliance-panel.tsx', COMPLIANCE], ['components/admin/distributions-panel.tsx', DISTRIBUTIONS],
     ];
     for (const [f, dict] of want) {
       const used = [...read(f).matchAll(/\bt\('([A-Za-z_]+)'/g)].map((m) => m[1]);
@@ -72,7 +73,7 @@ describe('the three panels read the language and have no text of their own', () 
     }
   });
   it('dates are shown in the chosen language', () => {
-    for (const f of files) expect(read(f), f).not.toMatch(/fmtDate\([^,)]+\)/);
+    for (const f of files) for (const line of read(f).split('\n').filter((l) => l.includes('fmtDate(') && !l.includes('import '))) expect(line, f).toContain('lang');
   });
   it('the language hook lives next to the context', () => {
     expect(read('components/admin/admin-lang.tsx')).toContain('export function useLabels');
