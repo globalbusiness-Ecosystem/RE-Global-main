@@ -6,11 +6,10 @@ import { HOME_FEATURES, HOME_UI } from '@/lib/home-i18n';
 import { FEATURE_ICON_KEYS, MAX_FEATURE_ITEMS, MAX_FEATURE_CARDS, MAX_CARD_TITLE, MAX_CARD_TEXT, type FeatureIconKey, type HomeFeatureCard, type HomeFeatureItem, type HomeFeatures } from '@/lib/home-features';
 import { shrinkImage } from '@/lib/shrink-image';
 import { adminApi, UnauthorizedError, Btn, Card } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { HOMEC } from '@/lib/admin-panels-i18n';
 
-const ICON_AR: Record<FeatureIconKey, string> = {
-  glasses: 'نظارة', zap: 'برق', building: 'مبنى', globe: 'كرة أرضية', bot: 'روبوت', scroll: 'عقد', shield: 'درع', video: 'فيديو',
-  chart: 'رسم بياني', trending: 'صعود', languages: 'لغات', star: 'نجمة', coins: 'عملات', lock: 'قفل', gem: 'جوهرة', sparkles: 'لمعة',
-};
+type Key = keyof typeof HOMEC;
 
 const builtIn = (): HomeFeatureItem[] => HOME_FEATURES.map((t, i) => ({ icon: DEFAULT_ICON_ORDER[i % DEFAULT_ICON_ORDER.length], t: { ...t } }));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -21,6 +20,7 @@ const setLang = (t: HomeFeatureItem['t'], lang: 'en' | 'ar', v: string): HomeFea
 };
 
 export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(HOMEC);
   const [saved, setSaved] = useState<HomeFeatures | null>(null);
   const [enabled, setEnabled] = useState(true);
   const [title, setTitle] = useState<{ en?: string; ar?: string }>({});
@@ -31,7 +31,7 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
 
   const fail = (e: unknown) => {
     if (e instanceof UnauthorizedError) onUnauthorized();
-    else setMsg('❌ ' + (e instanceof Error ? e.message : 'حصل خطأ'));
+    else setMsg('❌ ' + (e instanceof Error ? e.message : t('err')));
   };
   const apply = (d: HomeFeatures) => {
     setSaved({ enabled: d.enabled, title: d.title, items: d.items, cards: d.cards ?? null });
@@ -58,7 +58,7 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
     try {
       const d = await adminApi<HomeFeatures>('/api/admin/home-features', { method: 'PUT', body: JSON.stringify(body) });
       apply(d);
-      setMsg('✅ اتحفظ. التغيير بيوصل للزوار خلال دقيقة تقريباً.');
+      setMsg(t('saved'));
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
@@ -77,7 +77,7 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
       fd.append('file', new File([blob], 'why-card.webp', { type: 'image/webp' }));
       const d = await adminApi<{ url: string }>('/api/admin/upload-image', { method: 'POST', body: fd });
       setCards((a) => [...a, { img: d.url, t: { en: '', ar: '' }, d: null }]);
-      setMsg('تم رفع الصورة. اكتب العنوان (مطلوب) وبعدين اضغط "حفظ".');
+      setMsg(t('hf_cardUploaded'));
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const replaceImg = async (i: number, file: File) => {
@@ -92,27 +92,27 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
   };
 
   return (
-    <Card title="✨ شريط «لماذا تختار RE؟» في الرئيسية">
-      <p className="mb-3 text-xs text-muted-foreground">تتحكم في العنوان والجمل والأيقونات وترتيبها، أو تخفي الشريط كله. لو عدّلت جملة بالإنجليزي أو العربي، باقي اللغات (فرنسي/إسباني/برتغالي/أوردو/صيني) بتعرض الإنجليزي لحد ما تكتب الأصل. الألوان بتتبع ألوان المنصة تلقائياً في الدارك والوايت.</p>
+    <Card title={t('hf_title')}>
+      <p className="mb-3 text-xs text-muted-foreground">{t('hf_intro')}</p>
       <label className="mb-4 flex items-center gap-2 text-sm text-foreground">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-        إظهار الشريط في الصفحة الرئيسية
+        {t('hf_enabled')}
       </label>
       <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="text-xs text-foreground/80">العنوان (إنجليزي)
-          <input className={inp} dir="ltr" maxLength={80} placeholder={HOME_UI.whyChoose.en} aria-label="عنوان الشريط بالإنجليزي" value={title.en ?? ''} onChange={(e) => setTitle({ ...title, en: e.target.value })} />
+        <label className="text-xs text-foreground/80">{t('hf_titleEn')}
+          <input className={inp} dir="ltr" maxLength={80} placeholder={HOME_UI.whyChoose.en} aria-label={t('hf_titleEnAria')} value={title.en ?? ''} onChange={(e) => setTitle({ ...title, en: e.target.value })} />
         </label>
-        <label className="text-xs text-foreground/80">العنوان (عربي)
-          <input className={inp} dir="rtl" maxLength={80} placeholder={HOME_UI.whyChoose.ar} aria-label="عنوان الشريط بالعربي" value={title.ar ?? ''} onChange={(e) => setTitle({ ...title, ar: e.target.value })} />
+        <label className="text-xs text-foreground/80">{t('hf_titleAr')}
+          <input className={inp} dir="rtl" maxLength={80} placeholder={HOME_UI.whyChoose.ar} aria-label={t('hf_titleArAria')} value={title.ar ?? ''} onChange={(e) => setTitle({ ...title, ar: e.target.value })} />
         </label>
       </div>
       <div className="mb-4 rounded-xl border border-border bg-input p-3">
-        <h4 className="mb-1 text-sm font-semibold text-foreground">🖼️ كروت بالصور</h4>
-        <p className="mb-3 text-xs text-muted-foreground">ارفع صورة واكتب عليها عنوان وسطر قصير (عربي وإنجليزي). بتظهر كصف كروت قابل للتحريك فوق الجمل. لو أضفت لغات تانية بيستخدم الإنجليزي ثم العربي.</p>
+        <h4 className="mb-1 text-sm font-semibold text-foreground">{t('hf_cardsH')}</h4>
+        <p className="mb-3 text-xs text-muted-foreground">{t('hf_cardsIntro')}</p>
         <div className="mb-3 flex flex-col gap-3">
           {cards.map((c, i) => (
             <div key={i} className="flex flex-col gap-2 rounded-xl border border-border bg-input p-2 sm:flex-row">
-              <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg border border-border sm:w-48" aria-label="معاينة الكارت">
+              <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg border border-border sm:w-48" aria-label={t('hf_cardPrev')}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.img} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
@@ -122,26 +122,26 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
                 </div>
               </div>
               <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
-                <input className={inp} dir="ltr" maxLength={MAX_CARD_TITLE} aria-label="عنوان الكارت بالإنجليزي" placeholder="Title (English)" value={c.t.en ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, t: { en: e.target.value, ar: x.t.ar } }))} />
-                <input className={inp} dir="rtl" maxLength={MAX_CARD_TITLE} aria-label="عنوان الكارت بالعربي" placeholder="العنوان (عربي)" value={c.t.ar ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, t: { en: x.t.en, ar: e.target.value } }))} />
-                <input className={inp} dir="ltr" maxLength={MAX_CARD_TEXT} aria-label="السطر تحت العنوان بالإنجليزي" placeholder="Short line (optional)" value={c.d?.en ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, d: { en: e.target.value, ar: x.d?.ar } }))} />
-                <input className={inp} dir="rtl" maxLength={MAX_CARD_TEXT} aria-label="السطر تحت العنوان بالعربي" placeholder="سطر قصير (اختياري)" value={c.d?.ar ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, d: { en: x.d?.en, ar: e.target.value } }))} />
+                <input className={inp} dir="ltr" maxLength={MAX_CARD_TITLE} aria-label={t('hf_ctEnAria')} placeholder="Title (English)" value={c.t.en ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, t: { en: e.target.value, ar: x.t.ar } }))} />
+                <input className={inp} dir="rtl" maxLength={MAX_CARD_TITLE} aria-label={t('hf_ctArAria')} placeholder={t('arTitlePh')} value={c.t.ar ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, t: { en: x.t.en, ar: e.target.value } }))} />
+                <input className={inp} dir="ltr" maxLength={MAX_CARD_TEXT} aria-label={t('hf_cdEnAria')} placeholder="Short line (optional)" value={c.d?.en ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, d: { en: e.target.value, ar: x.d?.ar } }))} />
+                <input className={inp} dir="rtl" maxLength={MAX_CARD_TEXT} aria-label={t('hf_cdArAria')} placeholder={t('hf_cdArPh')} value={c.d?.ar ?? ''} onChange={(e) => updCard(i, (x) => ({ ...x, d: { en: x.d?.en, ar: e.target.value } }))} />
                 <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
                   <label className="cursor-pointer rounded-lg border border-border px-3 py-1.5 text-xs text-foreground hover:bg-muted">
-                    تغيير الصورة
-                    <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="تغيير صورة الكارت" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void replaceImg(i, f); e.target.value = ''; }} />
+                    {t('changeImg')}
+                    <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={t('hf_changeAria')} className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void replaceImg(i, f); e.target.value = ''; }} />
                   </label>
                   <Btn small kind="ghost" onClick={() => moveCard(i, -1)} disabled={i === 0}>↑</Btn>
                   <Btn small kind="ghost" onClick={() => moveCard(i, 1)} disabled={i === cards.length - 1}>↓</Btn>
-                  <Btn small kind="danger" onClick={() => setCards((a) => a.filter((_, k) => k !== i))}>حذف</Btn>
+                  <Btn small kind="danger" onClick={() => setCards((a) => a.filter((_, k) => k !== i))}>{t('del')}</Btn>
                 </div>
               </div>
             </div>
           ))}
         </div>
         <label className={`inline-block rounded-lg border border-dashed border-accent px-3 py-2 text-sm text-accent ${cards.length >= MAX_FEATURE_CARDS || busy ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-accent/10'}`}>
-          ➕ إضافة كارت بصورة ({cards.length}/{MAX_FEATURE_CARDS})
-          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="إضافة كارت بصورة" className="hidden" disabled={busy || cards.length >= MAX_FEATURE_CARDS} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addCard(f); e.target.value = ''; }} />
+          {t('hf_addCard', { n: cards.length, max: MAX_FEATURE_CARDS })}
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={t('hf_addAria')} className="hidden" disabled={busy || cards.length >= MAX_FEATURE_CARDS} onChange={(e) => { const f = e.target.files?.[0]; if (f) void addCard(f); e.target.value = ''; }} />
         </label>
       </div>
       <div className="mb-3 flex flex-col gap-2">
@@ -150,22 +150,22 @@ export default function HomeFeaturesSettings({ onUnauthorized }: { onUnauthorize
           return (
             <div key={i} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-input p-2">
               <Icon className="h-5 w-5 shrink-0 text-accent" />
-              <select className={`${inp} !w-auto`} aria-label="الأيقونة" value={it.icon} onChange={(e) => upd(i, (x) => ({ ...x, icon: e.target.value as FeatureIconKey }))}>
-                {FEATURE_ICON_KEYS.map((k) => <option key={k} value={k}>{ICON_AR[k]}</option>)}
+              <select className={`${inp} !w-auto`} aria-label={t('hf_iconAria')} value={it.icon} onChange={(e) => upd(i, (x) => ({ ...x, icon: e.target.value as FeatureIconKey }))}>
+                {FEATURE_ICON_KEYS.map((k) => <option key={k} value={k}>{t(`ic_${k}` as Key)}</option>)}
               </select>
-              <input className={`${inp} min-w-[8rem] flex-1`} dir="ltr" maxLength={80} aria-label="الجملة بالإنجليزي" placeholder="English" value={it.t.en ?? ''} onChange={(e) => upd(i, (x) => ({ ...x, t: setLang(x.t, 'en', e.target.value) }))} />
-              <input className={`${inp} min-w-[8rem] flex-1`} dir="rtl" maxLength={80} aria-label="الجملة بالعربي" placeholder="عربي" value={it.t.ar ?? ''} onChange={(e) => upd(i, (x) => ({ ...x, t: setLang(x.t, 'ar', e.target.value) }))} />
+              <input className={`${inp} min-w-[8rem] flex-1`} dir="ltr" maxLength={80} aria-label={t('hf_sEnAria')} placeholder="English" value={it.t.en ?? ''} onChange={(e) => upd(i, (x) => ({ ...x, t: setLang(x.t, 'en', e.target.value) }))} />
+              <input className={`${inp} min-w-[8rem] flex-1`} dir="rtl" maxLength={80} aria-label={t('hf_sArAria')} placeholder={t('hf_arPh')} value={it.t.ar ?? ''} onChange={(e) => upd(i, (x) => ({ ...x, t: setLang(x.t, 'ar', e.target.value) }))} />
               <Btn small kind="ghost" onClick={() => move(i, -1)} disabled={i === 0}>↑</Btn>
               <Btn small kind="ghost" onClick={() => move(i, 1)} disabled={i === items.length - 1}>↓</Btn>
-              <Btn small kind="danger" onClick={() => setItems((a) => a.filter((_, k) => k !== i))}>حذف</Btn>
+              <Btn small kind="danger" onClick={() => setItems((a) => a.filter((_, k) => k !== i))}>{t('del')}</Btn>
             </div>
           );
         })}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Btn kind="ghost" disabled={items.length >= MAX_FEATURE_ITEMS} onClick={() => setItems((a) => [...a, { icon: 'star', t: { en: '', ar: '' } }])}>➕ إضافة جملة ({items.length}/{MAX_FEATURE_ITEMS})</Btn>
-        <Btn onClick={() => save(payload())} disabled={busy || !changed}>{busy ? '...' : '💾 حفظ'}</Btn>
-        <Btn kind="ghost" disabled={busy} onClick={() => save({ enabled: true, title: null, items: null, cards: null })}>↩ رجوع للأصلي</Btn>
+        <Btn kind="ghost" disabled={items.length >= MAX_FEATURE_ITEMS} onClick={() => setItems((a) => [...a, { icon: 'star', t: { en: '', ar: '' } }])}>{t('hf_addLine', { n: items.length, max: MAX_FEATURE_ITEMS })}</Btn>
+        <Btn onClick={() => save(payload())} disabled={busy || !changed}>{busy ? '...' : t('save')}</Btn>
+        <Btn kind="ghost" disabled={busy} onClick={() => save({ enabled: true, title: null, items: null, cards: null })}>{t('hf_reset')}</Btn>
       </div>
       {msg && <p className="mt-2 text-xs text-foreground">{msg}</p>}
     </Card>
