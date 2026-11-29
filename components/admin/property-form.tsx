@@ -1,20 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { adminApi, Btn, Card, Field, inputCls, GOLD, TYPE_LABELS, STATUS_LABELS } from './admin-ui';
+import { adminApi, Btn, Card, Field, inputCls, GOLD } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import { osmLink } from '@/lib/geocode';
 import PropertyOwnerPanel from './property-owner-panel';
 import { hasValidCoords } from '@/lib/map-focus';
 
-const TR_LANGS = [
-  { code: 'ar', label: 'العربية' }, { code: 'fr', label: 'Français' }, { code: 'es', label: 'Español' },
-  { code: 'pt', label: 'Português' }, { code: 'ur', label: 'اردو' }, { code: 'zh', label: '中文' },
+type Key = keyof typeof PROPS;
+const TR_LANGS: { code: string; label: Key }[] = [
+  { code: 'ar', label: 'lang_ar' }, { code: 'fr', label: 'lang_fr' }, { code: 'es', label: 'lang_es' },
+  { code: 'pt', label: 'lang_pt' }, { code: 'ur', label: 'lang_ur' }, { code: 'zh', label: 'lang_zh' },
 ];
-const PROPERTY_TYPES: Record<string, string> = { apartment: 'شقة', villa: 'فيلا', penthouse: 'بنتهاوس', commercial: 'تجاري' };
-const AMENITIES: [string, string][] = [['pool', 'مسبح'], ['gym', 'جيم'], ['parking', 'موقف'], ['security', 'أمن']];
+const PROPERTY_TYPES = ['apartment', 'villa', 'penthouse', 'commercial'];
+const STATUSES = ['available', 'sold', 'under_construction'];
+const AMENITIES = ['pool', 'gym', 'parking', 'security'];
 
 import { COUNTRIES } from '@/lib/legal-profiles';
-const COUNTRY_OPTS: Record<string, string> = { '': 'غير محدد', ...Object.fromEntries(Object.entries(COUNTRIES).map(([c, n]) => [c, n.ar])) };
+const COUNTRY_CODES = ['', ...Object.keys(COUNTRIES)];
 
 type Tr = Record<string, Record<string, string>>;
 
@@ -45,7 +49,7 @@ function fromProperty(p: any) {
 }
 
 // Shrinks the photo in the browser (max dimension, JPEG) so it uploads fast on mobile data.
-function shrink(file: File, maxDim = 1600): Promise<Blob> {
+function shrink(file: File, failMsg: string, maxDim = 1600): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const src = URL.createObjectURL(file);
@@ -56,14 +60,15 @@ function shrink(file: File, maxDim = 1600): Promise<Blob> {
       c.height = Math.round(img.height * scale);
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(src);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('تعذر قراءة الصورة'))), 'image/jpeg', 0.85);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error(failMsg))), 'image/jpeg', 0.85);
     };
-    img.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+    img.onerror = () => reject(new Error(failMsg));
     img.src = src;
   });
 }
 
 export default function PropertyForm({ initial, onSaved, onCancel }: { initial: any | null; onSaved: () => void; onCancel: () => void }) {
+  const { lang, t } = useLabels(PROPS);
   const editing = !!initial?.id;
   const [form, setForm] = useState(() => (initial ? fromProperty(initial) : blank()));
   const [tr, setTr] = useState<Tr>(() => (initial?.translations as Tr) || {});
@@ -82,10 +87,10 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
         onChange={(e) => set({ [key]: e.target.value } as any)} />
     </Field>
   );
-  const select = (key: 'currency' | 'type' | 'propertyType' | 'status' | 'country', label: string, opts: Record<string, string>) => (
+  const select = (key: 'currency' | 'type' | 'propertyType' | 'status' | 'country', label: string, opts: [string, string][]) => (
     <Field label={label}>
       <select className={inputCls} value={form[key]} onChange={(e) => set({ [key]: e.target.value } as any)}>
-        {Object.entries(opts).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </Field>
   );
@@ -93,17 +98,17 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
   const upload = async (file: File, target: 'main' | 'extra' | 'pano') => {
     setBusy(true);
     try {
-      let blob = await shrink(file, target === 'pano' ? 4096 : 1600);
-      if (blob.size > 3.8 * 1024 * 1024) blob = await shrink(file, 2800);
+      let blob = await shrink(file, t('imgRead'), target === 'pano' ? 4096 : 1600);
+      if (blob.size > 3.8 * 1024 * 1024) blob = await shrink(file, t('imgRead'), 2800);
       const fd = new FormData();
       fd.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
       const data = await adminApi<{ url: string }>('/api/admin/upload-image', { method: 'POST', body: fd });
-      if (!data.url) throw new Error('فشل رفع الصورة');
+      if (!data.url) throw new Error(t('uploadFail'));
       if (target === 'main') set({ image: data.url });
       else if (target === 'pano') set({ vrUrl: data.url });
       else setForm((f) => ({ ...f, images: [...f.images, data.url] }));
     } catch (e: any) {
-      alert('❌ ' + (e?.message || 'فشل رفع الصورة'));
+      alert('❌ ' + (e?.message || t('uploadFail')));
     } finally {
       setBusy(false);
     }
@@ -117,14 +122,14 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       const data = await adminApi<{ url: string }>('/api/admin/upload-contract', { method: 'POST', body: fd });
       set({ contractUrl: data.url });
     } catch (e: any) {
-      alert('❌ ' + (e?.message || 'فشل رفع العقد'));
+      alert('❌ ' + (e?.message || t('contractFail')));
     } finally {
       setBusy(false);
     }
   };
 
   const autoTranslate = async () => {
-    if (!form.title.trim()) return alert('اكتب عنوان العقار الأول');
+    if (!form.title.trim()) return alert(t('aTitleFirst'));
     setTrBusy(true);
     try {
       const data = await adminApi<{ translations: Tr }>('/api/admin/translate', {
@@ -133,14 +138,14 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       });
       setTr(data.translations || {});
     } catch (e: any) {
-      alert('❌ ' + (e?.message || 'فشلت الترجمة'));
+      alert('❌ ' + (e?.message || t('trFail')));
     } finally {
       setTrBusy(false);
     }
   };
 
   const findOnMap = async () => {
-    if (!form.location.trim()) return alert('اكتب الموقع (English) الأول');
+    if (!form.location.trim()) return alert(t('aLocFirst'));
     setGeoBusy(true);
     setGeoNote('');
     try {
@@ -151,15 +156,15 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       set({ lat: String(hit.lat), lng: String(hit.lng) });
       setGeoNote('✅ ' + hit.label);
     } catch (e: any) {
-      setGeoNote('❌ ' + (/not found/i.test(e?.message || '') ? 'مش لاقي المكان. جرّب عنوان أدق (الحي + المدينة) أو اكتب الإحداثيات بإيدك' : e?.message || 'فشل تحديد المكان'));
+      setGeoNote('❌ ' + (/not found/i.test(e?.message || '') ? t('geoNotFound') : e?.message || t('geoFail')));
     } finally {
       setGeoBusy(false);
     }
   };
 
   const save = async () => {
-    if (!form.title.trim()) return alert('اكتب عنوان العقار');
-    if (!hasValidCoords(form.lat, form.lng) && !confirm('مفيش إحداثيات للعقار: زرار الخريطة 📍 هيبقى معطّل للزوار. تكمّل الحفظ كده؟')) return;
+    if (!form.title.trim()) return alert(t('aTitle'));
+    if (!hasValidCoords(form.lat, form.lng) && !confirm(t('aNoCoords'))) return;
     setSaving(true);
     try {
       const body = JSON.stringify({
@@ -172,7 +177,7 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       });
       onSaved();
     } catch (e: any) {
-      alert('❌ ' + (e?.message || 'فشل الحفظ'));
+      alert('❌ ' + (e?.message || t('saveFail')));
     } finally {
       setSaving(false);
     }
@@ -180,58 +185,58 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
 
   const fileBtn = (label: string, accept: string, onFile: (f: File) => void) => (
     <label className={`cursor-pointer rounded-lg bg-accent px-3 py-2 text-xs font-bold text-black ${busy ? 'opacity-50' : ''}`}>
-      {busy ? '...جاري الرفع' : label}
+      {busy ? t('uploading') : label}
       <input type="file" accept={accept} disabled={busy} className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
     </label>
   );
 
   return (
-    <Card title={editing ? `✏️ تعديل: ${initial.title}` : '➕ إضافة عقار جديد'}
-      right={<Btn kind="ghost" small onClick={onCancel}>إلغاء</Btn>}>
+    <Card title={editing ? t('formEdit', { title: initial.title }) : t('formNew')}
+      right={<Btn kind="ghost" small onClick={onCancel}>{t('cancel')}</Btn>}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2">{text('title', 'عنوان العقار (English)')}</div>
-        {text('price', 'السعر', 'number')}
-        {select('currency', 'العملة', { Pi: 'Pi', USD: 'USD (ثابت، يتحاسب بالـ π حسب السعر في تبويب المحتوى)', EGP: 'EGP' })}
-        <div className="sm:col-span-2">{text('totalShares', 'عدد الحصص (للاستثمار/المرمّز فقط: السعر بيبقى قيمة العقار كله والمشتري بيدفع حصصه. سيبه فاضي لو العقار بيتباع مرة واحدة)', 'number')}</div>
-        <div className="sm:col-span-2">{text('payAmountPi', 'المبلغ المطلوب دفعه بالـ π (اختياري: لو سبته فاضي والعملة Pi بيدفع السعر كله)', 'number')}</div>
-        <div className="sm:col-span-2">{text('cardPrice', 'السعر للدفع بالبطاقة بعملة دولة العقار (اختياري: مثلًا جنيه لمصر، درهم للإمارات. لو سبته فاضي مفيش دفع بالبطاقة للعقار ده)', 'number')}</div>
-        <div className="sm:col-span-2">{text('location', 'الموقع (English)')}</div>
-        {select('country', 'دولة العقار (بتحدد نص العقد)', COUNTRY_OPTS)}
-        {select('type', 'نوع الإعلان', TYPE_LABELS)}
-        {select('propertyType', 'نوع العقار', PROPERTY_TYPES)}
-        {select('status', 'الحالة', STATUS_LABELS)}
-        {text('area', 'المساحة (م²)', 'number')}
-        {text('bedrooms', 'غرف النوم', 'number')}
-        {text('bathrooms', 'الحمامات', 'number')}
-        {(form.type === 'hotel' || form.type === 'rent') && text('checkInTime', 'ساعة الدخول (اختياري)', 'time')}
-        {(form.type === 'hotel' || form.type === 'rent') && text('checkOutTime', 'ساعة الخروج (اختياري)', 'time')}
-        {(form.type === 'hotel' || form.type === 'rent') && text('maxGuests', 'أقصى عدد ضيوف (اختياري)', 'number')}
-        {form.type === 'hotel' && text('minNights', 'أقل عدد ليالي للحجز (اختياري، من 1 لـ 60)', 'number')}
-        {form.type === 'hotel' && text('maxNights', 'أقصى عدد ليالي للحجز (اختياري، لحد 60)', 'number')}
-        {text('lat', 'خط العرض Latitude (للخريطة)', 'number')}
-        {text('lng', 'خط الطول Longitude (للخريطة)', 'number')}
+        <div className="sm:col-span-2">{text('title', t('f_title'))}</div>
+        {text('price', t('f_price'), 'number')}
+        {select('currency', t('f_currency'), [['Pi', 'Pi'], ['USD', t('cur_usd')], ['EGP', 'EGP']])}
+        <div className="sm:col-span-2">{text('totalShares', t('f_shares'), 'number')}</div>
+        <div className="sm:col-span-2">{text('payAmountPi', t('f_pay'), 'number')}</div>
+        <div className="sm:col-span-2">{text('cardPrice', t('f_card'), 'number')}</div>
+        <div className="sm:col-span-2">{text('location', t('f_location'))}</div>
+        {select('country', t('f_country'), COUNTRY_CODES.map((c) => [c, c === '' ? t('country_none') : COUNTRIES[c]?.[lang] ?? c]))}
+        {select('type', t('f_type'), Object.keys(TYPE_NAMES).map((k) => [k, typeLabel(k, lang)]))}
+        {select('propertyType', t('f_ptype'), PROPERTY_TYPES.map((k) => [k, t(`pt_${k}` as Key)]))}
+        {select('status', t('f_status'), STATUSES.map((k) => [k, t(`status_${k}` as Key)]))}
+        {text('area', t('f_area'), 'number')}
+        {text('bedrooms', t('f_beds'), 'number')}
+        {text('bathrooms', t('f_baths'), 'number')}
+        {(form.type === 'hotel' || form.type === 'rent') && text('checkInTime', t('f_checkin'), 'time')}
+        {(form.type === 'hotel' || form.type === 'rent') && text('checkOutTime', t('f_checkout'), 'time')}
+        {(form.type === 'hotel' || form.type === 'rent') && text('maxGuests', t('f_guests'), 'number')}
+        {form.type === 'hotel' && text('minNights', t('f_minN'), 'number')}
+        {form.type === 'hotel' && text('maxNights', t('f_maxN'), 'number')}
+        {text('lat', t('f_lat'), 'number')}
+        {text('lng', t('f_lng'), 'number')}
         <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
-          <Btn small onClick={findOnMap} disabled={geoBusy}>{geoBusy ? '...بدوّر' : '📍 حدّد المكان من الموقع (English)'}</Btn>
+          <Btn small onClick={findOnMap} disabled={geoBusy}>{geoBusy ? t('geoBusy') : t('geoBtn')}</Btn>
           {osmLink(form.lat, form.lng) && (
-            <a href={osmLink(form.lat, form.lng) as string} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">راجع المكان على الخريطة</a>
+            <a href={osmLink(form.lat, form.lng) as string} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">{t('mapCheck')}</a>
           )}
           {geoNote && <span className="text-xs text-foreground/80">{geoNote}</span>}
         </div>
         <div className="sm:col-span-2">
-          <Field label="الوصف (English)">
+          <Field label={t('f_desc')}>
             <textarea rows={4} className={inputCls} value={form.description} onChange={(e) => set({ description: e.target.value })} />
           </Field>
         </div>
       </div>
 
       <div className="mt-4 rounded-xl border border-accent/30 p-3">
-        <p className="mb-2 text-sm font-bold" style={{ color: GOLD }}>🌍 الترجمات</p>
-        <Btn small onClick={autoTranslate} disabled={trBusy}>{trBusy ? '...جاري الترجمة' : '✨ ترجمة تلقائية لـ 6 لغات'}</Btn>
+        <p className="mb-2 text-sm font-bold" style={{ color: GOLD }}>{t('trTitle')}</p>
+        <Btn small onClick={autoTranslate} disabled={trBusy}>{trBusy ? t('trBusy') : t('trBtn')}</Btn>
         <div className="mt-3 space-y-2">
           {TR_LANGS.map((l) => (
             <details key={l.code} className="rounded-lg bg-input p-2">
-              <summary className="cursor-pointer text-sm" style={{ color: GOLD }}>{l.label} {tr[l.code]?.title ? '✅' : ''}</summary>
+              <summary className="cursor-pointer text-sm" style={{ color: GOLD }}>{t(l.label)} {tr[l.code]?.title ? '✅' : ''}</summary>
               <div dir={l.code === 'ar' || l.code === 'ur' ? 'rtl' : 'ltr'} className="mt-2 space-y-2">
                 <input className={inputCls} placeholder={`title (${l.code})`} aria-label={`title (${l.code})`} value={tr[l.code]?.title || ''} onChange={(e) => setTrField(l.code, 'title', e.target.value)} />
                 <input className={inputCls} placeholder={`location (${l.code})`} aria-label={`location (${l.code})`} value={tr[l.code]?.location || ''} onChange={(e) => setTrField(l.code, 'location', e.target.value)} />
@@ -243,12 +248,12 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       </div>
 
       <div className="mt-4 space-y-3">
-        <p className="text-sm font-bold" style={{ color: GOLD }}>🖼️ الصور والملفات</p>
+        <p className="text-sm font-bold" style={{ color: GOLD }}>{t('mediaTitle')}</p>
         <div className="flex flex-wrap gap-2">
-          {fileBtn('📷 صورة رئيسية', 'image/*', (f) => upload(f, 'main'))}
-          {fileBtn('➕ صورة إضافية', 'image/*', (f) => upload(f, 'extra'))}
-          {fileBtn('🥽 بانوراما 360°', 'image/*', (f) => upload(f, 'pano'))}
-          {fileBtn('📄 عقد PDF', 'application/pdf', uploadContract)}
+          {fileBtn(t('mainPhoto'), 'image/*', (f) => upload(f, 'main'))}
+          {fileBtn(t('extraPhoto'), 'image/*', (f) => upload(f, 'extra'))}
+          {fileBtn(t('pano'), 'image/*', (f) => upload(f, 'pano'))}
+          {fileBtn(t('pdf'), 'application/pdf', uploadContract)}
         </div>
         {form.image && (
           <div className="relative w-full max-w-xs">
@@ -267,37 +272,37 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
           </div>
         )}
         <div className="flex flex-wrap gap-3 text-xs">
-          {form.vrUrl && <span className="text-green-400">✅ بانوراما مرفوعة <button type="button" className="text-red-400" onClick={() => set({ vrUrl: '' })}>(حذف)</button></span>}
-          {form.contractUrl && <span className="text-green-400">✅ عقد مرفوع <button type="button" className="text-red-400" onClick={() => set({ contractUrl: '' })}>(حذف)</button></span>}
+          {form.vrUrl && <span className="text-green-400">{t('panoOk')} <button type="button" className="text-red-400" onClick={() => set({ vrUrl: '' })}>{t('removeLink')}</button></span>}
+          {form.contractUrl && <span className="text-green-400">{t('contractOk')} <button type="button" className="text-red-400" onClick={() => set({ contractUrl: '' })}>{t('removeLink')}</button></span>}
         </div>
         <details className="text-sm text-muted-foreground">
-          <summary className="cursor-pointer">روابط يدوية (اختياري)</summary>
+          <summary className="cursor-pointer">{t('manual')}</summary>
           <div className="mt-2 space-y-2">
-            <input className={inputCls} placeholder="رابط الصورة الرئيسية" aria-label="رابط الصورة الرئيسية" value={form.image} onChange={(e) => set({ image: e.target.value })} />
-            <input className={inputCls} placeholder="رابط جولة VR" aria-label="رابط جولة VR" value={form.vrUrl} onChange={(e) => set({ vrUrl: e.target.value })} />
+            <input className={inputCls} placeholder={t('mainUrl')} aria-label={t('mainUrl')} value={form.image} onChange={(e) => set({ image: e.target.value })} />
+            <input className={inputCls} placeholder={t('vrUrl')} aria-label={t('vrUrl')} value={form.vrUrl} onChange={(e) => set({ vrUrl: e.target.value })} />
           </div>
         </details>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground">
-        {AMENITIES.map(([k, l]) => (
+        {AMENITIES.map((k) => (
           <label key={k} className="flex items-center gap-1.5">
-            <input type="checkbox" checked={!!form.amenities[k]} onChange={(e) => set({ amenities: { ...form.amenities, [k]: e.target.checked } })} />{l}
+            <input type="checkbox" checked={!!form.amenities[k]} onChange={(e) => set({ amenities: { ...form.amenities, [k]: e.target.checked } })} />{t(`am_${k}` as Key)}
           </label>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.tokenized} onChange={(e) => set({ tokenized: e.target.checked })} />عقار مرمّز (Tokenized)</label>
-        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.featured} onChange={(e) => set({ featured: e.target.checked })} />⭐ مميز</label>
-        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.hidden} onChange={(e) => set({ hidden: e.target.checked })} />🙈 مخفي عن الزوار</label>
-        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.shariah} onChange={(e) => set({ shariah: e.target.checked })} />☪️ يُعرض كمتوافق مع مبادئ شرعية (بيضيف بند في العقد)</label>
+        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.tokenized} onChange={(e) => set({ tokenized: e.target.checked })} />{t('c_tokenized')}</label>
+        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.featured} onChange={(e) => set({ featured: e.target.checked })} />{t('c_featured')}</label>
+        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.hidden} onChange={(e) => set({ hidden: e.target.checked })} />{t('c_hidden')}</label>
+        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.shariah} onChange={(e) => set({ shariah: e.target.checked })} />{t('c_shariah')}</label>
       </div>
 
       {editing && <PropertyOwnerPanel propertyId={initial.id} />}
 
       <div className="mt-5 flex gap-2">
-        <Btn onClick={save} disabled={saving || busy}>{saving ? '...جاري الحفظ' : editing ? 'حفظ التعديلات' : 'إضافة العقار'}</Btn>
-        <Btn kind="ghost" onClick={onCancel}>إلغاء</Btn>
+        <Btn onClick={save} disabled={saving || busy}>{saving ? t('saving') : editing ? t('saveEdit') : t('saveNew')}</Btn>
+        <Btn kind="ghost" onClick={onCancel}>{t('cancel')}</Btn>
       </div>
     </Card>
   );

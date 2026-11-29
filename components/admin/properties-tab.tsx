@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, inputCls, TYPE_LABELS, STATUS_LABELS, GOLD } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, inputCls, GOLD } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import PropertyForm from './property-form';
 import DisplaySettings from './display-settings';
 import ToursSettings from './tours-settings';
@@ -11,11 +13,14 @@ import LockImageSettings from './lock-image-settings';
 import HomeFeaturesSettings from './home-features-settings';
 import AnnouncementsSettings from './announcements-settings';
 import SubTabs from './sub-tabs';
-import { listingGaps, hasCriticalGap, GAP_LABELS, CRITICAL_GAPS } from '@/lib/listing-quality';
+import { listingGaps, hasCriticalGap, CRITICAL_GAPS } from '@/lib/listing-quality';
 
 const PAGE = 20;
+type Key = keyof typeof PROPS;
+const isKey = (k: string): k is Key => k in PROPS;
 
 export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { lang, t } = useLabels(PROPS);
   const [items, setItems] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -52,7 +57,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
       .catch(fail);
 
   const remove = (p: any) => {
-    if (!confirm(`تأكيد حذف "${p.title}" نهائياً؟ (لو عايز بس تخفيه، استخدم زرار الإخفاء)`)) return;
+    if (!confirm(t('delAsk', { title: p.title }))) return;
     adminApi('/api/admin/properties?id=' + encodeURIComponent(p.id), { method: 'DELETE' })
       .then(() => setItems((cur) => (cur || []).filter((x) => x.id !== p.id)))
       .catch(fail);
@@ -70,23 +75,23 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
           id: 'list', icon: '🏠', label: 'العقارات',
           render: () => (
             <>
-      <Card title={`العقارات (${items?.length ?? '…'})`} right={<Btn small onClick={() => setEditing(null)}>➕ عقار جديد</Btn>}>
+      <Card title={t('title', { n: items?.length ?? '…' })} right={<Btn small onClick={() => setEditing(null)}>{t('newBtn')}</Btn>}>
         <div className="grid gap-2 sm:grid-cols-3">
-          <input className={inputCls} placeholder="🔍 بحث بالعنوان أو الموقع أو المعرّف" aria-label="بحث بالعنوان أو الموقع أو المعرّف" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} />
-          <select aria-label="نوع العقار" className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setShown(PAGE); }}>
-            <option value="all">كل الأنواع</option>
-            {Object.entries(TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <input className={inputCls} placeholder={t('searchPh')} aria-label={t('searchAria')} value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} />
+          <select aria-label={t('typeAria')} className={inputCls} value={type} onChange={(e) => { setType(e.target.value); setShown(PAGE); }}>
+            <option value="all">{t('allTypes')}</option>
+            {Object.keys(TYPE_NAMES).map((v) => <option key={v} value={v}>{typeLabel(v, lang)}</option>)}
           </select>
-          <select aria-label="حالة العقار" className={inputCls} value={view} onChange={(e) => { setView(e.target.value); setShown(PAGE); }}>
-            <option value="all">الكل</option><option value="visible">ظاهر للزوار</option><option value="hidden">مخفي</option>
-            <option value="featured">مميز</option><option value="sold">مباع</option><option value="incomplete">ناقصة البيانات</option>
+          <select aria-label={t('statusAria')} className={inputCls} value={view} onChange={(e) => { setView(e.target.value); setShown(PAGE); }}>
+            <option value="all">{t('v_all')}</option><option value="visible">{t('v_visible')}</option><option value="hidden">{t('v_hidden')}</option>
+            <option value="featured">{t('v_featured')}</option><option value="sold">{t('v_sold')}</option><option value="incomplete">{t('v_incomplete')}</option>
           </select>
         </div>
       </Card>
 
       {error && <Empty>❌ {error}</Empty>}
-      {!items && !error && <Empty>...جاري التحميل</Empty>}
-      {items && filtered.length === 0 && <Empty>{items.length === 0 ? 'لسه مفيش عقارات. اضغط "عقار جديد" لإضافة أول عقار.' : 'مفيش نتائج مطابقة.'}</Empty>}
+      {!items && !error && <Empty>{t('loading')}</Empty>}
+      {items && filtered.length === 0 && <Empty>{items.length === 0 ? t('none') : t('noMatch')}</Empty>}
 
       {filtered.slice(0, shown).map((p) => (
         <div key={p.id} className={`flex gap-3 rounded-2xl border border-border bg-card p-3 ${p.hidden ? 'opacity-60' : ''}`}>
@@ -95,26 +100,26 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
             <p className="truncate font-bold text-foreground">{p.title}</p>
             <p className="truncate text-xs text-muted-foreground">{p.location} · <span style={{ color: GOLD }}>{p.price} {p.currency}</span></p>
             <div className="mt-1 flex flex-wrap gap-1">
-              <Badge tone="gold">{TYPE_LABELS[p.type] || p.type}</Badge>
-              <Badge tone={p.status === 'sold' ? 'red' : 'green'}>{STATUS_LABELS[p.status] || p.status}</Badge>
-              {p.featured && <Badge tone="gold">⭐ مميز</Badge>}
-              {p.hidden && <Badge tone="red">🙈 مخفي</Badge>}
+              <Badge tone="gold">{typeLabel(p.type, lang)}</Badge>
+              <Badge tone={p.status === 'sold' ? 'red' : 'green'}>{isKey(`status_${p.status}`) ? t(`status_${p.status}` as Key) : p.status}</Badge>
+              {p.featured && <Badge tone="gold">{t('bFeatured')}</Badge>}
+              {p.hidden && <Badge tone="red">{t('bHidden')}</Badge>}
               {p.tokenized && <Badge tone="blue">Tokenized</Badge>}
               {p.vrUrl && <Badge tone="blue">🥽 VR</Badge>}
-              {p.contractUrl && <Badge>📄 عقد</Badge>}
-              {listingGaps(p).map((g) => <Badge key={g} tone={CRITICAL_GAPS.includes(g) ? 'red' : undefined}>{GAP_LABELS[g]}</Badge>)}
+              {p.contractUrl && <Badge>{t('bContract')}</Badge>}
+              {listingGaps(p).map((g) => <Badge key={g} tone={CRITICAL_GAPS.includes(g) ? 'red' : undefined}>{t(`gap_${g}` as Key)}</Badge>)}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Btn small kind="ghost" onClick={() => setEditing(p)}>✏️ تعديل</Btn>
-              <Btn small kind="ghost" onClick={() => patch(p.id, { featured: !p.featured })}>{p.featured ? 'إلغاء التمييز' : '⭐ تمييز'}</Btn>
-              <Btn small kind="ghost" onClick={() => patch(p.id, { hidden: !p.hidden })}>{p.hidden ? '👁 إظهار' : '🙈 إخفاء'}</Btn>
-              <Btn small kind="ghost" onClick={() => patch(p.id, { status: p.status === 'sold' ? 'available' : 'sold' })}>{p.status === 'sold' ? 'تعيين متاح' : 'تعيين مباع'}</Btn>
-              <Btn small kind="danger" onClick={() => remove(p)}>حذف</Btn>
+              <Btn small kind="ghost" onClick={() => setEditing(p)}>{t('edit')}</Btn>
+              <Btn small kind="ghost" onClick={() => patch(p.id, { featured: !p.featured })}>{p.featured ? t('unfeature') : t('feature')}</Btn>
+              <Btn small kind="ghost" onClick={() => patch(p.id, { hidden: !p.hidden })}>{p.hidden ? t('show') : t('hide')}</Btn>
+              <Btn small kind="ghost" onClick={() => patch(p.id, { status: p.status === 'sold' ? 'available' : 'sold' })}>{p.status === 'sold' ? t('setAvail') : t('setSold')}</Btn>
+              <Btn small kind="danger" onClick={() => remove(p)}>{t('del')}</Btn>
             </div>
           </div>
         </div>
       ))}
-      {filtered.length > shown && <div className="text-center"><Btn kind="ghost" onClick={() => setShown(shown + PAGE)}>عرض المزيد ({filtered.length - shown})</Btn></div>}
+      {filtered.length > shown && <div className="text-center"><Btn kind="ghost" onClick={() => setShown(shown + PAGE)}>{t('more', { n: filtered.length - shown })}</Btn></div>}
             </>
           ),
         },
