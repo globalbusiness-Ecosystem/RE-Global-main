@@ -41,8 +41,11 @@ describe('partner admin panels', () => {
   it('rates are limited to the same maximum as the server and every field is labelled', () => {
     const s = src('components/admin/partner-program-settings.tsx');
     expect(s).toContain('RATE_MAX');
-    expect(s).toContain('aria-label={`نسبة عمولة');
-    expect(s).toContain('aria-label="تشغيل برنامج العمولات"');
+    expect(s).toContain("aria-label={t('rateAria'");
+    expect(s).toContain("aria-label={t('enabledAria')}");
+    const lib = src('lib/admin-panels-i18n.ts');
+    expect(lib).toContain('نسبة عمولة {role}');
+    expect(lib).toContain('تشغيل برنامج العمولات');
   });
   it('paying or cancelling a commission asks first, and only a line still owed shows the buttons', () => {
     const s = src('components/admin/partner-commissions-panel.tsx');
