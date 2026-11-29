@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { SETS } from '@/lib/admin-panels-i18n';
 
 export default function DisplaySettings({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(SETS);
   const [show, setShow] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -17,22 +20,22 @@ export default function DisplaySettings({ onUnauthorized }: { onUnauthorized: ()
   const toggle = async () => {
     if (show === null) return;
     const next = !show;
-    if (!next && !confirm('هتخفي العقارات التجريبية عن كل الزوار (الصفحات والخريطة). عقاراتك الحقيقية مش هتتأثر. تكمّل؟')) return;
+    if (!next && !confirm(t('dmAsk'))) return;
     setBusy(true); setMsg('');
     try {
       await adminApi('/api/admin/display-settings', { method: 'PUT', body: JSON.stringify({ showDemoListings: next }) });
       setShow(next);
-      setMsg('✅ اتحفظ. التغيير بيوصل للزوار خلال دقيقة تقريباً.');
+      setMsg(t('saved'));
     } catch (e: any) {
       if (e instanceof UnauthorizedError) onUnauthorized(); else setMsg('❌ ' + e.message);
     } finally { setBusy(false); }
   };
 
   return (
-    <Card title="🧪 العقارات التجريبية">
-      <p className="mb-3 text-xs text-muted-foreground">دي العقارات النموذجية الجاهزة جوه التطبيق (مش من الأدمن). لما تجهز للإطلاق اخفيها عشان الزوار يشوفوا عقاراتك الحقيقية بس.</p>
-      <p className="mb-3 text-sm text-foreground">الحالة: {show === null ? '...' : show ? '👁 ظاهرة للزوار' : '🙈 مخفية عن الزوار'}</p>
-      <Btn onClick={toggle} disabled={busy || show === null}>{busy ? '...' : show ? '🙈 اخفيها' : '👁 اظهرها'}</Btn>
+    <Card title={t('dmTitle')}>
+      <p className="mb-3 text-xs text-muted-foreground">{t('dmIntro')}</p>
+      <p className="mb-3 text-sm text-foreground">{t('status', { s: show === null ? '...' : show ? t('dmOn') : t('dmOff') })}</p>
+      <Btn onClick={toggle} disabled={busy || show === null}>{busy ? '...' : show ? t('dmHide') : t('dmShow')}</Btn>
       {msg && <p className="mt-2 text-xs text-foreground">{msg}</p>}
     </Card>
   );

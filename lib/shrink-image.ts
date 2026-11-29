@@ -1,5 +1,5 @@
 // Shrinks a picture in the browser so it uploads fast and loads fast for everyone. Longest side `maxDim`, WebP.
-export function shrinkImage(file: File, maxDim = 768, quality = 0.9): Promise<Blob> {
+export function shrinkImage(file: File, maxDim = 768, quality = 0.9, failMsg = 'تعذر قراءة الصورة'): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const src = URL.createObjectURL(file);
@@ -10,9 +10,9 @@ export function shrinkImage(file: File, maxDim = 768, quality = 0.9): Promise<Bl
       c.height = Math.round(img.height * scale);
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(src);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('تعذر قراءة الصورة'))), 'image/webp', quality);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error(failMsg))), 'image/webp', quality);
     };
-    img.onerror = () => reject(new Error('تعذر قراءة الصورة'));
+    img.onerror = () => reject(new Error(failMsg));
     img.src = src;
   });
 }
