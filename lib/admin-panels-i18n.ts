@@ -411,3 +411,47 @@ export const NOTIFY = {
   missingBadge: { ar: '⚠️ ناقص', en: '⚠️ Missing' },
   testBtn: { ar: 'ابعتلي إيميل تجريبي', en: 'Send me a test e-mail' },
 } as const satisfies Record<string, Bi>;
+
+export const HOLDINGS = {
+  status_confirmed: { ar: 'مؤكد', en: 'Confirmed' },
+  status_review: { ar: 'مراجعة', en: 'Needs review' },
+  status_cancelled: { ar: 'ملغي', en: 'Cancelled' },
+  confirm: { ar: 'تلغي شراء @{name} ({shares} حصة) وترجّعله {amount} π؟', en: 'Cancel @{name}’s purchase ({shares} shares) and refund {amount} π?' },
+  title: { ar: '🧩 مشتريات الحصص', en: '🧩 Share purchases' },
+  confirmed: { ar: 'مشتريات مؤكدة', en: 'Confirmed purchases' },
+  sold: { ar: 'حصص مباعة', en: 'Shares sold' },
+  volume: { ar: 'قيمة المشتريات', en: 'Purchase value' },
+  reviewWarn: { ar: '⚠️ {n} شراء محتاج مراجعة (المشتري دفع بعد ما الحصص خلصت). الغيه عشان يتعمله استرداد.', en: '⚠️ {n} purchases need review (the buyer paid after the shares ran out). Cancel them so they get refunded.' },
+  sharesOf: { ar: '{shares} / {total} حصة', en: '{shares} / {total} shares' },
+  cancelBtn: { ar: 'إلغاء + استرداد', en: 'Cancel and refund' },
+} as const satisfies Record<string, Bi>;
+
+export const MARKET = {
+  status_open: { ar: 'معروض', en: 'For sale' },
+  status_sold: { ar: 'اتباع', en: 'Sold' },
+  status_cancelled: { ar: 'ملغي', en: 'Cancelled' },
+  confirmRemove: { ar: 'تشيل العرض ده من السوق؟', en: 'Remove this listing from the market?' },
+  title: { ar: '📈 سوق الحصص', en: '📈 Shares market' },
+  open: { ar: 'معروض الآن', en: 'For sale now' },
+  done: { ar: 'عمليات اتمّت', en: 'Completed trades' },
+  volume: { ar: 'حجم التداول', en: 'Trading volume' },
+  fees: { ar: 'عمولات المنصة', en: 'Platform fees' },
+  reviewWarn: {
+    ar: '⚠️ {n} عملية محتاجة مراجعة (المشتري دفع والعرض اتلغى أو اتباع). في طلب استرداد معلّق ليها في "مستحقات سوق الحصص".',
+    en: '⚠️ {n} trades need review (the buyer paid but the listing was cancelled or sold). A pending refund request for them is in "Share market payouts".',
+  },
+  reserved: { ar: 'حد بيدفع', en: 'Someone is paying' },
+  feeN: { ar: '· عمولة {pct}%', en: '· fee {pct}%' },
+  cancelBtn: { ar: 'إلغاء العرض', en: 'Cancel listing' },
+} as const satisfies Record<string, Bi>;
+
+export const MARKET_FEE = {
+  saved: { ar: '✅ اتحفظ. العروض الجديدة بس هتتحاسب بالنسبة دي.', en: '✅ Saved. Only new listings are charged at this rate.' },
+  title: { ar: '📈 عمولة سوق الحصص', en: '📈 Shares market fee' },
+  intro: {
+    ar: 'النسبة اللي المنصة بتاخدها من سعر بيع الحصص بين المستخدمين (من 0 لـ 20%). العروض اللي معروضة بالفعل بتفضل على النسبة اللي اتعرضت بيها.',
+    en: 'The share of the sale price the platform takes when users sell shares to each other (0 to 20%). Listings already on the market keep the rate they were listed with.',
+  },
+  fee: { ar: 'العمولة %', en: 'Fee %' },
+  save: { ar: '💾 حفظ', en: '💾 Save' },
+} as const satisfies Record<string, Bi>;
