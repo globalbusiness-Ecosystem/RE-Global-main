@@ -15,6 +15,7 @@ import { AdminLangContext } from '@/components/admin/admin-lang';
 import { LANG_KEY, dirOf, otherLang, parseLang, tabLabel, tr, type AdminLang } from '@/lib/admin-i18n';
 import { NAV, NAV_EVENT, SUB_STORE_PREFIX, type NavEntry } from '@/lib/admin-nav';
 import { TAB_ACCESS, isRole, type AdminRole } from '@/lib/admin-roles';
+import { pick as pickText, LOGIN } from '@/lib/admin-panels-i18n';
 import { passkeysAvailable, answerChallenge } from '@/lib/passkey-client';
 import QRCode from 'qrcode';
 
@@ -38,7 +39,7 @@ export default function AdminDashboard() {
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [loginError, setLoginError] = useState('');
+  const [loginError, setLoginError] = useState<keyof typeof LOGIN | ''>('');
   const [tab, setTab] = useState<TabId>('dashboard');
   const [quick, setQuick] = useState(false);
   const [alerts, setAlerts] = useState<{ total: number; bad: number } | null>(null); // what needs attention: the badge on the Alerts tab
@@ -48,6 +49,7 @@ export default function AdminDashboard() {
   const [username, setUsername] = useState('');
   const [staffCode, setStaffCode] = useState(false); // this staff account needs an authenticator code
   const [enroll, setEnroll] = useState<{ secret: string; qr: string } | null>(null); // setting the app up
+  const L = (k: keyof typeof LOGIN) => pickText(LOGIN, k, lang);
   const tabs = TABS.filter((t) => TAB_ACCESS[role].includes(t.id));
   const bottomTabs = tabs.filter((t) => t.id !== 'alerts'); // on a phone the bell in the top bar opens Alerts
 
@@ -116,46 +118,46 @@ export default function AdminDashboard() {
       }
       else if (staffMode && res.status === 401) {
         const d = await res.json().catch(() => ({}));
-        if (d?.needCode) { setStaffCode(true); setLoginError(code ? 'الكود غلط أو اتستخدم قبل كده.' : 'اكتب الكود من تطبيق المصادقة.'); }
+        if (d?.needCode) { setStaffCode(true); setLoginError(code ? 'codeWrong' : 'codeNeeded'); }
         else if (d?.needEnroll) await startEnroll();
-        else setLoginError('الاسم أو الـ PIN أو الكود غلط!');
+        else setLoginError('staffBad');
       }
-      else setLoginError(res.status === 429 ? 'محاولات كتير، استنى شوية وحاول تاني.' : twoFactor ? 'PIN أو الكود غلط!' : 'PIN غلط!');
+      else setLoginError(res.status === 429 ? 'tooMany' : twoFactor ? 'pinOrCodeBad' : 'pinBad');
     } catch {
-      setLoginError('حصل خطأ في الاتصال، حاول تاني.');
+      setLoginError('netError');
     }
   };
 
   // Setting up the authenticator app (the PIN proves who is asking; the secret is shown once).
   const startEnroll = async () => {
     const r = await fetch('/api/admin-auth/staff-totp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, pin, step: 'begin' }) });
-    if (!r.ok) { setLoginError(r.status === 429 ? 'محاولات كتير، استنى شوية وحاول تاني.' : 'مش قادر أبدأ تفعيل التطبيق. كلّم المالك.'); return; }
+    if (!r.ok) { setLoginError(r.status === 429 ? 'tooMany' : 'enrollFail'); return; }
     const d = await r.json();
     setEnroll({ secret: d.secret, qr: await QRCode.toDataURL(d.uri, { width: 220, margin: 1 }) });
     setCode(''); setLoginError('');
   };
   const confirmEnroll = async () => {
     const r = await fetch('/api/admin-auth/staff-totp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, pin, step: 'confirm', code }) });
-    if (!r.ok) { setLoginError(r.status === 429 ? 'محاولات كتير، استنى شوية وحاول تاني.' : 'الكود غلط، جرّب الكود الحالي.'); return; }
+    if (!r.ok) { setLoginError(r.status === 429 ? 'tooMany' : 'enrollCodeBad'); return; }
     setEnroll(null); setStaffCode(true); setCode('');
-    setLoginError('اتفعّل التطبيق. استنى الكود الجديد (حوالي 30 ثانية) واكتبه واضغط دخول.');
+    setLoginError('enrolled');
   };
 
   // PIN + fingerprint: the server checks the PIN on both calls, the device signs the challenge in between.
   const handlePasskeyLogin = async () => {
-    if (!pin || passkeyBusy) { if (!pin) setLoginError('اكتب الـ PIN الأول، وبعدها اضغط الدخول بالبصمة.'); return; }
+    if (!pin || passkeyBusy) { if (!pin) setLoginError('pinFirst'); return; }
     setLoginError(''); setPasskeyBusy(true);
     try {
       const post = (body: object) => fetch('/api/admin-auth/passkey', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin, ...body }) });
       const o = await post({ step: 'options' });
-      if (!o.ok) { setLoginError(o.status === 429 ? 'محاولات كتير، استنى شوية وحاول تاني.' : 'PIN غلط أو البصمة مش متاحة!'); return; }
+      if (!o.ok) { setLoginError(o.status === 429 ? 'tooMany' : 'passkeyPinBad'); return; }
       const od = await o.json();
       const response = await answerChallenge(od.options);
-      if (!response) { setLoginError('اتلغت البصمة.'); return; }
+      if (!response) { setLoginError('passkeyCancel'); return; }
       const v = await post({ step: 'verify', challengeId: od.challengeId, response });
       if (v.ok) { setAuthenticated(true); setPin(''); setCode(''); }
-      else setLoginError(v.status === 429 ? 'محاولات كتير، استنى شوية وحاول تاني.' : 'البصمة أو الـ PIN مش مقبولين!');
-    } catch { setLoginError('حصل خطأ، حاول تاني.'); }
+      else setLoginError(v.status === 429 ? 'tooMany' : 'passkeyBad');
+    } catch { setLoginError('genericError'); }
     finally { setPasskeyBusy(false); }
   };
 
@@ -168,35 +170,36 @@ export default function AdminDashboard() {
 
   if (!authenticated) {
     return (
-      <div dir="rtl" className="dark flex min-h-screen items-center justify-center bg-background p-4">
+      <div dir={dirOf(lang)} lang={lang} className="dark flex min-h-screen items-center justify-center bg-background p-4">
         <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }} className="w-full max-w-sm rounded-2xl border border-accent bg-card p-8 text-center">
-          <h1 className="mb-5 text-xl font-bold text-accent">🔐 لوحة تحكم RE Global</h1>
+          <h1 className="mb-5 text-xl font-bold text-accent">{L('title')}</h1>
           {staffMode && (
-            <input type="text" autoComplete="username" autoCapitalize="none" placeholder="اسم الدخول" aria-label="اسم الدخول" value={username} onChange={(e) => setUsername(e.target.value)}
+            <input type="text" autoComplete="username" autoCapitalize="none" placeholder={L('username')} aria-label={L('username')} value={username} onChange={(e) => setUsername(e.target.value)}
               className="mb-3 w-full rounded-lg border border-accent bg-background px-3 py-3 text-center text-foreground focus:outline-none" />
           )}
-          <input type="password" autoComplete="current-password" placeholder="PIN" aria-label="PIN" value={pin} onChange={(e) => setPin(e.target.value)}
+          <input type="password" autoComplete="current-password" placeholder={L('pin')} aria-label={L('pin')} value={pin} onChange={(e) => setPin(e.target.value)}
             className="mb-3 w-full rounded-lg border border-accent bg-background px-3 py-3 text-center text-foreground focus:outline-none" />
           {enroll && staffMode && (
             <div className="mb-3 rounded-lg border border-border bg-background p-3 text-sm text-foreground">
-              <p className="mb-2">افتح تطبيق مصادقة (Google/Microsoft Authenticator) وامسح الكود، أو اكتب المفتاح بإيدك:</p>
+              <p className="mb-2">{L('enrollIntro')}</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={enroll.qr} alt="QR" width={220} height={220} className="mx-auto rounded bg-white" />
               <p className="mt-2 select-all break-all font-mono text-xs" dir="ltr">{enroll.secret}</p>
-              <p className="mt-2 text-xs text-muted-foreground">بعدها اكتب أول كود ظهر في التطبيق واضغط «تأكيد التفعيل».</p>
-              <button type="button" onClick={confirmEnroll} disabled={code.length !== 6} className="mt-2 w-full rounded-lg border border-accent py-2 font-bold text-accent disabled:opacity-60">تأكيد التفعيل</button>
+              <p className="mt-2 text-xs text-muted-foreground">{L('enrollHint')}</p>
+              <button type="button" onClick={confirmEnroll} disabled={code.length !== 6} className="mt-2 w-full rounded-lg border border-accent py-2 font-bold text-accent disabled:opacity-60">{L('enrollConfirm')}</button>
             </div>
           )}
           {((twoFactor && !staffMode) || (staffMode && (staffCode || enroll))) && (
-            <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="كود التحقق (6 أرقام)" aria-label="كود التحقق (6 أرقام)" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={L('code')} aria-label={L('code')} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               className="mb-3 w-full rounded-lg border border-accent bg-background px-3 py-3 text-center tracking-widest text-foreground focus:outline-none" />
           )}
-          {loginError && <p className="mb-3 text-sm text-red-400">{loginError}</p>}
-          <button type="submit" className="w-full rounded-lg bg-accent py-3 font-bold text-black">دخول</button>
-          <button type="button" onClick={() => { setStaffMode((v) => !v); setLoginError(''); setStaffCode(false); setEnroll(null); setCode(''); }} className="mt-3 w-full text-xs text-muted-foreground underline">{staffMode ? 'دخول المالك' : 'دخول موظف'}</button>
+          {loginError && <p className="mb-3 text-sm text-red-400">{L(loginError)}</p>}
+          <button type="submit" className="w-full rounded-lg bg-accent py-3 font-bold text-black">{L('enter')}</button>
+          <button type="button" onClick={() => { setStaffMode((v) => !v); setLoginError(''); setStaffCode(false); setEnroll(null); setCode(''); }} className="mt-3 w-full text-xs text-muted-foreground underline">{L(staffMode ? 'ownerLogin' : 'staffLogin')}</button>
           {hasPasskey && deviceCanPasskey && !staffMode && (
-            <button type="button" disabled={passkeyBusy} onClick={handlePasskeyLogin} className="mt-3 w-full rounded-lg border border-accent py-3 font-bold text-accent disabled:opacity-60">{passkeyBusy ? 'في انتظار جهازك…' : '🔑 الدخول بالبصمة (مع الـ PIN)'}</button>
+            <button type="button" disabled={passkeyBusy} onClick={handlePasskeyLogin} className="mt-3 w-full rounded-lg border border-accent py-3 font-bold text-accent disabled:opacity-60">{L(passkeyBusy ? 'passkeyWait' : 'passkeyBtn')}</button>
           )}
+          <button type="button" onClick={() => setLang(otherLang(lang))} aria-label={tr('langAria', lang)} className="mt-4 w-full text-xs text-muted-foreground">🌍 {tr('langSwitch', lang)}</button>
         </form>
       </div>
     );
