@@ -28,6 +28,8 @@ export type ReadinessInput = {
 export type ReadinessGroup = 'security' | 'pi' | 'cards' | 'identity' | 'content' | 'site';
 export type ReadinessCheck = {
   id: string;
+  /** Values inside the title (the platform mode, who does the identity checks), so a screen can word it in another language. */
+  vars?: Record<string, string | number>;
   group: ReadinessGroup;
   ok: boolean;
   /** A failed blocking check means do not open the site yet; a failed non-blocking one is a recommendation. */
@@ -42,7 +44,7 @@ export const GROUP_LABELS: Record<ReadinessGroup, string> = {
 };
 
 export function buildReadiness(i: ReadinessInput): ReadinessCheck[] {
-  const c = (id: string, group: ReadinessGroup, ok: boolean, blocking: boolean, title: string, fix: string): ReadinessCheck => ({ id, group, ok, blocking, title, fix });
+  const c = (id: string, group: ReadinessGroup, ok: boolean, blocking: boolean, title: string, fix: string, vars?: Record<string, string | number>): ReadinessCheck => ({ id, group, ok, blocking, title, fix, ...(vars ? { vars } : {}) });
   const e = i.env;
   return [
     c('admin-secret', 'security', e.ADMIN_SESSION_SECRET, true, 'سر جلسة الأدمن متضبط', 'ضيف ADMIN_SESSION_SECRET (نص عشوائي طويل) في Vercel.'),
@@ -57,14 +59,14 @@ export function buildReadiness(i: ReadinessInput): ReadinessCheck[] {
     c('real-card', 'cards', i.realCardProvider, false, 'شركة دفع حقيقية متوصلة (لو هتفتح الدفع بالبطاقة)', 'محتاج حساب تاجر وadapter للشركة. من غيره الدفع بالبطاقة مش هيشتغل للناس: اقفل الزرار أو أجّل الإطلاق للبطاقة.'),
     c('registry', 'cards', e.REGISTRY_CONTRACT_ID, false, 'سجل الملكية (العقد الذكي) متوصل لعقود البطاقة', 'انشر العقد من contracts/ownership-registry وضيف REGISTRY_CONTRACT_ID في Vercel (الخطوات في docs/OPERATIONS.md).'),
     c('email', 'cards', e.EMAIL_CONFIGURED, false, 'الإيميل شغال (Gmail أو Resend)', 'ضيف GMAIL_USER و GMAIL_APP_PASSWORD أو RESEND_API_KEY: من غيره مفيش إيصالات ولا إيميلات قرار التحقق.'),
-    c('kyc-mode', 'identity', true, false, i.kycByCompany ? 'التحقق بيتم عند شركة متخصصة' : 'التحقق بيتم يدويًا من لوحة الأدمن', 'لو متوقع طلبات كتير، اربط شركة تحقق (Sumsub / Veriff).'),
+    c('kyc-mode', 'identity', true, false, i.kycByCompany ? 'التحقق بيتم عند شركة متخصصة' : 'التحقق بيتم يدويًا من لوحة الأدمن', 'لو متوقع طلبات كتير، اربط شركة تحقق (Sumsub / Veriff).', { company: i.kycByCompany ? 1 : 0 }),
     c('kyc-queue', 'identity', i.kycPending === 0 || i.kycOldestHours < 48, true, 'مفيش طلبات تحقق متأخرة أكتر من 48 ساعة', 'راجع الطلبات من المدفوعات ← التحقق من الهوية.'),
     c('listings', 'content', i.visibleProperties > 0, true, 'فيه عقار ظاهر للزوار على الأقل', 'ضيف عقار أو اظهر واحد من لوحة العقارات.'),
     c('complete', 'content', i.incompleteListings === 0, false, 'كل العقارات الظاهرة مكتملة (صورة وسعر وخريطة)', 'افتح العقارات ← ناقصة البيانات.'),
     c('review', 'content', i.reviewCases === 0, true, 'مفيش حجوزات أو حصص محتاجة مراجعة', 'افتح المدفوعات والغي الحالات اللي محتاجة استرداد.'),
     c('shares', 'content', i.shareMismatches === 0, false, 'عدّادات الحصص مطابقة للمشتريات', 'راجع العقارات اللي ظاهرة في "محتاج انتباهك".'),
     c('firebase-web', 'site', e.FIREBASE_WEB_CONFIG, true, 'إعدادات Firebase للويب كاملة (تسجيل الدخول بجوجل والإيميل)', 'ضيف متغيرات NEXT_PUBLIC_FIREBASE_* في Vercel.'),
-    c('platform-mode', 'site', true, false, `وضع المنصة: ${MODE_AR[i.platformMode]}`, 'اضبط PLATFORM_MODE في Vercel (SANDBOX أو SOFT_LAUNCH أو LIVE) وأعد النشر. من غيره الوضع تجريبي ومفيش حاجة بتدفع فلوس حقيقية.'),
+    c('platform-mode', 'site', true, false, `وضع المنصة: ${MODE_AR[i.platformMode]}`, 'اضبط PLATFORM_MODE في Vercel (SANDBOX أو SOFT_LAUNCH أو LIVE) وأعد النشر. من غيره الوضع تجريبي ومفيش حاجة بتدفع فلوس حقيقية.', { mode: i.platformMode }),
     c('domain', 'site', e.CUSTOM_DOMAIN, false, 'دومين خاص متضبط (NEXT_PUBLIC_BASE_URL)', 'لو عندك دومين، ضيفه في Vercel وفي NEXT_PUBLIC_BASE_URL.'),
   ];
 }

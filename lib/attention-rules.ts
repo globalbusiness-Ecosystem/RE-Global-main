@@ -38,7 +38,8 @@ export type AttentionInput = {
   cardSandboxOn?: boolean;
 };
 
-export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'users' | 'content' };
+/** `text` is the Arabic sentence (it goes into e-mails too). `vars` are the numbers inside it, so a screen can say the same thing in another language. */
+export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'users' | 'content'; vars?: Record<string, string | number> };
 
 /** A person waiting this long to be verified counts as late. */
 const KYC_LATE_HOURS = 48;
@@ -52,28 +53,28 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   if (!i.env.PI_API_KEY) out.push({ id: 'env-pi-key', level: 'bad', text: 'مفتاح Pi API مش متضبط في Vercel: الدفع واقف.', tab: 'dashboard' });
   if (!i.env.PI_ISSUER_SECRET_KEY || !i.env.PI_ISSUER_PUBLIC_KEY) out.push({ id: 'env-signing', level: 'bad', text: 'مفاتيح توقيع العقود ناقصة في Vercel: العمليات مش هتتسجل ولا هيتعملها عقد.', tab: 'dashboard' });
   if (!i.env.ADMIN_SESSION_SECRET) out.push({ id: 'env-admin-secret', level: 'bad', text: 'ADMIN_SESSION_SECRET مش متضبط: جلسة الأدمن مش آمنة.', tab: 'dashboard' });
-  if (i.usdProperties > 0 && !i.piRateSet) out.push({ id: 'rate', level: 'bad', text: `في ${i.usdProperties} عقار مسعّر بالدولار وسعر Pi مش متحدد: محدش يقدر يشتريهم. حدده من المحتوى ← 💱.`, tab: 'content' });
+  if (i.usdProperties > 0 && !i.piRateSet) out.push({ id: 'rate', level: 'bad', text: `في ${i.usdProperties} عقار مسعّر بالدولار وسعر Pi مش متحدد: محدش يقدر يشتريهم. حدده من المحتوى ← 💱.`, vars: { n: i.usdProperties }, tab: 'content' });
   const r = i.review;
-  if (r.bookings > 0) out.push({ id: 'review-bookings', level: 'bad', text: `${r.bookings} حجز محتاج مراجعة (الضيف دفع والأيام اتاخدت): الغيه عشان يتعمله استرداد.`, tab: 'payments' });
-  if (r.holdings > 0) out.push({ id: 'review-holdings', level: 'bad', text: `${r.holdings} شراء حصص محتاج مراجعة (المشتري دفع والحصص خلصت): الغيه عشان يتعمله استرداد.`, tab: 'payments' });
-  if (r.transfers > 0) out.push({ id: 'review-transfers', level: 'bad', text: `${r.transfers} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.`, tab: 'payments' });
-  if (i.pendingPayouts.count > 0) out.push({ id: 'payouts', level: 'warn', text: `${i.pendingPayouts.count} مستحقات معلّقة (${round2(i.pendingPayouts.amount)} π) محتاجة تحويل منك.`, tab: 'payments' });
-  if ((i.cardOrdersToHandOver ?? 0) > 0) out.push({ id: 'card-handover', level: 'warn', text: `${i.cardOrdersToHandOver} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.`, tab: 'payments' });
-  if ((i.cardRefunds ?? 0) > 0) out.push({ id: 'card-refunds', level: 'warn', text: `${i.cardRefunds} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.`, tab: 'payments' });
-  if ((i.cardOrdersWithoutContract ?? 0) > 0) out.push({ id: 'card-no-contract', level: 'bad', text: `${i.cardOrdersWithoutContract} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.`, tab: 'payments' });
-  if (i.chainAccount) out.push({ id: 'chain-account', level: i.chainAccount === 'low_balance' ? 'warn' : 'bad', text: CHAIN_ACCOUNT_TEXT[i.chainAccount], tab: 'payments' });
-  if ((i.cardContractsUnanchored ?? 0) > 0) out.push({ id: 'card-contracts', level: 'warn', text: `${i.cardContractsUnanchored} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود".`, tab: 'payments' });
+  if (r.bookings > 0) out.push({ id: 'review-bookings', level: 'bad', text: `${r.bookings} حجز محتاج مراجعة (الضيف دفع والأيام اتاخدت): الغيه عشان يتعمله استرداد.`, vars: { n: r.bookings }, tab: 'payments' });
+  if (r.holdings > 0) out.push({ id: 'review-holdings', level: 'bad', text: `${r.holdings} شراء حصص محتاج مراجعة (المشتري دفع والحصص خلصت): الغيه عشان يتعمله استرداد.`, vars: { n: r.holdings }, tab: 'payments' });
+  if (r.transfers > 0) out.push({ id: 'review-transfers', level: 'bad', text: `${r.transfers} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.`, vars: { n: r.transfers }, tab: 'payments' });
+  if (i.pendingPayouts.count > 0) out.push({ id: 'payouts', level: 'warn', text: `${i.pendingPayouts.count} مستحقات معلّقة (${round2(i.pendingPayouts.amount)} π) محتاجة تحويل منك.`, vars: { n: i.pendingPayouts.count, amount: round2(i.pendingPayouts.amount) }, tab: 'payments' });
+  if ((i.cardOrdersToHandOver ?? 0) > 0) out.push({ id: 'card-handover', level: 'warn', text: `${i.cardOrdersToHandOver} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.`, vars: { n: i.cardOrdersToHandOver ?? 0 }, tab: 'payments' });
+  if ((i.cardRefunds ?? 0) > 0) out.push({ id: 'card-refunds', level: 'warn', text: `${i.cardRefunds} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.cardRefunds ?? 0 }, tab: 'payments' });
+  if ((i.cardOrdersWithoutContract ?? 0) > 0) out.push({ id: 'card-no-contract', level: 'bad', text: `${i.cardOrdersWithoutContract} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.`, vars: { n: i.cardOrdersWithoutContract ?? 0 }, tab: 'payments' });
+  if (i.chainAccount) out.push({ id: 'chain-account', level: i.chainAccount === 'low_balance' ? 'warn' : 'bad', text: CHAIN_ACCOUNT_TEXT[i.chainAccount], vars: { kind: i.chainAccount }, tab: 'payments' });
+  if ((i.cardContractsUnanchored ?? 0) > 0) out.push({ id: 'card-contracts', level: 'warn', text: `${i.cardContractsUnanchored} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود".`, vars: { n: i.cardContractsUnanchored ?? 0 }, tab: 'payments' });
   if ((i.kycPending ?? 0) > 0) {
     const h = Math.floor(i.kycOldestHours ?? 0);
     const late = h >= KYC_LATE_HOURS;
-    out.push({ id: 'kyc-pending', level: late ? 'bad' : 'warn', text: `${i.kycPending} طلب تحقق هوية مستني مراجعتك${h >= 1 ? ` (أقدم واحد مستني من ${h >= 48 ? `${Math.floor(h / 24)} يوم` : `${h} ساعة`})` : ''}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة${late ? ': اتأخر، راجعه النهاردة' : ''}: المدفوعات ← التحقق من الهوية.`, tab: 'payments' });
+    out.push({ id: 'kyc-pending', level: late ? 'bad' : 'warn', text: `${i.kycPending} طلب تحقق هوية مستني مراجعتك${h >= 1 ? ` (أقدم واحد مستني من ${h >= 48 ? `${Math.floor(h / 24)} يوم` : `${h} ساعة`})` : ''}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة${late ? ': اتأخر، راجعه النهاردة' : ''}: المدفوعات ← التحقق من الهوية.`, vars: { n: i.kycPending ?? 0, h, late: late ? 1 : 0 }, tab: 'payments' });
   }
-  if ((i.complianceLate ?? 0) > 0) out.push({ id: 'compliance-late', level: 'bad', text: `${i.complianceLate} بند في سجل الامتثال عدّى موعده (إخطار حادثة أمنية أو رد على طلب بيانات): المدفوعات ← سجل الامتثال.`, tab: 'payments' });
-  else if ((i.complianceSoon ?? 0) > 0) out.push({ id: 'compliance-soon', level: 'warn', text: `${i.complianceSoon} بند في سجل الامتثال موعده قرّب: المدفوعات ← سجل الامتثال.`, tab: 'payments' });
+  if ((i.complianceLate ?? 0) > 0) out.push({ id: 'compliance-late', level: 'bad', text: `${i.complianceLate} بند في سجل الامتثال عدّى موعده (إخطار حادثة أمنية أو رد على طلب بيانات): المدفوعات ← سجل الامتثال.`, vars: { n: i.complianceLate ?? 0 }, tab: 'payments' });
+  else if ((i.complianceSoon ?? 0) > 0) out.push({ id: 'compliance-soon', level: 'warn', text: `${i.complianceSoon} بند في سجل الامتثال موعده قرّب: المدفوعات ← سجل الامتثال.`, vars: { n: i.complianceSoon ?? 0 }, tab: 'payments' });
   const m = i.shareMismatches ?? [];
-  if (m.length > 0) out.push({ id: 'share-mismatch', level: 'warn', text: `${m.length} عقار عدّاد الحصص المباعة فيه مش مطابق لمشتريات المستثمرين (${m.slice(0, 3).join('، ')}${m.length > 3 ? '...' : ''}): راجعهم قبل ما تعدّل في الحصص.`, tab: 'payments' });
-  if ((i.openReports ?? 0) > 0) out.push({ id: 'reports', level: 'warn', text: `${i.openReports} بلاغ على عقارات مستني مراجعتك (من صفحة العقار العامة): افتح لوحة التحكم ← بلاغات العقارات.`, tab: 'dashboard' });
-  if ((i.incompleteListings ?? 0) > 0) out.push({ id: 'incomplete-listings', level: 'warn', text: `${i.incompleteListings} عقار ظاهر للزوار ناقصه صورة أو سعر أو موقع خريطة (زرار 📍 معطّل عندهم): افتح العقارات ← ناقصة البيانات.`, tab: 'properties' });
+  if (m.length > 0) out.push({ id: 'share-mismatch', level: 'warn', text: `${m.length} عقار عدّاد الحصص المباعة فيه مش مطابق لمشتريات المستثمرين (${m.slice(0, 3).join('، ')}${m.length > 3 ? '...' : ''}): راجعهم قبل ما تعدّل في الحصص.`, vars: { n: m.length, titles: m.slice(0, 3).join(', ') + (m.length > 3 ? '...' : '') }, tab: 'payments' });
+  if ((i.openReports ?? 0) > 0) out.push({ id: 'reports', level: 'warn', text: `${i.openReports} بلاغ على عقارات مستني مراجعتك (من صفحة العقار العامة): افتح لوحة التحكم ← بلاغات العقارات.`, vars: { n: i.openReports ?? 0 }, tab: 'dashboard' });
+  if ((i.incompleteListings ?? 0) > 0) out.push({ id: 'incomplete-listings', level: 'warn', text: `${i.incompleteListings} عقار ظاهر للزوار ناقصه صورة أو سعر أو موقع خريطة (زرار 📍 معطّل عندهم): افتح العقارات ← ناقصة البيانات.`, vars: { n: i.incompleteListings ?? 0 }, tab: 'properties' });
   if (i.env.ADMIN_TOTP_SECRET === false) out.push({ id: 'env-2fa', level: 'warn', text: 'دخول الأدمن بالـ PIN بس: فعّل التحقق بخطوتين (ADMIN_TOTP_SECRET). الخطوات في دليل التشغيل.', tab: 'dashboard' });
   if (i.env.ADMIN_PIN_STRONG === false) out.push({ id: 'env-pin', level: 'warn', text: 'الـ PIN بتاع الأدمن ضعيف (قصير أو أرقام بسيطة): غيّره في Vercel (ADMIN_PIN) لـ 10 حروف/أرقام أو أكتر، أو 8 فيها حروف وأرقام.', tab: 'dashboard' });
   if (i.env.ADMIN_ALERT_EMAIL === false) out.push({ id: 'env-alert', level: 'warn', text: 'مفيش إيميل تنبيهات أمنية: ضيف ADMIN_ALERT_EMAIL في Vercel عشان توصلك رسالة عند أي دخول جديد للأدمن.', tab: 'dashboard' });
