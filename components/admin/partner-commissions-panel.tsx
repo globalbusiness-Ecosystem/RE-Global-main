@@ -5,7 +5,7 @@ import { COMMISSION_STATUSES, type CommissionStatus, type PartnerRole } from '@/
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Stat, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
-import { COMMISSION_STATUS_AR } from './partner-labels';
+import { COMMISSION_STATUS_TONE } from './partner-labels';
 
 type Row = { id: string; partner: string; role: PartnerRole; contractId: string; base: number; currency: string; rate: number; amount: number; status: CommissionStatus; createdAt: string | null; paidAt: string | null; note: string };
 type Total = { currency: string; accrued: number; paid: number };
@@ -71,7 +71,7 @@ export default function PartnerCommissionsPanel({ onUnauthorized }: { onUnauthor
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground" dir="ltr">@{r.partner}</span>
                 <Badge tone="blue">{isKey(`role_${r.role}`) ? t(`role_${r.role}` as Key) : r.role}</Badge>
-                <Badge tone={COMMISSION_STATUS_AR[r.status].tone}>{t(`cstatus_${r.status}`)}</Badge>
+                <Badge tone={COMMISSION_STATUS_TONE[r.status]}>{t(`cstatus_${r.status}`)}</Badge>
                 <span className="ms-auto font-bold text-accent">{money(r.amount)} {r.currency}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground"><span dir="ltr">{r.contractId}</span> · {money(r.base)} {r.currency} × {r.rate}% · {fmtDate(r.createdAt, lang)}{r.paidAt ? t('paidOn', { d: fmtDate(r.paidAt, lang) }) : ''}</p>

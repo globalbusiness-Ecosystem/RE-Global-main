@@ -6,7 +6,7 @@ import { COUNTRIES } from '@/lib/legal-profiles';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
-import { PARTNER_STATUS_AR } from './partner-labels';
+import { PARTNER_STATUS_TONE } from './partner-labels';
 
 type Row = { username: string; role: PartnerRole; company: string; country: string; phone: string; about: string; website: string; listed: boolean; status: PartnerStatus; note: string; createdAt: string | null; approvedAt: string | null };
 type Action = 'approve' | 'reject' | 'suspend' | 'reinstate';
@@ -71,7 +71,7 @@ export default function PartnerApplicationsPanel({ onUnauthorized }: { onUnautho
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground" dir="auto">{p.company}</span>
                 <Badge tone="blue">{role(p.role)}</Badge>
-                <Badge tone={PARTNER_STATUS_AR[p.status].tone}>{t(`pstatus_${p.status}`)}</Badge>
+                <Badge tone={PARTNER_STATUS_TONE[p.status]}>{t(`pstatus_${p.status}`)}</Badge>
                 {p.listed && <Badge>{t('listed')}</Badge>}
               </div>
               <p className="mt-1 text-xs text-muted-foreground" dir="auto">@{p.username} · {COUNTRIES[p.country]?.[lang] ?? p.country} · <span dir="ltr">{p.phone}</span> · {fmtDate(p.createdAt, lang)}</p>

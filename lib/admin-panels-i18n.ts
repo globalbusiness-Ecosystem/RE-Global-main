@@ -1596,3 +1596,10 @@ export const ABOUTF = {
   fo_badge: { ar: 'لون وترقية شارتك (المستوى)', en: 'Your badge color and upgrade (level)' },
   fo_badgeHelp: { ar: 'الشارة اللي جنب اسمك في «نبذة عنا» وفي الإعدادات بتاخد اللون ده. اختار 7 (الياقوتي الأحمر) لأعلى مستوى.', en: 'The badge next to your name in “About us” and in Settings takes this color. Choose 7 (ruby red) for the highest level.' },
 } as const satisfies Record<string, Bi>;
+
+export const ADMUI = {
+  noAccess: { ar: 'مش مسموحلك بالقسم ده (صلاحيات حسابك)', en: 'You do not have access to this section (your account’s permissions)' },
+  generic: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, try again' },
+  idle_msg: { ar: 'هتخرج تلقائياً بعد {n} ثانية لعدم النشاط.', en: 'You will be signed out in {n} seconds because of inactivity.' },
+  idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
+} as const satisfies Record<string, Bi>;

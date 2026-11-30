@@ -1,11 +1,15 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { dateLocale, type AdminLang } from '@/lib/admin-i18n';
+import { dateLocale, LANG_KEY, parseLang, type AdminLang } from '@/lib/admin-i18n';
+import { ADMUI, pick } from '@/lib/admin-panels-i18n';
 
 export const GOLD = 'var(--accent)'; // the platform's gold token, so the admin follows the brand
 
 export class UnauthorizedError extends Error {}
+
+/** The language the admin chose (kept in this browser); Arabic when unknown. For code that runs outside a panel. */
+const storedLang = (): AdminLang => { try { return parseLang(localStorage.getItem(LANG_KEY)); } catch { return 'ar'; } };
 
 /** fetch + JSON; throws UnauthorizedError on 401 and Error(message) on any other failure. */
 export async function adminApi<T = any>(url: string, init?: RequestInit): Promise<T> {
@@ -17,10 +21,10 @@ export async function adminApi<T = any>(url: string, init?: RequestInit): Promis
   if (res.status === 401) {
     // A staff account without the right for this area also gets 401 from the routes. Only a really dead session logs out.
     const alive = await fetch('/api/admin-auth', { cache: 'no-store' }).then((r) => r.json()).then((j) => !!j?.ok).catch(() => false);
-    if (alive) throw new Error('مش مسموحلك بالقسم ده (صلاحيات حسابك)');
+    if (alive) throw new Error(pick(ADMUI, 'noAccess', storedLang()));
     throw new UnauthorizedError('Unauthorized');
   }
-  if (!res.ok || data?.ok === false) throw new Error(data?.error || 'حصل خطأ، حاول تاني');
+  if (!res.ok || data?.ok === false) throw new Error(data?.error || pick(ADMUI, 'generic', storedLang()));
   return data as T;
 }
 
@@ -88,11 +92,6 @@ export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?:
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
-
-export const TYPE_LABELS: Record<string, string> = {
-  buy: 'شراء', rent: 'إيجار', hotel: 'فندق', tokenized: 'Tokenized', abroad: 'خارج البلاد', offplan: 'أوف بلان', invest: 'استثمار', resale: 'إعادة بيع حصص',
-};
-export const STATUS_LABELS: Record<string, string> = { available: 'متاح', sold: 'مباع', under_construction: 'تحت الإنشاء' };
 
 export const fmtDate = (iso?: string | null, lang: AdminLang = 'ar') =>
   iso ? new Date(iso).toLocaleString(dateLocale(lang), { dateStyle: 'medium', timeStyle: 'short' }) : '—';

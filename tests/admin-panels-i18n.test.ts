@@ -38,9 +38,11 @@ describe('contract types and dates', () => {
     for (const [k, v] of Object.entries(TYPE_NAMES)) { expect(typeLabel(k, 'ar')).toBe(v.ar); expect(ARABIC.test(typeLabel(k, 'en')), k).toBe(false); }
     expect(typeLabel('weird', 'en')).toBe('weird');
   });
-  it('the type names match the ones the rest of the admin uses', () => {
+  it('the type names live only here (no second Arabic-only copy in the shared admin components)', () => {
     const src = read('components/admin/admin-ui.tsx');
-    for (const [k, v] of Object.entries(TYPE_NAMES)) expect(src, k).toContain(`${k}: '${v.ar}'`);
+    expect(src).not.toContain('TYPE_LABELS');
+    expect(src).not.toContain('STATUS_LABELS');
+    for (const [k, v] of Object.entries(TYPE_NAMES)) { expect(v.ar.length, k).toBeGreaterThan(0); expect(v.en.length, k).toBeGreaterThan(0); }
   });
   it('dates use Latin digits in English and Arabic digits in Arabic; an empty date is a dash', () => {
     expect(dateLocale('en')).toBe('en-GB');

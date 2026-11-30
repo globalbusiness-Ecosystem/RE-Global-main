@@ -1,15 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PARTNER_ROLES, PARTNER_STATUSES, COMMISSION_STATUSES } from '@/lib/partners';
-import { ROLE_AR, PARTNER_STATUS_AR, COMMISSION_STATUS_AR } from '@/components/admin/partner-labels';
+import { PARTNER_STATUS_TONE, COMMISSION_STATUS_TONE } from '@/components/admin/partner-labels';
+import { PARTNERS } from '@/lib/admin-panels-i18n';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 
 describe('partner admin panels', () => {
-  it('every role and status has an Arabic label', () => {
-    for (const r of PARTNER_ROLES) expect(ROLE_AR[r]).toBeTruthy();
-    for (const s of PARTNER_STATUSES) expect(PARTNER_STATUS_AR[s].label).toBeTruthy();
-    for (const s of COMMISSION_STATUSES) expect(COMMISSION_STATUS_AR[s].label).toBeTruthy();
+  it('every role and status has a label in both languages and a badge color', () => {
+    for (const r of PARTNER_ROLES) expect(PARTNERS[`role_${r}` as keyof typeof PARTNERS], r).toBeTruthy();
+    for (const s of PARTNER_STATUSES) { expect(PARTNERS[`pstatus_${s}` as keyof typeof PARTNERS], s).toBeTruthy(); expect(PARTNER_STATUS_TONE[s]).toBeTruthy(); }
+    for (const s of COMMISSION_STATUSES) { expect(PARTNERS[`cstatus_${s}` as keyof typeof PARTNERS], s).toBeTruthy(); expect(COMMISSION_STATUS_TONE[s]).toBeTruthy(); }
   });
   it('they sit in the payments section of the admin panel', () => {
     const s = src('components/admin/payments-tab.tsx');
