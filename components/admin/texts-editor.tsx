@@ -8,16 +8,19 @@ import { RE_TOKEN_I18N } from '@/lib/re-token-i18n';
 import { WHITEPAPER_I18N } from '@/lib/whitepaper-i18n';
 import { ABOUT_I18N } from '@/lib/about-i18n';
 import { GUIDE_I18N } from '@/lib/guide-i18n';
+import { useLabels } from './admin-lang';
+import { LEGALP } from '@/lib/admin-panels-i18n';
 
-const PAGES: Record<TextPage, { label: string; defaults: Record<string, any> }> = {
-  inspections: { label: '🔍 الفحوصات', defaults: INSPECTIONS_I18N },
-  retoken: { label: '🪙 توكن RE', defaults: RE_TOKEN_I18N },
-  whitepaper: { label: '📄 الورقة البيضاء', defaults: WHITEPAPER_I18N },
-  about: { label: 'ℹ️ نبذة عنا', defaults: ABOUT_I18N },
-  guide: { label: '🧭 دليل البداية', defaults: GUIDE_I18N },
+const PAGES: Record<TextPage, { label: 'tx_inspections' | 'tx_retoken' | 'tx_whitepaper' | 'tx_about' | 'tx_guide'; defaults: Record<string, any> }> = {
+  inspections: { label: 'tx_inspections', defaults: INSPECTIONS_I18N },
+  retoken: { label: 'tx_retoken', defaults: RE_TOKEN_I18N },
+  whitepaper: { label: 'tx_whitepaper', defaults: WHITEPAPER_I18N },
+  about: { label: 'tx_about', defaults: ABOUT_I18N },
+  guide: { label: 'tx_guide', defaults: GUIDE_I18N },
 };
 
 export default function TextsEditor({ onUnauthorized, initialPage = 'inspections' }: { onUnauthorized: () => void; initialPage?: TextPage }) {
+  const { t } = useLabels(LEGALP);
   const [page, setPage] = useState<TextPage>(initialPage);
   const [lang, setLang] = useState<TextLang>('ar');
   const [saved, setSaved] = useState<Record<string, string> | null>(null);
@@ -49,7 +52,7 @@ export default function TextsEditor({ onUnauthorized, initialPage = 'inspections
     try {
       await adminApi('/api/admin/texts', { method: 'PUT', body: JSON.stringify({ page, lang, overrides }) });
       setSaved(overrides); setEdits(overrides);
-      setMsg('✅ اتحفظ. بيظهر للزوار خلال دقيقة تقريباً.');
+      setMsg(t('tx_saved'));
     } catch (e: any) {
       if (e instanceof UnauthorizedError) onUnauthorized(); else setMsg('❌ ' + e.message);
     } finally {
@@ -59,22 +62,22 @@ export default function TextsEditor({ onUnauthorized, initialPage = 'inspections
 
   return (
     <div className="space-y-3">
-      <Card title="✍️ نصوص الصفحات" right={<Btn small onClick={save} disabled={busy || saved === null}>{busy ? '...' : '💾 حفظ'}</Btn>}>
-        <p className="mb-3 text-xs text-muted-foreground">اختار الصفحة واللغة، واكتب النص الجديد تحت أي سطر. السطر الفاضي بيفضل زي ما هو. امسح النص عشان ترجع للأصلي.</p>
+      <Card title={t('tx_title')} right={<Btn small onClick={save} disabled={busy || saved === null}>{busy ? '...' : t('save')}</Btn>}>
+        <p className="mb-3 text-xs text-muted-foreground">{t('tx_intro')}</p>
         <div className="flex flex-wrap gap-2">
           {(Object.keys(PAGES) as TextPage[]).map((p) => (
-            <Btn key={p} small kind={page === p ? 'gold' : 'ghost'} onClick={() => setPage(p)}>{PAGES[p].label}</Btn>
+            <Btn key={p} small kind={page === p ? 'gold' : 'ghost'} onClick={() => setPage(p)}>{t(PAGES[p].label)}</Btn>
           ))}
           <span className="mx-1 w-px bg-border" />
-          <Btn small kind={lang === 'ar' ? 'gold' : 'ghost'} onClick={() => setLang('ar')}>عربي</Btn>
+          <Btn small kind={lang === 'ar' ? 'gold' : 'ghost'} onClick={() => setLang('ar')}>{t('tx_langAr')}</Btn>
           <Btn small kind={lang === 'en' ? 'gold' : 'ghost'} onClick={() => setLang('en')}>English</Btn>
         </div>
-        <input className={`${inputCls} mt-3`} placeholder="🔎 دوّر في النصوص..." aria-label="دوّر في النصوص..." value={q} onChange={(e) => setQ(e.target.value)} />
-        <p className="mt-2 text-[11px]" style={{ color: GOLD }}>{changedCount} نص معدّل من {Object.keys(defaults).length}</p>
+        <input className={`${inputCls} mt-3`} placeholder={t('tx_searchPh')} aria-label={t('tx_searchPh')} value={q} onChange={(e) => setQ(e.target.value)} />
+        <p className="mt-2 text-[11px]" style={{ color: GOLD }}>{t('tx_count', { n: changedCount, total: Object.keys(defaults).length })}</p>
         {msg && <p className="mt-1 text-xs text-foreground">{msg}</p>}
       </Card>
-      {saved === null && !msg && <Empty>...جاري التحميل</Empty>}
-      {saved !== null && keys.length === 0 && <Empty>مفيش نتائج.</Empty>}
+      {saved === null && !msg && <Empty>{t('loading')}</Empty>}
+      {saved !== null && keys.length === 0 && <Empty>{t('tx_none')}</Empty>}
       {saved !== null && keys.map((k) => {
         const long = defaults[k].length > 80;
         const changed = !!edits[k]?.trim() && edits[k].trim() !== defaults[k];
@@ -83,9 +86,9 @@ export default function TextsEditor({ onUnauthorized, initialPage = 'inspections
             <p className="text-[10px] text-muted-foreground" dir="ltr">{k}</p>
             <p className="mb-2 text-xs text-muted-foreground" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{defaults[k]}</p>
             {long ? (
-              <textarea rows={3} className={inputCls} dir={lang === 'ar' ? 'rtl' : 'ltr'} placeholder="النص الجديد (اختياري)" aria-label="النص الجديد (اختياري)" value={edits[k] || ''} onChange={(e) => setEdits((s) => ({ ...s, [k]: e.target.value }))} />
+              <textarea rows={3} className={inputCls} dir={lang === 'ar' ? 'rtl' : 'ltr'} placeholder={t('tx_newPh')} aria-label={t('tx_newPh')} value={edits[k] || ''} onChange={(e) => setEdits((s) => ({ ...s, [k]: e.target.value }))} />
             ) : (
-              <input className={inputCls} dir={lang === 'ar' ? 'rtl' : 'ltr'} placeholder="النص الجديد (اختياري)" aria-label="النص الجديد (اختياري)" value={edits[k] || ''} onChange={(e) => setEdits((s) => ({ ...s, [k]: e.target.value }))} />
+              <input className={inputCls} dir={lang === 'ar' ? 'rtl' : 'ltr'} placeholder={t('tx_newPh')} aria-label={t('tx_newPh')} value={edits[k] || ''} onChange={(e) => setEdits((s) => ({ ...s, [k]: e.target.value }))} />
             )}
           </div>
         );
