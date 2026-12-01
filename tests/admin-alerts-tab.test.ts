@@ -35,8 +35,8 @@ describe('group names', () => {
 describe('payments sections are grouped and ordered', () => {
   const src = read('components/admin/payments-tab.tsx');
   const ids = [...src.matchAll(/id: '([a-z-]+)', icon: '[^']+', label: '[^']+', group: '([a-z]+)'/g)].map((m) => [m[1], m[2]]);
-  it('all ten sections are still there and each one names a known group', () => {
-    expect(ids.map((x) => x[0]).sort()).toEqual(['bookings', 'card-orders', 'compliance', 'distributions', 'kyc', 'partners', 'payments', 'payouts', 'policies', 'shares']);
+  it('all eleven sections are still there and each one names a known group', () => {
+    expect(ids.map((x) => x[0]).sort()).toEqual(['bookings', 'card-orders', 'compliance', 'distributions', 'kyc', 'money-plan', 'partners', 'payments', 'payouts', 'policies', 'shares']);
     for (const [, g] of ids) expect(Object.keys(GROUPS)).toContain(g);
   });
   it('each group sits in one run (the bar draws a group once)', () => {

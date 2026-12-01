@@ -26,7 +26,7 @@ One document says how money may move on the platform, in any country and any cur
 ## Order of work
 
 1. Phase 320: the plan, its checks and quotes, with tests. Nothing reads it yet.
-2. Next: save it with history and audit (owner only), and an admin screen with a simulator (pick a country, type, rail and amount, see the fee and the reasons).
+2. Phase 321 (done): saved with numbered history and audit (owner only: `settings/moneyPlan`, `money_plan_history`, `/api/admin/money-plan`), and an admin screen under Payments with an editor, a simulator and rollback. Nothing in the payment paths reads it.
 3. Then: a readiness item, and the quote used for previews on the property page.
 4. Last, only after counsel has answered and the mode is raised: the payment steps read the plan.
 
