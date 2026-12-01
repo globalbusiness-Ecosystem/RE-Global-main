@@ -9,12 +9,14 @@ export type ReadinessInput = {
     EMAIL_CONFIGURED: boolean; FIREBASE_WEB_CONFIG: boolean; CUSTOM_DOMAIN: boolean; REGISTRY_CONTRACT_ID: boolean;
   };
   cardSandboxOn: boolean;
-  /** PLATFORM_MODE from the environment (SANDBOX when it is not set). */
+  /** The mode in force: the lower of the Vercel ceiling and the owner's button (SANDBOX when anything is missing). */
   platformMode: PlatformMode;
   /** A real card company is connected (not the test provider). */
   realCardProvider: boolean;
   /** Identity checks are done by a company (true) or by hand (false). */
   kycByCompany: boolean;
+  /** The owner has saved a money plan at least once. */
+  moneyPlanSaved: boolean;
   visibleProperties: number;
   incompleteListings: number;
   usdProperties: number;
@@ -66,7 +68,8 @@ export function buildReadiness(i: ReadinessInput): ReadinessCheck[] {
     c('review', 'content', i.reviewCases === 0, true, 'مفيش حجوزات أو حصص محتاجة مراجعة', 'افتح المدفوعات والغي الحالات اللي محتاجة استرداد.'),
     c('shares', 'content', i.shareMismatches === 0, false, 'عدّادات الحصص مطابقة للمشتريات', 'راجع العقارات اللي ظاهرة في "محتاج انتباهك".'),
     c('firebase-web', 'site', e.FIREBASE_WEB_CONFIG, true, 'إعدادات Firebase للويب كاملة (تسجيل الدخول بجوجل والإيميل)', 'ضيف متغيرات NEXT_PUBLIC_FIREBASE_* في Vercel.'),
-    c('platform-mode', 'site', true, false, `وضع المنصة: ${MODE_AR[i.platformMode]}`, 'اضبط PLATFORM_MODE في Vercel (SANDBOX أو SOFT_LAUNCH أو LIVE) وأعد النشر. من غيره الوضع تجريبي ومفيش حاجة بتدفع فلوس حقيقية.', { mode: i.platformMode }),
+    c('platform-mode', 'site', true, false, `وضع المنصة: ${MODE_AR[i.platformMode]}`, 'غيّره من زرار «وضع التشغيل» فوق (للمالك). سقفه PLATFORM_MODE في Vercel، ومن غيره الوضع تجريبي ومفيش حاجة بتدفع فلوس حقيقية.', { mode: i.platformMode }),
+    c('money-plan', 'site', i.moneyPlanSaved, false, 'الخطة المالية متحفوظة (الرسوم والدول والحدود)', 'افتح المدفوعات ← الخطة المالية، راجع الأرقام واحفظها.'),
     c('domain', 'site', e.CUSTOM_DOMAIN, false, 'دومين خاص متضبط (NEXT_PUBLIC_BASE_URL)', 'لو عندك دومين، ضيفه في Vercel وفي NEXT_PUBLIC_BASE_URL.'),
   ];
 }

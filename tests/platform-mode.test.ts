@@ -52,7 +52,7 @@ describe('where the mode is used', () => {
   const input = (mode: ReadinessInput['platformMode']): ReadinessInput => ({
     env: { PI_API_KEY: true, PI_ISSUER_SECRET_KEY: true, PI_ISSUER_PUBLIC_KEY: true, ADMIN_SESSION_SECRET: true, ADMIN_TOTP_SECRET: true, ADMIN_PIN_STRONG: true, ADMIN_ALERT_EMAIL: true, CRON_SECRET: true, EMAIL_CONFIGURED: true, FIREBASE_WEB_CONFIG: true, CUSTOM_DOMAIN: true, REGISTRY_CONTRACT_ID: true },
     cardSandboxOn: false, platformMode: mode, realCardProvider: true, kycByCompany: false,
-    visibleProperties: 3, incompleteListings: 0, usdProperties: 0, piRateSet: false, reviewCases: 0, shareMismatches: 0, kycPending: 0, kycOldestHours: 0,
+    moneyPlanSaved: true, visibleProperties: 3, incompleteListings: 0, usdProperties: 0, piRateSet: false, reviewCases: 0, shareMismatches: 0, kycPending: 0, kycOldestHours: 0,
   });
   it('the readiness list shows the mode but never blocks the launch because of it', () => {
     for (const m of MODES) {
@@ -62,9 +62,9 @@ describe('where the mode is used', () => {
       expect(c?.title).toContain(m);
     }
   });
-  it('the distribution lock goes through the mode, and the mode reads only the environment', () => {
-    expect(read('lib/distribution-server.ts')).toContain('distributionsAllowed(platformMode(), process.env.DISTRIBUTIONS_ENABLED)');
-    expect(read('lib/admin-readiness.ts')).toContain('platformMode: platformMode()');
+  it('the distribution lock goes through the mode in force, and the pure mode file reads only the environment', () => {
+    expect(read('lib/distribution-server.ts')).toContain('distributionsAllowed(await getEffectiveMode(), process.env.DISTRIBUTIONS_ENABLED)');
+    expect(read('lib/admin-readiness.ts')).toContain('platformMode: await getEffectiveMode()');
     const m = read('lib/platform-mode.ts');
     expect(m).not.toMatch(/from '|require\(/);
     expect(m.match(/process\.env\.[A-Z_]+/g)).toEqual(['process.env.PLATFORM_MODE']);

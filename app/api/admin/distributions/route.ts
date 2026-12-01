@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
       const run = await getRun(id);
       return run ? NextResponse.json({ ok: true, run }, { headers: HEADERS }) : fail('Run not found', 404);
     }
-    return NextResponse.json({ ok: true, runs: await listRuns(), unlocked: distributionsUnlocked() }, { headers: HEADERS });
+    return NextResponse.json({ ok: true, runs: await listRuns(), unlocked: await distributionsUnlocked() }, { headers: HEADERS });
   } catch (err) {
     console.error('[admin/distributions] read error:', err);
     return fail('Server error', 500);

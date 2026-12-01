@@ -6,7 +6,7 @@ import { FEE_KINDS, RAILS, quote, validatePlan, type FeeKind, type Rail } from '
 import { getMoneyPlan, planAtRevision, planHistory, publishMoneyPlan } from '@/lib/money-plan-server';
 import { COUNTRIES } from '@/lib/legal-profiles';
 import { FX_CURRENCIES } from '@/lib/fx';
-import { platformMode } from '@/lib/platform-mode';
+import { getEffectiveMode } from '@/lib/platform-mode-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   try {
     const { plan, revision } = await getMoneyPlan();
     return NextResponse.json({
-      ok: true, plan, revision, history: await planHistory(), mode: platformMode(),
+      ok: true, plan, revision, history: await planHistory(), mode: await getEffectiveMode(),
       countries: Object.entries(COUNTRIES).map(([code, c]) => ({ code, ar: c.ar, en: c.en })), currencies: FX_CURRENCIES,
     }, { headers: HEADERS });
   } catch (err) {
@@ -46,10 +46,10 @@ export async function POST(req: NextRequest) {
       if (!v.ok) return bad('Plan does not pass the rules', 400, { issues: v.issues });
       if (!(FEE_KINDS as readonly string[]).includes(body.kind) || !(RAILS as readonly string[]).includes(body.rail)) return bad('Invalid request');
       const q = quote(v.plan, {
-        kind: body.kind as FeeKind, rail: body.rail as Rail, country: String(body.country ?? ''), amountUsd: Number(body.amountUsd), mode: platformMode(),
+        kind: body.kind as FeeKind, rail: body.rail as Rail, country: String(body.country ?? ''), amountUsd: Number(body.amountUsd), mode: await getEffectiveMode(),
         kycApproved: body.kycApproved === true, spentTodayUsd: Number.isFinite(Number(body.spentTodayUsd)) ? Number(body.spentTodayUsd) : 0,
       });
-      return NextResponse.json({ ok: true, quote: q, mode: platformMode() }, { headers: HEADERS });
+      return NextResponse.json({ ok: true, quote: q, mode: await getEffectiveMode() }, { headers: HEADERS });
     }
     if (body.action === 'rollback') {
       const n = Math.floor(Number(body.revision));

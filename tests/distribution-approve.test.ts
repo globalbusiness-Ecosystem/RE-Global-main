@@ -54,8 +54,8 @@ describe('the lock and the safe retry', () => {
   const server = read('lib/distribution-server.ts');
   afterEach(() => { delete process.env.DISTRIBUTIONS_ENABLED; delete process.env.PLATFORM_MODE; });
   it('is off unless the mode allows real money and the switch is exactly 1', async () => {
-    const src = server.match(/export const distributionsUnlocked = \(\): boolean => (.*);/)?.[1] ?? '';
-    expect(src).toBe('distributionsAllowed(platformMode(), process.env.DISTRIBUTIONS_ENABLED)');
+    const src = server.match(/export const distributionsUnlocked = async \(\): Promise<boolean> => (.*);/)?.[1] ?? '';
+    expect(src).toBe('distributionsAllowed(await getEffectiveMode(), process.env.DISTRIBUTIONS_ENABLED)');
     expect(server.indexOf('distributionsUnlocked()')).toBeLessThan(server.indexOf("collection('payouts')"));
   });
   it('approving checks the lock first, then the status and the typed amount, inside one transaction', () => {
@@ -80,7 +80,7 @@ describe('the lock and the safe retry', () => {
   it('the route logs the approval and tells the panel whether it is unlocked', () => {
     const r = read('app/api/admin/distributions/route.ts');
     expect(r).toContain("logAdmin('distribution.approve'");
-    expect(r).toContain('unlocked: distributionsUnlocked()');
+    expect(r).toContain('unlocked: await distributionsUnlocked()');
   });
 });
 

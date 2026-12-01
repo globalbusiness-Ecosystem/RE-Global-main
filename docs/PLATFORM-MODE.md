@@ -1,6 +1,13 @@
 # Platform mode (Phase 292)
 
-One setting says how real the platform is: `PLATFORM_MODE` in Vercel. It is read from the environment only. There is no button for it in the admin panel, so it cannot be raised by accident, and changing it needs a redeploy.
+How real the platform is depends on two keys, and the lower one wins:
+
+1. **The ceiling:** `PLATFORM_MODE` in Vercel (changing it needs a redeploy). It is the emergency lock. If it is `SANDBOX` (or missing or misspelled), nothing in the admin can open real money.
+2. **The button:** Alerts, Launch readiness, "Operating mode" (owner only). It picks the mode up to the ceiling.
+
+The button goes **down** with one click at any time (emergency stop). Going **up** needs all of: the ceiling allows it, the readiness list has no blocking item, the owner ticks the acknowledgement that counsel reviewed the legal questions, and types `REAL MONEY`. Every switch is saved as a numbered revision in `platform_mode_history` and in the admin activity log. If the saved choice cannot be read, the mode is `SANDBOX`. Staff roles cannot reach it.
+
+A real mode still opens nothing by itself: each real-money step keeps its own switch (for example `DISTRIBUTIONS_ENABLED=1`).
 
 | Mode | Meaning |
 | --- | --- |
