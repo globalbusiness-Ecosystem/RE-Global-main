@@ -38,3 +38,6 @@ One document says how money may move on the platform, in any country and any cur
 4. Whether holding customer money (even for a few days) needs a license, and whether a payment provider must hold it instead.
 5. Taxes (VAT, withholding) on fees and on income, and who collects them.
 6. How a price shown in another currency may be presented, and whether a spread must be disclosed.
+
+## On-chain escrow
+The design of the decentralized escrow contract is in `docs/CONTRACT-ESCROW.md` (Phase 324). Next: the Rust contract with tests (Phase 325), the admin screen and deploy preparation, then shares and distributions.
