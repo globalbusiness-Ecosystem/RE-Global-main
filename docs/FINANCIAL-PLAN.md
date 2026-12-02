@@ -40,4 +40,4 @@ One document says how money may move on the platform, in any country and any cur
 6. How a price shown in another currency may be presented, and whether a spread must be disclosed.
 
 ## On-chain escrow
-The design of the decentralized escrow contract is in `docs/CONTRACT-ESCROW.md` (Phase 324). Next: the Rust contract with tests (Phase 325), the admin screen and deploy preparation, then shares and distributions.
+The design of the decentralized escrow contract is in `docs/CONTRACT-ESCROW.md` (Phase 324). The contract is in `contracts/escrow` (Phase 325) and its settings screen is in the admin panel (Phase 326). The shares and income contract is designed in `docs/CONTRACT-SHARES.md` (Phase 327); its code is next.
