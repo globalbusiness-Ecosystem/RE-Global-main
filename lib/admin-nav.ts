@@ -30,6 +30,7 @@ export const NAV: NavEntry[] = [
   e('payments', 'payments', 'payouts', '💸', 'التحويلات والاستردادات', 'Payouts and refunds', 'استرداد refund مستحقات'),
   e('payments', 'payments', 'distributions', '📊', 'توزيع العوائد', 'Income distributions', 'عوائد ايجار دخل توزيع'),
   e('payments', 'payments', 'money-plan', '🌍', 'الخطة المالية', 'Money plan', 'رسوم fees دول countries عملات currency سعر الصرف fx حدود limits محاكي simulator'),
+  e('payments', 'payments', 'escrow', '🔏', 'عقد الضمان', 'Escrow contract', 'smart contract عقد ذكي soroban rust محكمين arbiters نشر deploy multisig لامركزي'),
   e('payments', 'payments', 'shares', '🧩', 'سوق الحصص', 'Share market', 'حصص holdings رسوم fees'),
   e('payments', 'payments', 'partners', '🤝', 'الشركاء', 'Partners', 'عمولات commissions احاله referral'),
   e('payments', 'payments', 'kyc', '🪪', 'التحقق من الهوية', 'Identity verification', 'kyc بطاقه هويه موافقه رفض'),
