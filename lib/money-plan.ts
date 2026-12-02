@@ -205,3 +205,28 @@ export function localAmount(amountUsd: number, ratePerUsd: number, spreadBps: nu
 /** A rate older than the plan allows is not used for a quote. */
 export const fxFresh = (updatedAtMs: number, nowMs: number, maxAgeMinutes: number): boolean =>
   Number.isFinite(updatedAtMs) && nowMs - updatedAtMs >= 0 && nowMs - updatedAtMs <= maxAgeMinutes * 60_000;
+
+// ---- what a visitor may see ----
+
+/** Which fee line applies to a listing: a hotel or rent stay, a share purchase, or a plain sale. */
+export function feeKindOf(type: unknown, hasShares: boolean): FeeKind {
+  if (type === 'hotel') return 'hotel';
+  if (type === 'rent') return 'rent';
+  return hasShares ? 'invest' : 'sale';
+}
+
+export type PublicPreview = { currency: FxCurrency; rails: Rail[]; fee: { bps: number; payer: Payer }; spreadBps: number };
+
+/**
+ * The part of the plan a visitor may see for one country and one kind of listing. Nothing when the mode in force does not allow real money
+ * (the plan is not applied to payments yet, so a visitor must never be shown a fee that nobody charges), or when the country is off, or no rail is on.
+ */
+export function publicPreview(plan: MoneyPlan, code: string, kind: FeeKind, mode: PlatformMode): PublicPreview | null {
+  if (!realMoneyAllowed(mode)) return null;
+  const rule = ruleFor(plan, code);
+  if (!rule.enabled) return null;
+  const rails = RAILS.filter((r) => plan.rails[r].enabled && rule.rails.includes(r));
+  if (rails.length === 0) return null;
+  const f = plan.fees[kind];
+  return { currency: rule.currency, rails: [...rails], fee: { bps: f.bps, payer: f.payer }, spreadBps: plan.fx.spreadBps };
+}

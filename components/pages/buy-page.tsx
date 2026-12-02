@@ -21,6 +21,8 @@ import { formatPropertyPrice } from '@/lib/price-format';
 import { PriceUsd } from '@/components/price-usd';
 import { isExclusiveType } from '@/lib/property-lifecycle';
 import { LegalNotice } from '@/components/legal-notice';
+import { PaymentPreview } from '@/components/payment-preview';
+import { feeKindOf } from '@/lib/money-plan';
 import { usePiRate } from '@/lib/usePiRate';
 import { PropertyQRCode } from '@/components/property-qr-code';
 import { VRPropertyTourViewer } from '@/components/vr-property-tour-viewer';
@@ -402,6 +404,7 @@ export function FirebasePropertyModal({
 
           {/* Buy Button: same flow as every other page (pays, then the server signs and records the contract) */}
           <LegalNotice country={prop.country} language={language} />
+          <PaymentPreview country={prop.country} kind={feeKindOf(prop.type, Number((prop as { totalShares?: unknown }).totalShares) > 0)} language={language} />
           <div className="mb-3 flex flex-wrap items-center justify-center gap-3">
             <ShareListing id={prop.id} title={title} language={language} />
             <a data-testid="share-link" href={sharePath(prop.id, language)} target="_blank" rel="noopener noreferrer" className="text-sm underline opacity-80">

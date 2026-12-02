@@ -27,7 +27,7 @@ One document says how money may move on the platform, in any country and any cur
 
 1. Phase 320: the plan, its checks and quotes, with tests. Nothing reads it yet.
 2. Phase 321 (done): saved with numbered history and audit (owner only: `settings/moneyPlan`, `money_plan_history`, `/api/admin/money-plan`), and an admin screen under Payments with an editor, a simulator and rollback. Nothing in the payment paths reads it.
-3. Then: a readiness item, and the quote used for previews on the property page.
+3. Phase 323 (done): a readiness item ("the money plan is saved") and a visitor note on the buy page: the payment methods and the service fee for the listing's country. It is public (`/api/money-preview`, rate limited), shows only methods and the fee (never limits), and shows nothing while the mode in force is `SANDBOX`, when the country is off, or when no method is on. The payment steps still do not read the plan, so do not open a country in a real-money mode until step 4 is done.
 4. Last, only after counsel has answered and the mode is raised: the payment steps read the plan.
 
 ## For counsel before real money is used
