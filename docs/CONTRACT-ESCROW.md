@@ -1,6 +1,13 @@
 # Escrow contract (Soroban, Rust) - design, Phase 324
 
-Status: design only. No contract code exists yet. Nothing here is deployed.
+Status: Phase 325 wrote the contract in `contracts/escrow` (Rust, soroban-sdk 26) with 18 tests. Nothing is deployed.
+Where the code settled a detail of this design:
+- `approve_release` works only before the deadline and not during a dispute. `release` can be called by anyone once both parties agreed, and pays only the seller and the fee address fixed in the deal.
+- `refund`: the seller can return the money at any time (always safe for the buyer). The buyer can take it back after the deadline, unless both already agreed to release.
+- `dispute` only before the deadline. A disputed deal is frozen until the arbiters decide, even after the deadline.
+- Immutable: no upgrade function exists (decision 1). Arbiters 2 of 3, fee cap 5%, longest deadline 180 days (decisions 2 to 4).
+- Arbiter changes: `queue_arbiters` (threshold signatures), `apply_arbiters` (anyone, after 48 hours), `cancel_arbiters`. Pause and unpause need the threshold.
+Build and test: `cd contracts && cargo test`, then `stellar contract build` for the wasm.
 Network for all trials: Pi Testnet (`rpc.testnet.minepi.com`, passphrase "Pi Testnet"). Mainnet only after the gates at the bottom.
 
 ## 1. What it does
