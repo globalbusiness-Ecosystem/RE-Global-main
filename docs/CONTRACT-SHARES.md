@@ -1,6 +1,6 @@
 # Shares and income contract (Soroban, Rust) - design, Phase 327
 
-Status: design only. No code yet. Nothing is deployed. Trials on Pi Testnet only; mainnet only after the gates at the bottom.
+Status: Phase 328 wrote the contract in `contracts/shares` (Rust, soroban-sdk 26) with 21 tests, made global and flexible (section 13). Nothing is deployed. Trials on Pi Testnet only; mainnet only after the gates at the bottom.
 It follows the escrow contract (docs/CONTRACT-ESCROW.md): same arbiters idea, same limits style, immutable.
 
 ## 1. What it does
@@ -85,3 +85,18 @@ The standard "reward per share" method:
 - External audit of this contract and the escrow contract.
 - A full rehearsal on Testnet: deposit, transfer, claim, pause, allowlist change.
 - The platform mode raised with the owner button, and the money plan saved.
+
+## 13. Settled in code (Phase 328): global and flexible
+The first design fixed some choices for every property. The code makes each of them a setting of the property, fixed at creation, so one contract works in any country:
+- `country`: a tag such as "EG" or "GLOBAL" (information for the platform and wallets).
+- `income_tokens`: up to 5 tokens (for example Pi, a dollar stablecoin, a local stablecoin). Income in each token is kept apart and claimed apart.
+- `decimals` from 0 to 7 and `total_supply`: whole shares or fractions, as the property needs.
+- `mode`: `Open` (anyone may receive) or `Allowlist` (only addresses the arbiters allowed, for example after identity checks). The rule of each country is the owner's choice with counsel; the contract just enforces it.
+- `max_holder_bps`: a cap on how much of the supply one holder (other than the issuer) may hold; 0 means no cap.
+- `trading_opens_at`: until then only the issuer may transfer (the primary sale); 0 means open from the start.
+- `fee_bps` (hard cap 5%) and `fee_to`.
+- Arbiters and threshold as in the escrow; a change waits 48 hours. There is no upgrade, mint or burn.
+What does not change: `claim` is never stopped, an arbiter can never move money or shares, and the fee can never go above the cap.
+Rounding: the pool is kept in scaled units, and the remainder that does not divide by the supply (always less than one share unit) is carried to the next deposit and never counted twice. A 300 step random test checks that the contract never owes more than it holds and that money in equals money out plus a few units of dust.
+Open points for the owner and counsel: which `mode` and caps each country needs (section 10); whether wallets need the full SEP-41 (`allowance`, `approve`, `transfer_from`), which this version does not have; and what happens when a property is sold (the proceeds can be deposited as income and claimed).
+Build and test: `cd contracts && cargo test`, then `stellar contract build` for the wasm files.
