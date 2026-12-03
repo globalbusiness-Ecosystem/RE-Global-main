@@ -12,6 +12,7 @@ import { activeKycProvider } from '@/lib/kyc-provider/provider';
 import { buildReadiness, readinessSummary, type ReadinessInput } from '@/lib/launch-readiness';
 import { getEffectiveMode } from '@/lib/platform-mode-server';
 import { getMoneyPlan } from '@/lib/money-plan-server';
+import { labFlags } from '@/lib/security-lab-server';
 
 const has = (k: string) => !!process.env[k];
 const count = async (q: FirebaseFirestore.Query) => (await q.count().get()).data().count;
@@ -31,6 +32,7 @@ export async function gatherReadiness() {
   ensureProviders();
   ensureKycProviders();
   const oldest = kycDocs.docs.map((d) => d.data().submittedAt?.toMillis?.() as number | undefined).filter((n): n is number => typeof n === 'number').sort((a, b) => a - b)[0];
+  const lab = await labFlags();
   const sandboxOn = (process.env.CARD_SANDBOX_SECRET ?? '').length >= 16;
   const input: ReadinessInput = {
     env: {
@@ -45,6 +47,8 @@ export async function gatherReadiness() {
     cardSandboxOn: sandboxOn,
     platformMode: await getEffectiveMode(),
     moneyPlanSaved: (await getMoneyPlan()).revision > 0,
+    contractsLabOk: lab.labOk,
+    contractsAuditOk: lab.auditOk,
     // Only the test provider exists today; a real company counts once its adapter is registered (and it is not the sandbox).
     realCardProvider: false,
     kycByCompany: activeKycProvider() !== null,

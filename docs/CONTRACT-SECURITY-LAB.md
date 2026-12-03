@@ -39,5 +39,12 @@ Rule: every time a bug is found by any other way (a review, an audit, a user), f
 - A rehearsal on Pi Testnet with the real deploy commands (deploy, run the same scenarios with real accounts, record the result).
 - Counsel's answers.
 
-## 7. Next (Phase 330)
-The admin screen: the catalog per contract with the last result (pass, fail, never run), tied to the wasm hash; a form to add a scenario; an endpoint where the CI posts its report; and a readiness item that blocks the real-money mode until every critical scenario passes on the exact wasm hash, and the external audit is recorded.
+## 7. The admin screen (Phase 330)
+Payments, Escrow contract, under the escrow settings: **Contract security lab** (owner only).
+- The catalog of every scenario with its last status (pass, fail, not run yet), grouped by contract, with the steps and the failure message.
+- A scenario editor: you write the JSON, it is checked with the same rules as the Rust loader (`lib/security-lab.ts`, a test keeps its list of steps equal to the runner's). It does not run anything and does not save to the server: you add the scenario to `contracts/scenarios/*.json` and push; the CI runs it.
+- Receiving the report: the CI posts `lab-report.final.json` to `/api/security-lab/report` with an HMAC-SHA256 of `<timestamp>.<body>` (`lib/security-lab-sign.ts`). The route does not exist unless `LAB_REPORT_SECRET` (32 characters or more) is set in Vercel. Set the same secret in the GitHub repository secrets, plus `LAB_REPORT_URL` (the full URL of that route). The server recomputes the counts and refuses anything that is not exactly the expected shape.
+- Two blocking items in the launch readiness list: **the lab passes every scenario of the current catalog** (a scenario newer than the report counts as not run), and **an external audit is recorded for the same wasm files the lab tested** (the audit record stores both hashes; any change to the code changes them and the audit becomes stale). A read error counts as "no".
+
+## 8. Next
+Deal v2 (several parties with exact shares, milestones, more than one token, caps, freeze-only stop), with its scenarios in this lab; then the admin screens for the shares contract; Testnet rehearsal; external audit and bug bounty.

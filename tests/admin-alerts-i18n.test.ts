@@ -55,7 +55,7 @@ describe('the alerts tab: Arabic and English', () => {
     const bad: ReadinessInput = {
       env: { PI_API_KEY: false, PI_ISSUER_SECRET_KEY: false, PI_ISSUER_PUBLIC_KEY: false, ADMIN_SESSION_SECRET: false, ADMIN_TOTP_SECRET: false, ADMIN_PIN_STRONG: false, ADMIN_ALERT_EMAIL: false, CRON_SECRET: false, EMAIL_CONFIGURED: false, FIREBASE_WEB_CONFIG: false, CUSTOM_DOMAIN: false, REGISTRY_CONTRACT_ID: false },
       cardSandboxOn: true, platformMode: 'SOFT_LAUNCH', realCardProvider: false, kycByCompany: false,
-      moneyPlanSaved: false, visibleProperties: 0, incompleteListings: 1, usdProperties: 1, piRateSet: false, reviewCases: 1, shareMismatches: 1, kycPending: 1, kycOldestHours: 90,
+      moneyPlanSaved: false, contractsLabOk: false, contractsAuditOk: false, visibleProperties: 0, incompleteListings: 1, usdProperties: 1, piRateSet: false, reviewCases: 1, shareMismatches: 1, kycPending: 1, kycOldestHours: 90,
     };
     for (const input of [bad, { ...bad, kycByCompany: true, platformMode: 'LIVE' as const }, { ...bad, platformMode: 'SANDBOX' as const }]) {
       for (const c of buildReadiness(input)) {

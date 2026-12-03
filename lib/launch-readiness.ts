@@ -17,6 +17,10 @@ export type ReadinessInput = {
   kycByCompany: boolean;
   /** The owner has saved a money plan at least once. */
   moneyPlanSaved: boolean;
+  /** The security lab passed every scenario of the current catalog (report from the CI). */
+  contractsLabOk: boolean;
+  /** An external audit is recorded for the exact wasm files the lab tested. */
+  contractsAuditOk: boolean;
   visibleProperties: number;
   incompleteListings: number;
   usdProperties: number;
@@ -56,6 +60,8 @@ export function buildReadiness(i: ReadinessInput): ReadinessCheck[] {
     c('cron', 'security', e.CRON_SECRET, false, 'الملخص اليومي والتذكيرات شغالين', 'ضيف CRON_SECRET في Vercel.'),
     c('pi-key', 'pi', e.PI_API_KEY, true, 'مفتاح Pi API متضبط', 'ضيف PI_API_KEY في Vercel.'),
     c('pi-signing', 'pi', e.PI_ISSUER_SECRET_KEY && e.PI_ISSUER_PUBLIC_KEY, true, 'مفاتيح توقيع العقود متضبطة', 'ضيف PI_ISSUER_SECRET_KEY و PI_ISSUER_PUBLIC_KEY في Vercel.'),
+    c('contract-lab', 'pi', i.contractsLabOk, true, 'معمل أمان العقود نجّح كل السيناريوهات على آخر نسخة من الكود', 'افتح المدفوعات ← عقد الضمان ← معمل الأمان. لو مفيش تقرير شغّل cargo test من فولدر contracts أو استنى الـ CI، ولو فيه سيناريو فاشل أصلحه الأول.'),
+    c('contract-audit', 'pi', i.contractsAuditOk, true, 'المراجعة الأمنية الخارجية متسجلة لنفس نسخة العقود', 'من غير مراجعة خارجية لنفس ملفات wasm اللي اتختبرت مفيش فلوس حقيقية. سجّلها من معمل الأمان بعد ما المراجع يخلص.'),
     c('pi-rate', 'pi', i.usdProperties === 0 || i.piRateSet, true, 'سعر Pi متحدد للعقارات المسعّرة بالدولار', 'حدده من المحتوى ← 💱.'),
     c('sandbox-off', 'cards', !i.cardSandboxOn, true, 'محاكي الدفع بالبطاقة مقفول', 'شيل CARD_SANDBOX_SECRET من Vercel وأعد النشر: المحاكي بيخلّي أي مستخدم يعلّم عقار "مباع" من غير دفع.'),
     c('real-card', 'cards', i.realCardProvider, false, 'شركة دفع حقيقية متوصلة (لو هتفتح الدفع بالبطاقة)', 'محتاج حساب تاجر وadapter للشركة. من غيره الدفع بالبطاقة مش هيشتغل للناس: اقفل الزرار أو أجّل الإطلاق للبطاقة.'),

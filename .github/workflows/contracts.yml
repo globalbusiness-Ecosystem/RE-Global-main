@@ -51,6 +51,17 @@ jobs:
           S=$(sha256sum target/wasm32v1-none/release/re_shares.wasm | cut -d' ' -f1)
           jq --arg e "$E" --arg s "$S" --arg c "$GITHUB_SHA" '. + {commit: $c, wasm: {escrow: $e, shares: $s}}' target/lab-report.json > target/lab-report.final.json
           cat target/lab-report.final.json | jq '{passed, failed, commit, wasm}'
+      - name: Send the report to the admin screen (main branch only, skipped when not configured)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          LAB_REPORT_SECRET: ${{ secrets.LAB_REPORT_SECRET }}
+          LAB_REPORT_URL: ${{ secrets.LAB_REPORT_URL }}
+        run: |
+          if [ -z "$LAB_REPORT_SECRET" ] || [ -z "$LAB_REPORT_URL" ]; then echo "not configured, skipped"; exit 0; fi
+          TS=$(date +%s%3N)
+          SIG=$( { printf '%s.' "$TS"; cat target/lab-report.final.json; } | openssl dgst -sha256 -hmac "$LAB_REPORT_SECRET" -r | cut -d' ' -f1)
+          curl -fsS -X POST "$LAB_REPORT_URL" -H "content-type: application/json" -H "x-lab-timestamp: $TS" -H "x-lab-signature: $SIG" --data-binary @target/lab-report.final.json
       - uses: actions/upload-artifact@v4
         with:
           name: lab-report
