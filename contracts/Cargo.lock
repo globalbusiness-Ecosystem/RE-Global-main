@@ -1323,6 +1323,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "re-lab"
+version = "0.1.0"
+dependencies = [
+ "re-escrow",
+ "re-shares",
+ "serde",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "re-shares"
 version = "0.1.0"
 dependencies = [

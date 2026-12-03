@@ -1,0 +1,71 @@
+#![cfg(test)]
+use super::*;
+use std::path::Path;
+
+fn dir() -> std::path::PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../scenarios") }
+
+fn sc(json: &str) -> Scenario { serde_json::from_str(json).unwrap() }
+
+#[test]
+fn every_catalog_scenario_passes() {
+    let all = load(&dir()).expect("the scenario files must be valid");
+    let outcomes: Vec<Outcome> = all.iter().map(run).collect();
+    // the report the CI sends to the admin screen
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/lab-report.json");
+    let _ = std::fs::create_dir_all(path.parent().unwrap());
+    std::fs::write(&path, serde_json::to_string_pretty(&report(&outcomes)).unwrap()).unwrap();
+    let failed: Vec<String> = outcomes.iter().filter(|o| !o.ok).map(|o| format!("{} [{}]: {}", o.id, o.severity, o.message)).collect();
+    assert!(failed.is_empty(), "scenarios failed:\n{}", failed.join("\n"));
+}
+
+#[test]
+fn the_catalog_is_deep_enough() {
+    let all = load(&dir()).unwrap();
+    let count = |c: &str, sev: &str| all.iter().filter(|s| s.contract == c && s.severity == sev).count();
+    assert!(count("escrow", "critical") >= 6, "escrow needs at least 6 critical scenarios");
+    assert!(count("shares", "critical") >= 5, "shares needs at least 5 critical scenarios");
+    for c in ["escrow", "shares"] { assert!(all.iter().filter(|s| s.contract == c).count() >= 12, "{c} needs at least 12 scenarios"); }
+    for s in &all { assert!(!s.title.is_empty() && s.title.len() < 200, "{}: the title must be short", s.id); }
+}
+
+#[test]
+fn the_lab_can_fail_when_a_contract_misbehaves() {
+    // an expectation that is wrong must be caught: the buyer cannot refund early, so "ok" here is a false claim
+    let wrong = sc(r#"{"id":"neg-1","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"refund","args":{"who":"buyer"}}]}"#);
+    let o = run(&wrong);
+    assert!(!o.ok && o.message.contains("TooEarly"), "{}", o.message);
+    // a failure that was expected but did not happen must be caught too
+    let wrong2 = sc(r#"{"id":"neg-2","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund","expect":"error"}]}"#);
+    assert!(!run(&wrong2).ok);
+    // a wrong balance
+    let wrong3 = sc(r#"{"id":"neg-3","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"assert_balance","args":{"holder":"contract","equals":1}}]}"#);
+    assert!(!run(&wrong3).ok);
+    // the right error name is accepted, a different one is not
+    let right = sc(r#"{"id":"neg-4","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"refund","args":{"who":"buyer"},"expect":"error:TooEarly"}]}"#);
+    assert!(run(&right).ok);
+    let other = sc(r#"{"id":"neg-5","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"refund","args":{"who":"buyer"},"expect":"error:NotParty"}]}"#);
+    assert!(!run(&other).ok);
+}
+
+#[test]
+fn unknown_steps_and_contracts_are_reported_not_ignored() {
+    assert!(!run(&sc(r#"{"id":"x1","contract":"escrow","title":"t","severity":"low","steps":[{"do":"teleport"}]}"#)).ok);
+    assert!(!run(&sc(r#"{"id":"x2","contract":"nothing","title":"t","severity":"low","steps":[{"do":"create"}]}"#)).ok);
+    assert!(!run(&sc(r#"{"id":"x3","contract":"shares","title":"t","severity":"low","steps":[{"do":"create"}]}"#)).ok);
+}
+
+#[test]
+fn a_broken_scenario_file_is_refused() {
+    let tmp = std::env::temp_dir().join(format!("lab-test-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp).unwrap();
+    let write = |name: &str, body: &str| std::fs::write(tmp.join(name), body).unwrap();
+    write("a.json", r#"[{"id":"d","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"}]},{"id":"d","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"}]}]"#);
+    assert!(load(&tmp).unwrap_err().contains("used twice"));
+    write("a.json", r#"[{"id":"d","contract":"escrow","title":"t","severity":"urgent","steps":[{"do":"create"}]}]"#);
+    assert!(load(&tmp).unwrap_err().contains("severity"));
+    write("a.json", r#"[{"id":"d","contract":"escrow","title":"t","severity":"low","steps":[]}]"#);
+    assert!(load(&tmp).unwrap_err().contains("no steps"));
+    write("a.json", "not json");
+    assert!(load(&tmp).is_err());
+    let _ = std::fs::remove_dir_all(&tmp);
+}

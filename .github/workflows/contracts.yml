@@ -1,0 +1,68 @@
+name: Contracts
+
+# Tests the Soroban contracts (contracts/escrow, contracts/shares) and runs the security lab: every attack and safety scenario
+# in contracts/scenarios/*.json against both contracts. The result of the lab is kept as an artifact, together with the hash of the
+# exact wasm files that were tested, so a result always belongs to one version of the code.
+on:
+  push:
+    branches: [main]
+    paths: ['contracts/**', '.github/workflows/contracts.yml']
+  pull_request:
+    paths: ['contracts/**', '.github/workflows/contracts.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+          rustup target add wasm32v1-none
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contracts/target
+          key: contracts-${{ hashFiles('contracts/Cargo.lock') }}
+          restore-keys: contracts-
+      - name: Unit tests and the security lab
+        run: cargo test --workspace --locked
+      - name: Lint
+        run: cargo clippy --workspace --all-targets --locked
+      - name: Build the wasm files
+        run: cargo build --release --locked --target wasm32v1-none -p re-escrow -p re-shares
+      - name: Report (results tied to the wasm hashes)
+        run: |
+          E=$(sha256sum target/wasm32v1-none/release/re_escrow.wasm | cut -d' ' -f1)
+          S=$(sha256sum target/wasm32v1-none/release/re_shares.wasm | cut -d' ' -f1)
+          jq --arg e "$E" --arg s "$S" --arg c "$GITHUB_SHA" '. + {commit: $c, wasm: {escrow: $e, shares: $s}}' target/lab-report.json > target/lab-report.final.json
+          cat target/lab-report.final.json | jq '{passed, failed, commit, wasm}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-report
+          path: contracts/target/lab-report.final.json
+          retention-days: 90
+
+  audit:
+    # Known vulnerabilities in the libraries the contracts use. Informational: it never blocks a merge by itself.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo install cargo-audit --locked
+      - run: cd contracts && cargo audit

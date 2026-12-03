@@ -1,0 +1,213 @@
+[
+  {
+    "id": "esc-happy-path", "contract": "escrow", "severity": "high",
+    "title": "A normal deal pays the seller and the fee exactly and leaves nothing in the contract",
+    "steps": [
+      { "do": "create", "args": { "price": 1000000, "fee_bps": 150 } },
+      { "do": "fund" },
+      { "do": "approve", "args": { "who": "buyer" } },
+      { "do": "release", "expect": "error:NotAgreed" },
+      { "do": "approve", "args": { "who": "seller" } },
+      { "do": "release" },
+      { "do": "assert_balance", "args": { "holder": "seller", "equals": 985000 } },
+      { "do": "assert_balance", "args": { "holder": "platform", "equals": 15000 } },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } },
+      { "do": "assert_state", "args": { "equals": "Released" } }
+    ]
+  },
+  {
+    "id": "esc-stranger-cannot-act", "contract": "escrow", "severity": "critical",
+    "title": "A stranger cannot approve, refund or dispute someone else's deal",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "approve", "args": { "who": "stranger" }, "expect": "error:NotParty" },
+      { "do": "refund", "args": { "who": "stranger" }, "expect": "error:NotParty" },
+      { "do": "dispute", "args": { "who": "stranger" }, "expect": "error:NotParty" },
+      { "do": "assert_state", "args": { "equals": "Funded" } },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "esc-no-early-buyer-refund", "contract": "escrow", "severity": "critical",
+    "title": "The buyer cannot pull the money back before the deadline",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "refund", "args": { "who": "buyer" }, "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 604799 } },
+      { "do": "refund", "args": { "who": "buyer" }, "expect": "error:TooEarly" },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "esc-buyer-refund-after-deadline", "contract": "escrow", "severity": "high",
+    "title": "After the deadline the buyer gets the full price back with nobody's help",
+    "steps": [
+      { "do": "create", "args": { "price": 5000 } }, { "do": "fund" },
+      { "do": "time", "args": { "add": 604800 } },
+      { "do": "refund", "args": { "who": "buyer" } },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } },
+      { "do": "assert_state", "args": { "equals": "Refunded" } }
+    ]
+  },
+  {
+    "id": "esc-no-double-payout", "contract": "escrow", "severity": "critical",
+    "title": "A finished deal can never pay again, in any way",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "approve", "args": { "who": "buyer" } }, { "do": "approve", "args": { "who": "seller" } },
+      { "do": "release" },
+      { "do": "release", "expect": "error:WrongState" },
+      { "do": "refund", "args": { "who": "seller" }, "expect": "error:WrongState" },
+      { "do": "time", "args": { "add": 9999999 } },
+      { "do": "refund", "args": { "who": "buyer" }, "expect": "error:WrongState" },
+      { "do": "dispute", "args": { "who": "buyer" }, "expect": "error:WrongState" },
+      { "do": "resolve", "args": { "to_seller": false, "signers": ["arb1", "arb2"] }, "expect": "error:WrongState" },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "esc-both-must-agree", "contract": "escrow", "severity": "critical",
+    "title": "One side alone can never release the money to the seller",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "release", "expect": "error:NotAgreed" },
+      { "do": "approve", "args": { "who": "buyer" } },
+      { "do": "release", "expect": "error:NotAgreed" },
+      { "do": "assert_balance", "args": { "holder": "seller", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "esc-fee-cap", "contract": "escrow", "severity": "high",
+    "title": "No deal can be created with a fee above the 5% cap",
+    "steps": [
+      { "do": "create", "args": { "fee_bps": 501 }, "expect": "error:FeeTooHigh" },
+      { "do": "create", "args": { "fee_bps": 10000 }, "expect": "error:FeeTooHigh" },
+      { "do": "create", "args": { "fee_bps": 500 } }
+    ]
+  },
+  {
+    "id": "esc-bad-amounts", "contract": "escrow", "severity": "high",
+    "title": "Zero, negative and overflowing prices are refused",
+    "steps": [
+      { "do": "create", "args": { "price": 0 }, "expect": "error:BadAmount" },
+      { "do": "create", "args": { "price": "-5" }, "expect": "error:BadAmount" },
+      { "do": "create", "args": { "price": "170141183460469231731687303715884105727" }, "expect": "error" }
+    ]
+  },
+  {
+    "id": "esc-deadline-limits", "contract": "escrow", "severity": "medium",
+    "title": "A deadline in the past, now, or more than 180 days away is refused",
+    "steps": [
+      { "do": "create", "args": { "deadline_in": 0 }, "expect": "error:BadDeadline" },
+      { "do": "create", "args": { "deadline_in": 15552001 }, "expect": "error:BadDeadline" },
+      { "do": "create", "args": { "deadline_in": 15552000 } }
+    ]
+  },
+  {
+    "id": "esc-dispute-freezes-everything", "contract": "escrow", "severity": "critical",
+    "title": "A dispute freezes every automatic path, even after the deadline, until the arbiters decide",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "approve", "args": { "who": "buyer" } },
+      { "do": "dispute", "args": { "who": "seller" } },
+      { "do": "assert_state", "args": { "equals": "Disputed" } },
+      { "do": "approve", "args": { "who": "seller" }, "expect": "error:WrongState" },
+      { "do": "release", "expect": "error:WrongState" },
+      { "do": "refund", "args": { "who": "buyer" }, "expect": "error:WrongState" },
+      { "do": "time", "args": { "add": 6048000 } },
+      { "do": "refund", "args": { "who": "buyer" }, "expect": "error:WrongState" },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "esc-arbiter-threshold", "contract": "escrow", "severity": "critical",
+    "title": "One arbiter, the same arbiter twice, or an outsider cannot decide a dispute; two real arbiters can",
+    "steps": [
+      { "do": "create", "args": { "price": 10000, "fee_bps": 100 } }, { "do": "fund" },
+      { "do": "dispute", "args": { "who": "buyer" } },
+      { "do": "resolve", "args": { "to_seller": true, "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "resolve", "args": { "to_seller": true, "signers": ["arb1", "arb1"] }, "expect": "error:BadSigners" },
+      { "do": "resolve", "args": { "to_seller": true, "signers": ["arb1", "stranger"] }, "expect": "error:BadSigners" },
+      { "do": "resolve", "args": { "to_seller": true, "signers": ["arb1", "arb3"] } },
+      { "do": "assert_balance", "args": { "holder": "seller", "equals": 9900 } },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "esc-pause-never-traps-money", "contract": "escrow", "severity": "critical",
+    "title": "Pausing stops new deals and deposits but never blocks a deal that is already funded",
+    "steps": [
+      { "do": "create", "args": { "price": 2000 } },
+      { "do": "fund", "args": { "id": 1 } },
+      { "do": "create", "args": { "price": 3000 } },
+      { "do": "pause", "args": { "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] } },
+      { "do": "create", "expect": "error:Paused" },
+      { "do": "fund", "args": { "id": 2 }, "expect": "error:Paused" },
+      { "do": "approve", "args": { "id": 1, "who": "buyer" } },
+      { "do": "approve", "args": { "id": 1, "who": "seller" } },
+      { "do": "release", "args": { "id": 1 } },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "esc-arbiter-change-timelock", "contract": "escrow", "severity": "high",
+    "title": "A change of arbiters waits 48 hours, needs the threshold, and removes the old arbiters' power",
+    "steps": [
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1", "n2"], "threshold": 3, "signers": ["arb1", "arb2"] }, "expect": "error:BadConfig" },
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"] } },
+      { "do": "apply_arbiters", "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 172799 } },
+      { "do": "apply_arbiters", "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 1 } },
+      { "do": "apply_arbiters" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] }, "expect": "error:BadSigners" },
+      { "do": "pause", "args": { "signers": ["n1", "n2"] } }
+    ]
+  },
+  {
+    "id": "esc-late-actions", "contract": "escrow", "severity": "medium",
+    "title": "Approving or disputing after the deadline is refused",
+    "steps": [
+      { "do": "create" }, { "do": "fund" },
+      { "do": "time", "args": { "add": 604800 } },
+      { "do": "approve", "args": { "who": "buyer" }, "expect": "error:TooLate" },
+      { "do": "dispute", "args": { "who": "buyer" }, "expect": "error:TooLate" }
+    ]
+  },
+  {
+    "id": "esc-rounding-conserves-money", "contract": "escrow", "severity": "high",
+    "title": "With an awkward price the seller and the fee together equal the price exactly",
+    "steps": [
+      { "do": "create", "args": { "price": 999, "fee_bps": 333 } }, { "do": "fund" },
+      { "do": "approve", "args": { "who": "buyer" } }, { "do": "approve", "args": { "who": "seller" } },
+      { "do": "release" },
+      { "do": "assert_balance", "args": { "holder": "platform", "equals": 33 } },
+      { "do": "assert_balance", "args": { "holder": "seller", "equals": 966 } },
+      { "do": "assert_balance", "args": { "holder": "contract", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "esc-fund-rules", "contract": "escrow", "severity": "high",
+    "title": "A deal can be funded once, and not after its deadline",
+    "steps": [
+      { "do": "create", "args": { "id": 1 } }, { "do": "fund" },
+      { "do": "fund", "expect": "error:WrongState" },
+      { "do": "create" },
+      { "do": "time", "args": { "add": 604800 } },
+      { "do": "fund", "expect": "error:TooLate" }
+    ]
+  },
+  {
+    "id": "esc-no-signature-no-action", "contract": "escrow", "severity": "critical",
+    "title": "With no signatures at all, nothing can be created, funded or changed",
+    "setup": { "auths": "none" },
+    "steps": [
+      { "do": "create", "expect": "error" },
+      { "do": "fund", "args": { "id": 1 }, "expect": "error" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] }, "expect": "error" },
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1"], "threshold": 1, "signers": ["arb1", "arb2"] }, "expect": "error" }
+    ]
+  }
+]

@@ -99,15 +99,15 @@ fn bad_settings_cannot_deploy() {
     bad(|p, e| p.income_tokens = Vec::from_array(e, core::array::from_fn::<Address, 6, _>(|_| Address::generate(e))));
     bad(|p, e| p.name = String::from_str(e, ""));
     bad(|p, e| p.symbol = String::from_str(e, ""));
-    bad(|p, _| p.total_supply = i128::MAX / SCALE + 1); // the split would overflow
+    bad(|p, _| p.total_supply = MAX_SUPPLY + 1); // above the supply limit
 }
 
 #[test]
 fn good_extremes_deploy() {
     let x = setup_with(|p| { p.fee_bps = MAX_FEE_BPS; p.max_holder_bps = 10_000; p.decimals = MAX_DECIMALS; p.total_supply = 1; });
     assert_eq!(x.c.total_supply(), 1);
-    let y = setup_with(|p| p.total_supply = i128::MAX / SCALE);
-    assert_eq!(y.c.total_supply(), i128::MAX / SCALE);
+    let y = setup_with(|p| p.total_supply = MAX_SUPPLY);
+    assert_eq!(y.c.total_supply(), MAX_SUPPLY);
 }
 
 #[test]

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["escrow", "shares"]
+members = ["escrow", "shares", "lab"]
+exclude = ["ownership-registry"]
 
 [workspace.dependencies]
 soroban-sdk = "26"

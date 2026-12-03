@@ -16,6 +16,9 @@ pub const MAX_ARBITERS: u32 = 9;
 pub const MAX_INCOME_TOKENS: u32 = 5;
 pub const MAX_DECIMALS: u32 = 7;
 pub const MAX_BATCH: u32 = 50;
+/// Largest supply a property may have. Income is split with a resolution of 1/SCALE; with a bigger supply a small deposit could
+/// stay waiting as rounding dust for a long time. At this limit the dust is always below 1,000,000 units (0.1 Pi).
+pub const MAX_SUPPLY: i128 = 1_000_000_000_000_000_000;
 /// Income per share is kept scaled by this, so small deposits still split exactly.
 pub const SCALE: i128 = 1_000_000_000_000;
 
@@ -230,6 +233,7 @@ impl Shares {
         }
         let tokens = p.income_tokens.len();
         if p.total_supply <= 0
+            || p.total_supply > MAX_SUPPLY
             || p.decimals > MAX_DECIMALS
             || p.fee_bps > MAX_FEE_BPS
             || p.max_holder_bps > 10_000

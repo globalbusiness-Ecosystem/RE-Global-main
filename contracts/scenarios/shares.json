@@ -1,0 +1,217 @@
+[
+  {
+    "id": "sh-split-exact", "contract": "shares", "severity": "high",
+    "title": "Income is split exactly in proportion, the fee goes to the fee address, and nothing is left over",
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 300 } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "bob", "amount": 200 } },
+      { "do": "deposit", "args": { "amount": 10000 } },
+      { "do": "assert_token_balance", "args": { "holder": "platform", "equals": 100 } },
+      { "do": "assert_claimable", "args": { "who": "issuer", "equals": 4950 } },
+      { "do": "assert_claimable", "args": { "who": "alice", "equals": 2970 } },
+      { "do": "assert_claimable", "args": { "who": "bob", "equals": 1980 } },
+      { "do": "claim", "args": { "who": "issuer" } }, { "do": "claim", "args": { "who": "alice" } }, { "do": "claim", "args": { "who": "bob" } },
+      { "do": "assert_token_balance", "args": { "holder": "contract", "equals": 0 } }
+    ]
+  },
+  {
+    "id": "sh-no-backdated-income", "contract": "shares", "severity": "critical",
+    "title": "Someone who buys after an income deposit gets nothing from it",
+    "setup": { "fee_bps": 0 },
+    "steps": [
+      { "do": "deposit", "args": { "amount": 1000 } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 500 } },
+      { "do": "assert_claimable", "args": { "who": "alice", "equals": 0 } },
+      { "do": "claim", "args": { "who": "alice" } },
+      { "do": "assert_token_balance", "args": { "holder": "alice", "equals": 0 } },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "sh-seller-keeps-earned-income", "contract": "shares", "severity": "critical",
+    "title": "A seller keeps the income earned while holding, and the buyer cannot take it",
+    "setup": { "fee_bps": 0 },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 500 } },
+      { "do": "deposit", "args": { "amount": 1000 } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 500 } },
+      { "do": "assert_claimable", "args": { "who": "alice", "equals": 500 } },
+      { "do": "assert_claimable", "args": { "who": "bob", "equals": 0 } },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "sh-no-double-claim", "contract": "shares", "severity": "critical",
+    "title": "Claiming twice, or claiming with no shares, pays nothing extra",
+    "setup": { "fee_bps": 0 },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 100 } },
+      { "do": "deposit", "args": { "amount": 1000 } },
+      { "do": "claim", "args": { "who": "alice" } },
+      { "do": "claim", "args": { "who": "alice" } },
+      { "do": "claim", "args": { "who": "stranger" } },
+      { "do": "assert_token_balance", "args": { "holder": "alice", "equals": 100 } },
+      { "do": "assert_token_balance", "args": { "holder": "stranger", "equals": 0 } },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "sh-solvent-with-awkward-numbers", "contract": "shares", "severity": "critical",
+    "title": "With a supply that does not divide evenly and odd deposits, the contract never owes more than it holds",
+    "setup": { "supply": 3, "fee_bps": 0 },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 1 } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "bob", "amount": 1 } },
+      { "do": "deposit", "args": { "amount": 100 } }, { "do": "assert_solvent" },
+      { "do": "deposit", "args": { "amount": 7 } }, { "do": "assert_solvent" },
+      { "do": "deposit", "args": { "amount": 1 } }, { "do": "assert_solvent" },
+      { "do": "deposit", "args": { "amount": 999 } }, { "do": "assert_solvent" },
+      { "do": "claim", "args": { "who": "alice" } }, { "do": "assert_solvent" },
+      { "do": "transfer", "args": { "from": "bob", "to": "carol", "amount": 1 } }, { "do": "assert_solvent" },
+      { "do": "deposit", "args": { "amount": 13 } }, { "do": "assert_solvent" },
+      { "do": "claim", "args": { "who": "bob" } }, { "do": "claim", "args": { "who": "carol" } }, { "do": "claim", "args": { "who": "issuer" } }, { "do": "claim", "args": { "who": "alice" } },
+      { "do": "assert_token_balance", "args": { "holder": "contract", "at_most": 5 } }
+    ]
+  },
+  {
+    "id": "sh-claim-never-blocked", "contract": "shares", "severity": "critical",
+    "title": "A pause or a removal from the allowlist never stops a holder from claiming",
+    "setup": { "fee_bps": 0, "mode": "allowlist" },
+    "steps": [
+      { "do": "allow", "args": { "addresses": ["alice"], "signers": ["arb1", "arb2"] } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 500 } },
+      { "do": "deposit", "args": { "amount": 1000 } },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] } },
+      { "do": "disallow", "args": { "addresses": ["alice"], "signers": ["arb2", "arb3"] } },
+      { "do": "claim", "args": { "who": "alice" } },
+      { "do": "assert_token_balance", "args": { "holder": "alice", "equals": 500 } },
+      { "do": "assert_balance", "args": { "who": "alice", "equals": 500 } }
+    ]
+  },
+  {
+    "id": "sh-pause-stops-movement", "contract": "shares", "severity": "high",
+    "title": "While paused, shares cannot move and income cannot be added",
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 10 } },
+      { "do": "pause", "args": { "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 1 }, "expect": "error:Paused" },
+      { "do": "deposit", "args": { "amount": 100 }, "expect": "error:Paused" },
+      { "do": "pause", "args": { "paused": false, "signers": ["arb1", "arb2"] } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 1 } }
+    ]
+  },
+  {
+    "id": "sh-allowlist-enforced", "contract": "shares", "severity": "high",
+    "title": "In allowlist mode only approved addresses can receive shares, and approval needs the threshold",
+    "setup": { "mode": "allowlist" },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 10 }, "expect": "error:NotAllowed" },
+      { "do": "allow", "args": { "addresses": ["alice"], "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "allow", "args": { "addresses": ["alice"], "signers": ["arb1", "stranger"] }, "expect": "error:BadSigners" },
+      { "do": "allow", "args": { "addresses": ["alice"], "signers": ["arb1", "arb2"] } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 10 } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 1 }, "expect": "error:NotAllowed" },
+      { "do": "transfer", "args": { "from": "alice", "to": "issuer", "amount": 1 } }
+    ]
+  },
+  {
+    "id": "sh-holder-cap", "contract": "shares", "severity": "high",
+    "title": "No holder can pass the concentration cap, by one transfer or by several",
+    "setup": { "max_holder_bps": 2000 },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 200 } },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 1 }, "expect": "error:OverCap" },
+      { "do": "transfer", "args": { "from": "issuer", "to": "bob", "amount": 150 } },
+      { "do": "transfer", "args": { "from": "bob", "to": "alice", "amount": 1 }, "expect": "error:OverCap" },
+      { "do": "transfer", "args": { "from": "issuer", "to": "carol", "amount": 201 }, "expect": "error:OverCap" }
+    ]
+  },
+  {
+    "id": "sh-trading-date", "contract": "shares", "severity": "medium",
+    "title": "Before the trading date only the issuer can sell",
+    "setup": { "opens_in": 1000 },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 100 } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 10 }, "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 999 } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 10 }, "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 1 } },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 10 } }
+    ]
+  },
+  {
+    "id": "sh-unknown-token", "contract": "shares", "severity": "high",
+    "title": "Income or claims in a token that is not one of the property's income tokens are refused",
+    "steps": [
+      { "do": "deposit", "args": { "token": "x", "amount": 100 }, "expect": "error:UnknownToken" },
+      { "do": "claim", "args": { "token": "x", "who": "issuer" }, "expect": "error:UnknownToken" }
+    ]
+  },
+  {
+    "id": "sh-no-overspend", "contract": "shares", "severity": "critical",
+    "title": "Nobody can move shares they do not have, or move zero, negative or to themselves",
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 1001 }, "expect": "error:NoBalance" },
+      { "do": "transfer", "args": { "from": "alice", "to": "bob", "amount": 1 }, "expect": "error:NoBalance" },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 0 }, "expect": "error:BadAmount" },
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": "-1" }, "expect": "error:BadAmount" },
+      { "do": "transfer", "args": { "from": "issuer", "to": "issuer", "amount": 1 }, "expect": "error:SamePerson" },
+      { "do": "assert_balance", "args": { "who": "issuer", "equals": 1000 } }
+    ]
+  },
+  {
+    "id": "sh-arbiter-change-timelock", "contract": "shares", "severity": "high",
+    "title": "A change of arbiters waits 48 hours and needs the threshold",
+    "steps": [
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1"] }, "expect": "error:BadSigners" },
+      { "do": "queue_arbiters", "args": { "arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"] } },
+      { "do": "apply_arbiters", "expect": "error:TooEarly" },
+      { "do": "time", "args": { "add": 172800 } },
+      { "do": "apply_arbiters" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] }, "expect": "error:BadSigners" },
+      { "do": "pause", "args": { "signers": ["n1", "n2"] } }
+    ]
+  },
+  {
+    "id": "sh-huge-numbers", "contract": "shares", "severity": "high",
+    "title": "A deposit so large it would overflow the split is refused and moves no money",
+    "setup": { "supply": 1 },
+    "steps": [
+      { "do": "deposit", "args": { "amount": "100000000000000000000000000000000000000" }, "expect": "error" },
+      { "do": "assert_token_balance", "args": { "holder": "contract", "equals": 0 } },
+      { "do": "deposit", "args": { "amount": 1000000000000000000 } },
+      { "do": "assert_solvent" }
+    ]
+  },
+  {
+    "id": "sh-fuzz-solvency", "contract": "shares", "severity": "critical",
+    "title": "Hundreds of random transfers, deposits and claims: the contract never owes more than it holds, and money in equals money out",
+    "setup": { "supply": 977, "fee_bps": 130 },
+    "steps": [ { "do": "fuzz", "args": { "rounds": 400, "seed": 7 } } ]
+  },
+  {
+    "id": "sh-fuzz-awkward-supply", "contract": "shares", "severity": "critical",
+    "title": "The same random run with a tiny supply that never divides evenly and no fee",
+    "setup": { "supply": 3, "fee_bps": 0 },
+    "steps": [ { "do": "fuzz", "args": { "rounds": 400, "seed": 99 } } ]
+  },
+  {
+    "id": "sh-fuzz-large-supply", "contract": "shares", "severity": "high",
+    "title": "The same random run with the largest allowed supply and the maximum fee",
+    "setup": { "supply": "1000000000000000000", "fee_bps": 500 },
+    "steps": [ { "do": "fuzz", "args": { "rounds": 300, "seed": 2024 } } ]
+  },
+  {
+    "id": "sh-no-signature-no-action", "contract": "shares", "severity": "critical",
+    "title": "With no signatures at all, nothing can be moved, deposited, claimed or changed",
+    "setup": { "auths": "none" },
+    "steps": [
+      { "do": "transfer", "args": { "from": "issuer", "to": "alice", "amount": 1 }, "expect": "error" },
+      { "do": "deposit", "args": { "amount": 100 }, "expect": "error" },
+      { "do": "claim", "args": { "who": "issuer" }, "expect": "error" },
+      { "do": "pause", "args": { "signers": ["arb1", "arb2"] }, "expect": "error" },
+      { "do": "allow", "args": { "addresses": ["alice"], "signers": ["arb1", "arb2"] }, "expect": "error" }
+    ]
+  }
+]
