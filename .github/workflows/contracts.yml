@@ -44,7 +44,7 @@ jobs:
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked
       - name: Build the wasm files
-        run: cargo build --release --locked --target wasm32v1-none -p re-escrow -p re-shares
+        run: cargo build --release --locked --target wasm32v1-none -p re-escrow -p re-shares -p re-deal
       - name: Report (results tied to the wasm hashes)
         run: |
           E=$(sha256sum target/wasm32v1-none/release/re_escrow.wasm | cut -d' ' -f1)

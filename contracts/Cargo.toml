@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["escrow", "shares", "lab"]
+members = ["escrow", "shares", "deal", "lab"]
 exclude = ["ownership-registry"]
 
 [workspace.dependencies]

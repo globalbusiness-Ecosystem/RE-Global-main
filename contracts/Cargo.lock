@@ -1316,6 +1316,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "re-deal"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "re-escrow"
 version = "0.1.0"
 dependencies = [
