@@ -9,10 +9,11 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const ARABIC = new RegExp('[' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6ff) + ']');
 const H1 = 'a'.repeat(64);
 const H2 = 'b'.repeat(64);
+const H3 = 'd'.repeat(64);
 const COMMIT = 'c'.repeat(40);
 
 const reportFor = (cat = catalog(), over: (id: string) => boolean = () => true): LabReport => ({
-  passed: 0, failed: 0, commit: COMMIT, wasm: { escrow: H1, shares: H2 },
+  passed: 0, failed: 0, commit: COMMIT, wasm: { escrow: H1, shares: H2, deal: H3 },
   results: cat.map((s) => ({ id: s.id, contract: s.contract, severity: s.severity, title: s.title, ok: over(s.id), message: over(s.id) ? '' : 'broken' })),
 });
 
@@ -22,9 +23,11 @@ describe('the runner and the screen agree', () => {
     const section = (from: string, to: string) => src.slice(src.indexOf(from), src.indexOf(to));
     const arms = (code: string) => [...code.matchAll(/^\s+((?:"[a-z_]+"\s*\|?\s*)+)=>/gm)].flatMap((m) => [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]));
     const escrow = arms(section('fn run_escrow', 'fn run_shares'));
-    const shares = arms(section('fn run_shares', 'pub fn run('));
+    const shares = arms(section('fn run_shares', 'const DEAL_MINT'));
+    const deal = arms(section('fn run_deal', 'pub fn run('));
     expect([...new Set(escrow)].sort()).toEqual([...STEPS.escrow].sort());
     expect([...new Set(shares.filter((x) => x !== 'a' && x !== 'b' && x !== 'x'))].sort()).toEqual([...STEPS.shares].sort());
+    expect([...new Set(deal.filter((x) => x !== 'b' && x !== 'x'))].sort()).toEqual([...STEPS.deal].sort());
   });
   it('every scenario in the catalog passes the screen validation', () => {
     for (const s of catalog()) {
@@ -68,7 +71,9 @@ describe('the CI report', () => {
     expect(parseReport(null)).toBeNull();
     expect(parseReport({ ...base, results: [] })).toBeNull();
     expect(parseReport({ ...base, commit: 'abc' })).toBeNull();
-    expect(parseReport({ ...base, wasm: { escrow: 'zz', shares: H2 } })).toBeNull();
+    expect(parseReport({ ...base, wasm: { escrow: 'zz', shares: H2, deal: H3 } })).toBeNull();
+    expect(parseReport({ ...base, wasm: { escrow: H1, shares: H2 } })).toBeNull(); // a report without the deal hash is refused
+    expect(parseReport({ ...base, wasm: { escrow: H1, shares: H2, deal: 'zz' } })).toBeNull();
     expect(parseReport({ ...base, wasm: { escrow: H1 } })).toBeNull();
     expect(parseReport({ ...base, results: [{ id: 1, ok: true }] })).toBeNull();
     expect(parseReport({ ...base, results: Array(301).fill(base.results[0]) })).toBeNull();
@@ -102,7 +107,7 @@ describe('the verdict', () => {
 });
 
 describe('the external audit record', () => {
-  const ok = { auditor: 'Some Auditor', reference: 'https://example.com/r/1', auditedAt: '2026-12-01', wasm: { escrow: H1, shares: H2 }, note: '' };
+  const ok = { auditor: 'Some Auditor', reference: 'https://example.com/r/1', auditedAt: '2026-12-01', wasm: { escrow: H1, shares: H2, deal: H3 }, note: '' };
   it('is validated field by field', () => {
     expect(validateAudit(ok).ok).toBe(true);
     const codes = (x: unknown) => { const r = validateAudit(x); return r.ok ? [] : r.issues.map((i) => i.code); };
@@ -110,16 +115,19 @@ describe('the external audit record', () => {
     expect(codes({ ...ok, reference: 'abc' })).toEqual(['audit_reference']);
     expect(codes({ ...ok, auditedAt: '01/12/2026' })).toEqual(['audit_date']);
     expect(codes({ ...ok, auditedAt: '2026-13-45' })).toEqual(['audit_date']);
-    expect(codes({ ...ok, wasm: { escrow: 'nope', shares: H2 } })).toEqual(['audit_hash_escrow']);
-    expect(codes({ ...ok, wasm: { escrow: H1, shares: H1.slice(1) } })).toEqual(['audit_hash_shares']);
+    expect(codes({ ...ok, wasm: { escrow: 'nope', shares: H2, deal: H3 } })).toEqual(['audit_hash_escrow']);
+    expect(codes({ ...ok, wasm: { escrow: H1, shares: H1.slice(1), deal: H3 } })).toEqual(['audit_hash_shares']);
+    expect(codes({ ...ok, wasm: { escrow: H1, shares: H2, deal: H3.slice(1) } })).toEqual(['audit_hash_deal']);
+    expect(codes({ ...ok, wasm: { escrow: H1, shares: H2 } })).toEqual(['audit_hash_deal']);
     expect(codes(null)).toEqual(['not_object']);
   });
   it('counts only for the exact wasm files the lab tested', () => {
     const a = { ...ok, by: 'owner' };
     const r = reportFor();
     expect(auditCovers(a, r)).toBe(true);
-    expect(auditCovers(a, { ...r, wasm: { escrow: H1, shares: H1 } })).toBe(false);
-    expect(auditCovers(a, { ...r, wasm: { escrow: H2, shares: H2 } })).toBe(false);
+    expect(auditCovers(a, { ...r, wasm: { escrow: H1, shares: H1, deal: H3 } })).toBe(false);
+    expect(auditCovers(a, { ...r, wasm: { escrow: H2, shares: H2, deal: H3 } })).toBe(false);
+    expect(auditCovers(a, { ...r, wasm: { escrow: H1, shares: H2, deal: H1 } })).toBe(false); // a changed deal contract makes the audit stale
     expect(auditCovers(null, r)).toBe(false);
     expect(auditCovers(a, null)).toBe(false);
   });
@@ -202,8 +210,8 @@ describe('wiring', () => {
     expect(src).toContain('useLabels(LABP)');
     expect(read('components/admin/payments-tab.tsx')).toContain('<SecurityLabPanel onUnauthorized={u} />');
     for (const m of src.matchAll(/\bt\('([A-Za-z_]+)'/g)) expect(m[1] in LABP, m[1]).toBe(true);
-    for (const code of ['not_object', 'too_big', 'id_format', 'id_taken', 'contract', 'severity', 'title', 'setup_type', 'steps_empty', 'steps_many', 'step_shape', 'step_unknown', 'args_type', 'expect_format', 'audit_auditor', 'audit_reference', 'audit_date', 'audit_hash_escrow', 'audit_hash_shares']) expect(`issue_${code}` in LABP, code).toBe(true);
-    for (const k of ['state_never', 'state_failing', 'state_incomplete', 'state_passing', 'st_pass', 'st_fail', 'st_missing', 'sev_critical', 'sev_high', 'sev_medium', 'sev_low', 'contract_escrow', 'contract_shares', 'kind_report', 'kind_audit']) expect(k in LABP, k).toBe(true);
+    for (const code of ['not_object', 'too_big', 'id_format', 'id_taken', 'contract', 'severity', 'title', 'setup_type', 'steps_empty', 'steps_many', 'step_shape', 'step_unknown', 'args_type', 'expect_format', 'audit_auditor', 'audit_reference', 'audit_date', 'audit_hash_escrow', 'audit_hash_shares', 'audit_hash_deal']) expect(`issue_${code}` in LABP, code).toBe(true);
+    for (const k of ['state_never', 'state_failing', 'state_incomplete', 'state_passing', 'st_pass', 'st_fail', 'st_missing', 'sev_critical', 'sev_high', 'sev_medium', 'sev_low', 'contract_escrow', 'contract_shares', 'contract_deal', 'wasmDeal', 'kind_report', 'kind_audit']) expect(k in LABP, k).toBe(true);
   });
   it('both languages exist for every text, and the English has no Arabic letters', () => {
     for (const [k, v] of Object.entries(LABP)) {

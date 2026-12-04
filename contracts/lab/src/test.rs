@@ -9,7 +9,9 @@ fn sc(json: &str) -> Scenario { serde_json::from_str(json).unwrap() }
 #[test]
 fn every_catalog_scenario_passes() {
     let all = load(&dir()).expect("the scenario files must be valid");
-    let outcomes: Vec<Outcome> = all.iter().map(run).collect();
+    // LAB_ONLY=deal runs one contract only (a quick check while working); the CI never sets it
+    let only = std::env::var("LAB_ONLY").ok();
+    let outcomes: Vec<Outcome> = all.iter().filter(|s| only.as_deref().map(|o| o == s.contract).unwrap_or(true)).map(run).collect();
     // the report the CI sends to the admin screen
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/lab-report.json");
     let _ = std::fs::create_dir_all(path.parent().unwrap());
@@ -24,7 +26,9 @@ fn the_catalog_is_deep_enough() {
     let count = |c: &str, sev: &str| all.iter().filter(|s| s.contract == c && s.severity == sev).count();
     assert!(count("escrow", "critical") >= 6, "escrow needs at least 6 critical scenarios");
     assert!(count("shares", "critical") >= 5, "shares needs at least 5 critical scenarios");
+    assert!(count("deal", "critical") >= 10, "deal needs at least 10 critical scenarios");
     for c in ["escrow", "shares"] { assert!(all.iter().filter(|s| s.contract == c).count() >= 12, "{c} needs at least 12 scenarios"); }
+    assert!(all.iter().filter(|s| s.contract == "deal").count() >= 25, "deal needs at least 25 scenarios");
     for s in &all { assert!(!s.title.is_empty() && s.title.len() < 200, "{}: the title must be short", s.id); }
 }
 
@@ -41,6 +45,9 @@ fn the_lab_can_fail_when_a_contract_misbehaves() {
     let wrong3 = sc(r#"{"id":"neg-3","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"assert_balance","args":{"holder":"contract","equals":1}}]}"#);
     assert!(!run(&wrong3).ok);
     // the right error name is accepted, a different one is not
+    // the same for the deal contract: a split that is not exact must be caught
+    let wrong_deal = sc(r#"{"id":"neg-6","contract":"deal","title":"t","severity":"low","steps":[{"do":"create","args":{"payees":[{"who":"a","bps":3333},{"who":"b","bps":3333},{"who":"c","bps":3334}],"milestones":[100]}},{"do":"fund"},{"do":"approve","args":{"who":"buyer"}},{"do":"approve","args":{"who":"a"}},{"do":"release"},{"do":"assert_balance","args":{"holder":"a","equals":33}}]}"#);
+    assert!(!run(&wrong_deal).ok);
     let right = sc(r#"{"id":"neg-4","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"refund","args":{"who":"buyer"},"expect":"error:TooEarly"}]}"#);
     assert!(run(&right).ok);
     let other = sc(r#"{"id":"neg-5","contract":"escrow","title":"t","severity":"low","steps":[{"do":"create"},{"do":"fund"},{"do":"refund","args":{"who":"buyer"},"expect":"error:NotParty"}]}"#);
@@ -52,6 +59,8 @@ fn unknown_steps_and_contracts_are_reported_not_ignored() {
     assert!(!run(&sc(r#"{"id":"x1","contract":"escrow","title":"t","severity":"low","steps":[{"do":"teleport"}]}"#)).ok);
     assert!(!run(&sc(r#"{"id":"x2","contract":"nothing","title":"t","severity":"low","steps":[{"do":"create"}]}"#)).ok);
     assert!(!run(&sc(r#"{"id":"x3","contract":"shares","title":"t","severity":"low","steps":[{"do":"create"}]}"#)).ok);
+    assert!(!run(&sc(r#"{"id":"x4","contract":"deal","title":"t","severity":"low","steps":[{"do":"teleport"}]}"#)).ok);
+    assert!(!run(&sc(r#"{"id":"x5","contract":"deal","title":"t","severity":"low","steps":[{"do":"claim"}]}"#)).ok);
 }
 
 #[test]

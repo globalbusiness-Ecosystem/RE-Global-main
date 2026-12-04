@@ -1,0 +1,627 @@
+[
+  {
+    "id": "deal-happy-single-payee", "contract": "deal", "severity": "high",
+    "title": "A normal deal pays the payee and the fee exactly and leaves nothing in the contract",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000000], "fee_bps": 150}},
+      {"do": "fund"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 1000000}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 985000}},
+      {"do": "assert_balance", "args": {"holder": "platform", "equals": 15000}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_state", "args": {"equals": "Completed"}},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-split-100-in-three-exact", "contract": "deal", "severity": "critical",
+    "title": "100 units split 33.33 / 33.33 / 33.34 percent: the pieces add up to exactly 100 and the leftover goes to the remainder payee",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 3333}, {"who": "agent", "bps": 3333}, {"who": "partner", "bps": 3334}], "milestones": [100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 34}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 33}},
+      {"do": "assert_balance", "args": {"holder": "partner", "equals": 33}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-remainder-payee-is-chosen", "contract": "deal", "severity": "critical",
+    "title": "The rounding leftover goes to the remainder payee chosen at creation and never to the contract",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 3333}, {"who": "agent", "bps": 3333}, {"who": "partner", "bps": 3334}], "remainder": 2, "milestones": [100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 33}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 33}},
+      {"do": "assert_balance", "args": {"holder": "partner", "equals": 34}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-seven-payees-one-unit", "contract": "deal", "severity": "critical",
+    "title": "One single unit split between seven payees is paid whole to the remainder payee: nothing is lost or created",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "p1", "bps": 1429}, {"who": "p2", "bps": 1429}, {"who": "p3", "bps": 1429}, {"who": "p4", "bps": 1429}, {"who": "p5", "bps": 1428}, {"who": "p6", "bps": 1428}, {"who": "p7", "bps": 1428}], "remainder": 3, "milestones": [1]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer"}},
+      {"do": "approve", "args": {"who": "p1"}},
+      {"do": "release"},
+      {"do": "assert_balance", "args": {"holder": "p4", "equals": 1}},
+      {"do": "assert_balance", "args": {"holder": "p1", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "p2", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "p7", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-fee-and-shares-awkward-numbers", "contract": "deal", "severity": "critical",
+    "title": "999 units with a 3.33 percent fee and a 70/30 split: fee 33, pieces 677 and 289, adding up to exactly 999",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 7000}, {"who": "agent", "bps": 3000}], "milestones": [999], "fee_bps": 333}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "platform", "equals": 33}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 289}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 677}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-milestones-any-order", "contract": "deal", "severity": "high",
+    "title": "Milestones are released one by one in any order, each exactly once",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 200, 300]}},
+      {"do": "fund"},
+      {"do": "assert_locked", "args": {"equals": 600}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 2}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 2}},
+      {"do": "release", "args": {"milestone": 2}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 300}},
+      {"do": "assert_state", "args": {"equals": "Funded"}},
+      {"do": "assert_locked", "args": {"equals": 300}},
+      {"do": "release", "args": {"milestone": 2}, "expect": "error:WrongState"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1}},
+      {"do": "release", "args": {"milestone": 1}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 600}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_state", "args": {"equals": "Completed"}},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "release", "args": {"milestone": 1}, "expect": "error:WrongState"},
+      {"do": "refund", "args": {"who": "seller"}, "expect": "error:WrongState"}
+    ]
+  },
+  {
+    "id": "deal-release-needs-both-approvals", "contract": "deal", "severity": "critical",
+    "title": "A milestone cannot be released with only one of the two approvals",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer"}},
+      {"do": "release", "expect": "error:NotAgreed"},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}}
+    ]
+  },
+  {
+    "id": "deal-approvals-are-per-milestone", "contract": "deal", "severity": "high",
+    "title": "An approval on one milestone does not release another",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1}},
+      {"do": "release", "args": {"milestone": 0}, "expect": "error:NotAgreed"},
+      {"do": "release", "args": {"milestone": 1}, "expect": "error:NotAgreed"},
+      {"do": "release", "args": {"milestone": 9}, "expect": "error:BadMilestones"}
+    ]
+  },
+  {
+    "id": "deal-second-payee-is-not-the-lead", "contract": "deal", "severity": "critical",
+    "title": "Only the buyer and the lead payee can approve: a second payee cannot",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 6000}, {"who": "agent", "bps": 4000}], "milestones": [100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "agent"}, "expect": "error:NotParty"},
+      {"do": "approve", "args": {"who": "buyer"}},
+      {"do": "release", "expect": "error:NotAgreed"}
+    ]
+  },
+  {
+    "id": "deal-stranger-cannot-act", "contract": "deal", "severity": "critical",
+    "title": "A stranger cannot approve, dispute or refund a deal",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "mallory"}, "expect": "error:NotParty"},
+      {"do": "dispute", "args": {"who": "mallory"}, "expect": "error:NotParty"},
+      {"do": "refund", "args": {"who": "mallory"}, "expect": "error:NotParty"},
+      {"do": "assert_balance", "args": {"holder": "mallory", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-double-release-refused", "contract": "deal", "severity": "critical",
+    "title": "A milestone that was released cannot be paid a second time",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 100], "fee_bps": 100}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}, "expect": "error:WrongState"},
+      {"do": "release", "args": {"milestone": 0}, "expect": "error:WrongState"},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 99}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-buyer-refund-only-after-deadline", "contract": "deal", "severity": "critical",
+    "title": "The buyer cannot take the money back early, and gets all of it back after the deadline",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "fund"},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 604799}},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 1}},
+      {"do": "refund", "args": {"who": "buyer"}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_state", "args": {"equals": "Refunded"}},
+      {"do": "assert_locked", "args": {"equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-agreed-milestone-survives-refund", "contract": "deal", "severity": "critical",
+    "title": "After the deadline the buyer takes back only the milestones both sides did not agree on; the agreed one is still paid to the payee",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 200, 300]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1}},
+      {"do": "time", "args": {"add": 604800}},
+      {"do": "refund", "args": {"who": "buyer"}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 200}},
+      {"do": "assert_state", "args": {"equals": "Funded"}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 200}},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "release", "args": {"milestone": 1}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 200}},
+      {"do": "assert_state", "args": {"equals": "Completed"}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-lead-payee-returns-the-rest", "contract": "deal", "severity": "high",
+    "title": "The lead payee can return everything still open to the buyer, and the milestone already paid stays paid",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 5000}, {"who": "agent", "bps": 5000}], "milestones": [100, 200]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "refund", "args": {"who": "agent"}, "expect": "error:NotParty"},
+      {"do": "refund", "args": {"who": "seller"}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 100}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 50}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 50}},
+      {"do": "assert_state", "args": {"equals": "Completed"}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_locked", "args": {"equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-dispute-freezes-unreleased-milestones", "contract": "deal", "severity": "critical",
+    "title": "A dispute freezes the milestones not yet released: nobody can release or refund them, not even after the deadline",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 200]}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1}},
+      {"do": "dispute", "args": {"who": "buyer"}},
+      {"do": "assert_state", "args": {"equals": "Disputed"}},
+      {"do": "release", "args": {"milestone": 1}, "expect": "error:WrongState"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1}, "expect": "error:WrongState"},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "time", "args": {"add": 2419200}},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 100}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 200}}
+    ]
+  },
+  {
+    "id": "deal-dispute-party-and-time", "contract": "deal", "severity": "high",
+    "title": "Only the buyer or the lead payee can open a dispute, and only before the deadline",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 5000}, {"who": "agent", "bps": 5000}], "milestones": [100]}},
+      {"do": "fund"},
+      {"do": "dispute", "args": {"who": "agent"}, "expect": "error:NotParty"},
+      {"do": "time", "args": {"add": 604800}},
+      {"do": "dispute", "args": {"who": "buyer"}, "expect": "error:TooLate"}
+    ]
+  },
+  {
+    "id": "deal-resolve-any-split", "contract": "deal", "severity": "critical",
+    "title": "Arbiters divide a disputed deal between the buyer and the payees at zero, at all, and in the middle, and every unit is accounted for",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 7000}, {"who": "agent", "bps": 3000}], "milestones": [1000], "fee_bps": 100}},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 7000}, {"who": "agent", "bps": 3000}], "milestones": [1000], "fee_bps": 100}},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 7000}, {"who": "agent", "bps": 3000}], "milestones": [1000], "fee_bps": 100}},
+      {"do": "fund", "args": {"id": 1}},
+      {"do": "fund", "args": {"id": 2}},
+      {"do": "fund", "args": {"id": 3}},
+      {"do": "dispute", "args": {"who": "buyer", "id": 1}},
+      {"do": "dispute", "args": {"who": "buyer", "id": 2}},
+      {"do": "dispute", "args": {"who": "buyer", "id": 3}},
+      {"do": "resolve", "args": {"id": 1, "buyer_part": 0, "signers": ["arb1", "arb2"]}},
+      {"do": "resolve", "args": {"id": 2, "buyer_part": 1000, "signers": ["arb1", "arb2"]}},
+      {"do": "resolve", "args": {"id": 3, "buyer_part": 400, "signers": ["arb1", "arb2"]}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 1109}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 475}},
+      {"do": "assert_balance", "args": {"holder": "platform", "equals": 16}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 1600}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "assert_state", "args": {"id": 1, "equals": "Resolved"}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-resolve-needs-real-arbiters", "contract": "deal", "severity": "critical",
+    "title": "A decision needs enough distinct real arbiters and an amount between zero and what is frozen",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "fund"},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1", "arb2"]}, "expect": "error:WrongState"},
+      {"do": "dispute", "args": {"who": "buyer"}},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1", "arb1"]}, "expect": "error:BadSigners"},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1", "mallory"]}, "expect": "error:BadSigners"},
+      {"do": "resolve", "args": {"buyer_part": 1001, "signers": ["arb1", "arb2"]}, "expect": "error:BadAmount"},
+      {"do": "resolve", "args": {"buyer_part": -1, "signers": ["arb1", "arb2"]}, "expect": "error:BadAmount"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 1000}},
+      {"do": "resolve", "args": {"buyer_part": 1000, "signers": ["arb1", "arb2"]}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 0}}
+    ]
+  },
+  {
+    "id": "deal-resolve-only-once", "contract": "deal", "severity": "high",
+    "title": "A deal that was decided cannot be decided again",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "fund"},
+      {"do": "dispute", "args": {"who": "seller"}},
+      {"do": "resolve", "args": {"buyer_part": 100, "signers": ["arb1", "arb2"]}},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1", "arb2"]}, "expect": "error:WrongState"},
+      {"do": "resolve", "args": {"buyer_part": 1000, "signers": ["arb1", "arb2"]}, "expect": "error:WrongState"},
+      {"do": "assert_state", "args": {"equals": "Resolved"}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 900}}
+    ]
+  },
+  {
+    "id": "deal-arbiters-never-paid", "contract": "deal", "severity": "critical",
+    "title": "Arbiters decide only amounts: they never receive anything, and no one except the buyer and the payees does",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 6000}, {"who": "agent", "bps": 4000}], "milestones": [777], "fee_bps": 250}},
+      {"do": "fund"},
+      {"do": "dispute", "args": {"who": "buyer"}},
+      {"do": "resolve", "args": {"buyer_part": 300, "signers": ["arb1", "arb2"]}},
+      {"do": "assert_balance", "args": {"holder": "arb1", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "arb2", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "arb3", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "mallory", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-expire-dispute-after-60-days", "contract": "deal", "severity": "critical",
+    "title": "If the arbiters never decide, anyone can split the frozen money half and half after exactly 60 days, with no signature",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 6000}, {"who": "agent", "bps": 4000}], "milestones": [101], "fee_bps": 500}},
+      {"do": "fund"},
+      {"do": "dispute", "args": {"who": "buyer"}},
+      {"do": "expire_dispute", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 5183999}},
+      {"do": "expire_dispute", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 1}},
+      {"do": "expire_dispute"},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 50}},
+      {"do": "assert_balance", "args": {"holder": "platform", "equals": 2}},
+      {"do": "assert_balance", "args": {"holder": "agent", "equals": 19}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 29}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_state", "args": {"equals": "Expired"}},
+      {"do": "expire_dispute", "expect": "error:WrongState"},
+      {"do": "assert_locked", "args": {"equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-expire-only-for-disputes", "contract": "deal", "severity": "high",
+    "title": "The 60 day rule cannot be used on a deal that is not in dispute",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund"},
+      {"do": "time", "args": {"add": 5184000}},
+      {"do": "expire_dispute", "expect": "error:WrongState"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}}
+    ]
+  },
+  {
+    "id": "deal-arbiters-decide-before-expiry", "contract": "deal", "severity": "high",
+    "title": "The arbiters can still decide up to the last moment before the 60 days run out",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "fund"},
+      {"do": "dispute", "args": {"who": "buyer"}},
+      {"do": "time", "args": {"add": 5183990}},
+      {"do": "resolve", "args": {"buyer_part": 0, "signers": ["arb1", "arb2"]}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 1000}}
+    ]
+  },
+  {
+    "id": "deal-shares-must-add-to-10000", "contract": "deal", "severity": "critical",
+    "title": "Shares that do not add up to exactly 10,000, zero shares, repeats, nine payees or the buyer as a payee are refused when the deal is created",
+    "steps": [
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 5000}, {"who": "agent", "bps": 4999}]}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 5000}, {"who": "agent", "bps": 5001}]}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 10000}, {"who": "agent", "bps": 0}]}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 10001}]}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": []}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 5000}, {"who": "seller", "bps": 5000}]}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "seller", "bps": 10000}], "remainder": 1}, "expect": "error:BadPayees"},
+      {"do": "create", "args": {"payees": [{"who": "buyer", "bps": 10000}]}, "expect": "error:SamePerson"},
+      {"do": "create", "args": {"payees": [{"who": "p1", "bps": 1000}, {"who": "p2", "bps": 1000}, {"who": "p3", "bps": 1000}, {"who": "p4", "bps": 1000}, {"who": "p5", "bps": 1000}, {"who": "p6", "bps": 1000}, {"who": "p7", "bps": 1000}, {"who": "p8", "bps": 1000}, {"who": "p9", "bps": 1000}]}, "expect": "error:BadPayees"},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "create", "args": {"payees": [{"who": "p1", "bps": 1250}, {"who": "p2", "bps": 1250}, {"who": "p3", "bps": 1250}, {"who": "p4", "bps": 1250}, {"who": "p5", "bps": 1250}, {"who": "p6", "bps": 1250}, {"who": "p7", "bps": 1250}, {"who": "p8", "bps": 1250}], "remainder": 7}}
+    ]
+  },
+  {
+    "id": "deal-milestone-limits", "contract": "deal", "severity": "high",
+    "title": "A deal needs 1 to 10 milestones, each above zero, and the sum cannot overflow",
+    "steps": [
+      {"do": "create", "args": {"milestones": []}, "expect": "error:BadMilestones"},
+      {"do": "create", "args": {"milestones": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}, "expect": "error:BadMilestones"},
+      {"do": "create", "args": {"milestones": [5, 0]}, "expect": "error:BadAmount"},
+      {"do": "create", "args": {"milestones": [5, -5]}, "expect": "error:BadAmount"},
+      {"do": "create", "args": {"milestones": ["170141183460469231731687303715884105727", "170141183460469231731687303715884105727"]}, "expect": "error:Overflow"},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "create", "args": {"milestones": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}}
+    ]
+  },
+  {
+    "id": "deal-fee-and-deadline-limits", "contract": "deal", "severity": "high",
+    "title": "The fee is capped at 5 percent and the deadline must be between 1 minute and 180 days",
+    "steps": [
+      {"do": "create", "args": {"fee_bps": 501}, "expect": "error:FeeTooHigh"},
+      {"do": "create", "args": {"fee_bps": 500}},
+      {"do": "create", "args": {"deadline_in": 59}, "expect": "error:BadDeadline"},
+      {"do": "create", "args": {"deadline_in": 60}},
+      {"do": "create", "args": {"deadline_in": 15552001}, "expect": "error:BadDeadline"},
+      {"do": "create", "args": {"deadline_in": 15552000}}
+    ]
+  },
+  {
+    "id": "deal-token-must-be-listed", "contract": "deal", "severity": "critical",
+    "title": "A token that is not on the allow list cannot be used for a deal",
+    "steps": [
+      {"do": "create", "args": {"token": "x"}, "expect": "error:TokenNotAllowed"},
+      {"do": "create", "args": {"token": "b"}, "expect": "error:TokenNotAllowed"},
+      {"do": "assert_locked", "args": {"equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-caps-are-checked-at-creation", "contract": "deal", "severity": "critical",
+    "setup": {"per_deal": 1000, "total": 2500},
+    "title": "A deal above the per-deal cap, or one that would push the total above the total cap, is refused when it is created",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1001]}, "expect": "error:OverCap"},
+      {"do": "create", "args": {"milestones": [600, 401]}, "expect": "error:OverCap"},
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "create", "args": {"milestones": [501]}, "expect": "error:OverCap"},
+      {"do": "assert_locked", "args": {"equals": 2000}},
+      {"do": "create", "args": {"milestones": [500]}}
+    ]
+  },
+  {
+    "id": "deal-cancel-frees-the-place-under-the-cap", "contract": "deal", "severity": "high",
+    "setup": {"per_deal": 1000, "total": 1500},
+    "title": "An unfunded deal can be cancelled and frees its place under the caps; a funded deal can never be cancelled",
+    "steps": [
+      {"do": "create", "args": {"milestones": [1000]}},
+      {"do": "create", "args": {"milestones": [600]}, "expect": "error:OverCap"},
+      {"do": "cancel", "args": {"id": 1}},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "create", "args": {"milestones": [600]}},
+      {"do": "cancel", "args": {"id": 1}, "expect": "error:WrongState"},
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund"},
+      {"do": "cancel", "expect": "error:WrongState"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}}
+    ]
+  },
+  {
+    "id": "deal-lowering-a-cap-never-stops-a-running-deal", "contract": "deal", "severity": "critical",
+    "setup": {"per_deal": 10000, "total": 100000},
+    "title": "Lowering a cap far below existing deals does not stop any of them: they can still be funded, approved, released and paid",
+    "steps": [
+      {"do": "create", "args": {"milestones": [5000]}},
+      {"do": "create", "args": {"milestones": [3000, 2000]}},
+      {"do": "fund", "args": {"id": 2}},
+      {"do": "lower_caps", "args": {"per_deal": 100, "total": 100, "signers": ["arb1", "arb2"]}},
+      {"do": "fund", "args": {"id": 1}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0, "id": 2}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0, "id": 2}},
+      {"do": "release", "args": {"milestone": 0, "id": 2}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1, "id": 2}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1, "id": 2}},
+      {"do": "release", "args": {"milestone": 1, "id": 2}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0, "id": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0, "id": 1}},
+      {"do": "release", "args": {"milestone": 0, "id": 1}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 10000}},
+      {"do": "assert_locked", "args": {"equals": 0}},
+      {"do": "create", "args": {"milestones": [101]}, "expect": "error:OverCap"},
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-raising-a-cap-waits-48-hours", "contract": "deal", "severity": "critical",
+    "setup": {"per_deal": 1000, "total": 5000},
+    "title": "Caps can only be lowered at once: raising them waits 48 hours, and cannot be done with too few arbiters",
+    "steps": [
+      {"do": "lower_caps", "args": {"per_deal": 2000, "total": 5000, "signers": ["arb1", "arb2"]}, "expect": "error:BadConfig"},
+      {"do": "lower_caps", "args": {"per_deal": 500, "total": 4000, "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "queue_token", "args": {"per_deal": 9000, "total": 90000, "signers": ["arb1", "arb2"]}},
+      {"do": "apply_token", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 172799}},
+      {"do": "apply_token", "expect": "error:TooEarly"},
+      {"do": "create", "args": {"milestones": [5000]}, "expect": "error:OverCap"},
+      {"do": "time", "args": {"add": 1}},
+      {"do": "apply_token"},
+      {"do": "create", "args": {"milestones": [5000]}}
+    ]
+  },
+  {
+    "id": "deal-new-token-waits-48-hours", "contract": "deal", "severity": "critical",
+    "title": "A new token is usable only after the 48 hour delay, and then works end to end",
+    "steps": [
+      {"do": "queue_token", "args": {"token": "b", "per_deal": 10000, "total": 100000, "signers": ["arb1", "arb2"]}},
+      {"do": "create", "args": {"token": "b"}, "expect": "error:TokenNotAllowed"},
+      {"do": "apply_token", "args": {"token": "b"}, "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "apply_token", "args": {"token": "b"}},
+      {"do": "create", "args": {"token": "b", "milestones": [500], "fee_bps": 200}},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "token": "b", "equals": 490}},
+      {"do": "assert_balance", "args": {"holder": "platform", "token": "b", "equals": 10}},
+      {"do": "assert_balance", "args": {"holder": "contract", "token": "b", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-pause-stops-new-but-never-exits", "contract": "deal", "severity": "critical",
+    "title": "A pause stops new deals and new deposits only: approval, release, cancel, dispute and resolution keep working on deals that already exist",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100, 100, 100, 100]}},
+      {"do": "create", "args": {"milestones": [50]}},
+      {"do": "fund", "args": {"id": 1}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0, "id": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0, "id": 1}},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 1, "id": 1}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 1, "id": 1}},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "create", "expect": "error:Paused"},
+      {"do": "fund", "args": {"id": 2}, "expect": "error:Paused"},
+      {"do": "release", "args": {"id": 1, "milestone": 0}},
+      {"do": "approve", "args": {"id": 1, "who": "buyer", "milestone": 2}},
+      {"do": "cancel", "args": {"id": 2}},
+      {"do": "dispute", "args": {"id": 1, "who": "buyer"}},
+      {"do": "resolve", "args": {"id": 1, "buyer_part": 150, "signers": ["arb1", "arb2"]}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 250}},
+      {"do": "assert_balance", "args": {"holder": "buyer", "spent": 250}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "pause", "args": {"paused": false, "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"paused": false, "signers": ["arb1", "arb2"]}},
+      {"do": "create"}
+    ]
+  },
+  {
+    "id": "deal-token-pause-stops-only-that-token", "contract": "deal", "severity": "high",
+    "title": "Pausing one token stops new deals in it, never the exits of deals already running",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund"},
+      {"do": "token_pause", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "create", "expect": "error:Paused"},
+      {"do": "approve", "args": {"who": "buyer", "milestone": 0}},
+      {"do": "approve", "args": {"who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"milestone": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 100}},
+      {"do": "token_pause", "args": {"token": "x", "signers": ["arb1", "arb2"]}, "expect": "error:TokenNotAllowed"},
+      {"do": "token_pause", "args": {"paused": false, "signers": ["arb1", "arb2"]}},
+      {"do": "create"}
+    ]
+  },
+  {
+    "id": "deal-no-signature-no-action", "contract": "deal", "severity": "critical",
+    "setup": {"auths": "none"},
+    "title": "With no signatures at all nothing can be created, paused, queued or changed",
+    "steps": [
+      {"do": "create", "expect": "error"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}, "expect": "error"},
+      {"do": "queue_token", "args": {"token": "b", "per_deal": 10, "total": 10, "signers": ["arb1", "arb2"]}, "expect": "error"},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1"], "threshold": 1, "signers": ["arb1", "arb2"]}, "expect": "error"},
+      {"do": "lower_caps", "args": {"per_deal": 1, "total": 1, "signers": ["arb1", "arb2"]}, "expect": "error"}
+    ]
+  },
+  {
+    "id": "deal-change-of-arbiters-waits-48-hours", "contract": "deal", "severity": "high",
+    "title": "A new arbiter set waits 48 hours, and the old arbiters lose their power the moment it is applied",
+    "steps": [
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 3, "signers": ["arb1", "arb2"]}, "expect": "error:BadConfig"},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n1"], "threshold": 1, "signers": ["arb1", "arb2"]}, "expect": "error:BadConfig"},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "apply_arbiters", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "apply_arbiters"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}}
+    ]
+  },
+  {
+    "id": "deal-funding-rules", "contract": "deal", "severity": "high",
+    "title": "A deal is funded once, exactly, before its deadline, and nothing works on a deal that is not funded",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "approve", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "release", "expect": "error:WrongState"},
+      {"do": "dispute", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "fund"},
+      {"do": "fund", "expect": "error:WrongState"},
+      {"do": "fund", "args": {"id": 99}, "expect": "error:NotFound"},
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "time", "args": {"add": 604800}},
+      {"do": "fund", "args": {"id": 2}, "expect": "error:TooLate"},
+      {"do": "approve", "args": {"id": 1, "who": "buyer"}, "expect": "error:TooLate"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}}
+    ]
+  },
+  {
+    "id": "deal-fuzz-money-conserved", "contract": "deal", "severity": "critical",
+    "title": "Random deals, shares, milestones, fees, disputes and resolutions: the contract always holds what the open deals hold, and at the end money in equals money out to the last unit",
+    "steps": [
+      {"do": "fuzz", "args": {"rounds": 60, "seed": 20261203}},
+      {"do": "fuzz", "args": {"rounds": 60, "seed": 7}},
+      {"do": "fuzz", "args": {"rounds": 60, "seed": 424242}}
+    ]
+  }
+]

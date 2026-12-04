@@ -19,7 +19,7 @@ export async function getLabState(): Promise<LabState> {
   try { report = typeof x.report === 'string' ? parseReport(JSON.parse(x.report)) : null; } catch { report = null; }
   const a = x.audit;
   const audit: AuditRecord | null = a && typeof a === 'object' && a.wasm
-    ? { auditor: String(a.auditor ?? ''), reference: String(a.reference ?? ''), auditedAt: String(a.auditedAt ?? ''), wasm: { escrow: String(a.wasm.escrow ?? ''), shares: String(a.wasm.shares ?? '') }, by: String(a.by ?? ''), note: String(a.note ?? '') }
+    ? { auditor: String(a.auditor ?? ''), reference: String(a.reference ?? ''), auditedAt: String(a.auditedAt ?? ''), wasm: { escrow: String(a.wasm.escrow ?? ''), shares: String(a.wasm.shares ?? ''), deal: String(a.wasm.deal ?? '') }, by: String(a.by ?? ''), note: String(a.note ?? '') }
     : null;
   return { report, receivedAt: typeof x.receivedAt === 'string' ? x.receivedAt : null, audit };
 }

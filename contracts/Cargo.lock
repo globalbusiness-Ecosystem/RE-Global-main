@@ -1333,6 +1333,7 @@ dependencies = [
 name = "re-lab"
 version = "0.1.0"
 dependencies = [
+ "re-deal",
  "re-escrow",
  "re-shares",
  "serde",

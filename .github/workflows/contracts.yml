@@ -49,7 +49,8 @@ jobs:
         run: |
           E=$(sha256sum target/wasm32v1-none/release/re_escrow.wasm | cut -d' ' -f1)
           S=$(sha256sum target/wasm32v1-none/release/re_shares.wasm | cut -d' ' -f1)
-          jq --arg e "$E" --arg s "$S" --arg c "$GITHUB_SHA" '. + {commit: $c, wasm: {escrow: $e, shares: $s}}' target/lab-report.json > target/lab-report.final.json
+          D=$(sha256sum target/wasm32v1-none/release/re_deal.wasm | cut -d' ' -f1)
+          jq --arg e "$E" --arg s "$S" --arg d "$D" --arg c "$GITHUB_SHA" '. + {commit: $c, wasm: {escrow: $e, shares: $s, deal: $d}}' target/lab-report.json > target/lab-report.final.json
           cat target/lab-report.final.json | jq '{passed, failed, commit, wasm}'
       - name: Send the report to the admin screen (main branch only, skipped when not configured)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

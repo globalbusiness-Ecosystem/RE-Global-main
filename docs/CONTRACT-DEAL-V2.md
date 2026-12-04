@@ -1,6 +1,6 @@
 # Deal contract v2 (Soroban, Rust) - design, Phase 331
 
-Status: Phase 332 wrote the contract in `contracts/deal` (Rust, soroban-sdk 26) with 28 tests, and mutation testing caught all 9 bugs injected into it. Nothing is deployed. Its scenarios in the security lab come next.
+Status: Phase 332 wrote the contract in `contracts/deal` (Rust, soroban-sdk 26) with 28 tests, and mutation testing caught all 9 bugs injected into it. Phase 333 added it to the security lab: 38 scenarios in `contracts/scenarios/deal.json` (including a random `fuzz` step that checks every unit), and seventeen injected bugs were all caught. Nothing is deployed.
 Decisions of the owner, 2026-12-03: NEW 1 and NEW 2 approved, with one condition (a lower cap must never stop a deal that already exists); NEW 3 changed to a half and half split after 60 days; **v2 is the contract that will be deployed**. v1 (`contracts/escrow`) stays in the project as a simple reference and is not deployed; the deploy commands in the admin escrow screen must be pointed at the v2 wasm before any deploy.
 It follows the rule "document first": every decision below is a default the owner approved on 2026-12-03 ("every party gets what is theirs to the last unit, full protection, and the ability to stop"), except the three marked **NEW**, which came up while writing this and need a yes or a change.
 

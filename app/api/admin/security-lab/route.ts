@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { action: 'audit', auditor, reference, auditedAt, wasm: { escrow, shares }, note }
+// { action: 'audit', auditor, reference, auditedAt, wasm: { escrow, shares, deal }, note }
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   const who = await adminWho(req);

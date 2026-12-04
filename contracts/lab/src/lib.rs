@@ -49,13 +49,14 @@ pub struct Outcome {
 pub const SEVERITIES: [&str; 4] = ["critical", "high", "medium", "low"];
 
 fn text(v: &Value, k: &str, d: &str) -> String { v.get(k).and_then(|x| x.as_str()).unwrap_or(d).to_string() }
-fn num(v: &Value, k: &str) -> Option<i128> {
-    match v.get(k)? {
+fn numv(v: &Value) -> Option<i128> {
+    match v {
         Value::Number(n) => n.as_i64().map(|x| x as i128).or_else(|| n.as_u64().map(|x| x as i128)),
         Value::String(s) => s.replace('_', "").parse::<i128>().ok(),
         _ => None,
     }
 }
+fn num(v: &Value, k: &str) -> Option<i128> { numv(v.get(k)?) }
 fn names(v: &Value, k: &str) -> Vec<String> {
     v.get(k).and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|y| y.as_str().map(|s| s.to_string())).collect()).unwrap_or_default()
 }
@@ -290,6 +291,186 @@ fn run_shares(s: &Scenario) -> Result<(), String> {
     Ok(())
 }
 
+// ---------------------------------------------------------------------------------------------------- deal
+
+const DEAL_MINT: i128 = 1_000_000_000_000_000;
+
+fn run_deal(s: &Scenario) -> Result<(), String> {
+    use re_deal::{open_sum, DealContract, DealContractClient, Payee, TIMELOCK_SECS};
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(T0);
+    let mut ac = Actors::new(&env);
+    let arbs = ["arb1", "arb2", "arb3"].map(|n| ac.get(n));
+    let c = DealContractClient::new(&env, &env.register(DealContract, (vec![&env, arbs[0].clone(), arbs[1].clone(), arbs[2].clone()], 2u32)));
+    let sa = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    let sb = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    let (ta, tb) = (TokenClient::new(&env, &sa.address()), TokenClient::new(&env, &sb.address()));
+    let buyer0 = ac.get("buyer");
+    StellarAssetClient::new(&env, &sa.address()).mint(&buyer0, &DEAL_MINT);
+    StellarAssetClient::new(&env, &sb.address()).mint(&buyer0, &DEAL_MINT);
+    let platform = ac.get("platform");
+    let su = &s.setup;
+    // the main token is on the allow list from the start (queued and applied through the real timelock); "b" is a real token that is not listed
+    c.queue_token(&sa.address(), &num(su, "per_deal").unwrap_or(1_000_000_000), &num(su, "total").unwrap_or(10_000_000_000), &vec![&env, arbs[0].clone(), arbs[1].clone()]);
+    env.ledger().set_timestamp(T0 + TIMELOCK_SECS);
+    c.apply_token(&sa.address());
+    env.ledger().set_timestamp(T0);
+    if text(su, "auths", "all") == "none" { env.set_auths(&[]); }
+    let mut last: u64 = 0;
+    let taddr = |ac: &mut Actors, n: &str| match n { "b" => sb.address(), "x" => ac.get("token-x"), _ => sa.address() };
+    let tclient = |n: &str| if n == "b" { &tb } else { &ta };
+    let payees_of = |ac: &mut Actors, a: &Value| -> SVec<Payee> {
+        let mut v = SVec::new(&env);
+        match a.get("payees").and_then(|x| x.as_array()) {
+            Some(l) => for p in l { v.push_back(Payee { addr: ac.get(&text(p, "who", "seller")), bps: num(p, "bps").unwrap_or(0) as u32 }); },
+            None => v.push_back(Payee { addr: ac.get("seller"), bps: 10_000 }),
+        }
+        v
+    };
+    let milestones_of = |a: &Value| -> SVec<i128> {
+        let mut v = SVec::new(&env);
+        match a.get("milestones").and_then(|x| x.as_array()) {
+            Some(l) => for m in l { v.push_back(numv(m).unwrap_or(0)); },
+            None => v.push_back(1_000_000),
+        }
+        v
+    };
+    for (i, st) in s.steps.iter().enumerate() {
+        let a = &st.args;
+        let who = |ac: &mut Actors, d: &str| ac.get(&text(a, "who", d));
+        let id = num(a, "id").map(|x| x as u64).unwrap_or(last);
+        let ms = num(a, "milestone").unwrap_or(0) as u32;
+        let ctx = |e: String| format!("step {} ({}): {}", i + 1, st.act, e);
+        let step = |r: Result<(), String>| judge(&st.expect, r).map_err(&ctx);
+        match st.act.as_str() {
+            "create" => {
+                let b = ac.get(&text(a, "buyer", "buyer"));
+                let tk = taddr(&mut ac, &text(a, "token", "main"));
+                let (pl, mil) = (payees_of(&mut ac, a), milestones_of(a));
+                let dl = env.ledger().timestamp() + num(a, "deadline_in").unwrap_or(604_800) as u64;
+                let r = c.try_create(&b, &tk, &pl, &(num(a, "remainder").unwrap_or(0) as u32), &mil, &dl, &(num(a, "fee_bps").unwrap_or(0) as u32), &platform);
+                if let Ok(Ok(n)) = &r { last = *n; }
+                step(res(r))?;
+            }
+            "fund" => step(res(c.try_fund(&id)))?,
+            "approve" => { let w = who(&mut ac, "buyer"); step(res(c.try_approve(&id, &ms, &w)))?; }
+            "release" => step(res(c.try_release(&id, &ms)))?,
+            "refund" => { let w = who(&mut ac, "seller"); step(res(c.try_refund(&id, &w)))?; }
+            "dispute" => { let w = who(&mut ac, "buyer"); step(res(c.try_dispute(&id, &w)))?; }
+            "resolve" => { let sg = ac.list(&names(a, "signers")); step(res(c.try_resolve(&id, &num(a, "buyer_part").unwrap_or(0), &sg)))?; }
+            "expire_dispute" => step(res(c.try_expire_dispute(&id)))?,
+            "cancel" => step(res(c.try_cancel(&id)))?,
+            "pause" => { let sg = ac.list(&names(a, "signers")); let p = a.get("paused").and_then(|x| x.as_bool()).unwrap_or(true); step(res(c.try_set_paused(&p, &sg)))?; }
+            "token_pause" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); let p = a.get("paused").and_then(|x| x.as_bool()).unwrap_or(true); step(res(c.try_set_token_paused(&tk, &p, &sg)))?; }
+            "lower_caps" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); step(res(c.try_lower_caps(&tk, &num(a, "per_deal").unwrap_or(1), &num(a, "total").unwrap_or(1), &sg)))?; }
+            "queue_token" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_token(&tk, &num(a, "per_deal").unwrap_or(1), &num(a, "total").unwrap_or(1), &sg)))?; }
+            "apply_token" => { let tk = taddr(&mut ac, &text(a, "token", "main")); step(res(c.try_apply_token(&tk)))?; }
+            "queue_arbiters" => { let n = ac.list(&names(a, "arbiters")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_arbiters(&n, &(num(a, "threshold").unwrap_or(1) as u32), &sg)))?; }
+            "apply_arbiters" => step(res(c.try_apply_arbiters()))?,
+            "time" => set_time(&env, a),
+            "assert_balance" => {
+                let holder = text(a, "holder", "contract");
+                let tn = text(a, "token", "main");
+                let addr = if holder == "contract" { c.address.clone() } else { ac.get(&holder) };
+                let bal = tclient(&tn).balance(&addr);
+                // "spent": what the holder has paid out so far (counted from the starting balance of the buyer)
+                if let Some(sp) = num(a, "spent") {
+                    if DEAL_MINT - bal != sp { return fail(ctx(format!("{holder} has spent {} of {tn}, expected {sp}", DEAL_MINT - bal))); }
+                }
+                check_eq(&format!("balance of {holder} in {tn}"), bal, a).map_err(&ctx)?;
+            }
+            "assert_state" => {
+                let got = format!("{:?}", c.get(&id).state);
+                let want = text(a, "equals", "");
+                if got != want { return fail(ctx(format!("state is {got}, expected {want}"))); }
+            }
+            "assert_milestone" => {
+                let got = format!("{:?}", c.get(&id).milestones.get(ms).map(|m| m.state));
+                let want = format!("Some({})", text(a, "equals", ""));
+                if got != want { return fail(ctx(format!("milestone {ms} is {got}, expected {want}"))); }
+            }
+            "assert_locked" => { let tk = taddr(&mut ac, &text(a, "token", "main")); check_eq("locked", c.locked(&tk), a).map_err(&ctx)?; }
+            "assert_solvent" => {
+                // for each token the contract holds at least what every open deal still holds, and the books (locked) cover it too
+                for (t, addr) in [(&ta, sa.address()), (&tb, sb.address())] {
+                    let mut owed: i128 = 0;
+                    for n in 1..=c.count() {
+                        let d = c.get(&n);
+                        let open = format!("{:?}", d.state) == "Funded" || format!("{:?}", d.state) == "Disputed";
+                        if open && d.token == addr { owed += open_sum(&d); }
+                    }
+                    let held = t.balance(&c.address);
+                    if held < owed { return fail(ctx(format!("the contract holds {held} but owes {owed}"))); }
+                    if c.locked(&addr) < owed { return fail(ctx(format!("the books say {} is locked but {owed} is owed", c.locked(&addr)))); }
+                }
+            }
+            "fuzz" => {
+                // a long random run: random payees, shares, milestones, fees, releases, disputes, resolutions and refunds. After every action the
+                // contract holds exactly what the open deals hold; at the end every deal is finished and money in equals money out, to the last unit.
+                let rounds = num(a, "rounds").unwrap_or(60) as u64;
+                let mut seed = num(a, "seed").unwrap_or(1) as u64;
+                let mut next = move |n: u64| { seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (seed >> 33) % n };
+                let people: Vec<String> = (0..8).map(|k| format!("p{k}")).collect();
+                let start = env.ledger().timestamp();
+                let sg = vec![&env, arbs[0].clone(), arbs[1].clone()];
+                let mut ids: Vec<u64> = Vec::new();
+                let held_now = |ids: &Vec<u64>| -> i128 { ids.iter().map(|k| c.get(k)).filter(|d| matches!(format!("{:?}", d.state).as_str(), "Funded" | "Disputed")).map(|d| open_sum(&d)).sum() };
+                for r in 0..rounds {
+                    let n = 1 + next(8) as usize;
+                    let mut shares = std::vec![1u32; n];
+                    let mut left = 10_000 - n as u32;
+                    for (k, sh) in shares.iter_mut().enumerate() { let take = if k + 1 == n { left } else { next(left as u64 + 1) as u32 }; *sh += take; left -= take; }
+                    let mut pl = SVec::new(&env);
+                    for k in 0..n { pl.push_back(Payee { addr: ac.get(&people[k]), bps: shares[k] }); }
+                    let k = 1 + next(10) as usize;
+                    let amounts: Vec<i128> = (0..k).map(|_| 1 + next(5_000_000) as i128).collect();
+                    let mut mil = SVec::new(&env);
+                    for x in &amounts { mil.push_back(*x); }
+                    let b = ac.get("buyer");
+                    let dl = env.ledger().timestamp() + 604_800;
+                    let id = c.try_create(&b, &sa.address(), &pl, &(next(n as u64) as u32), &mil, &dl, &(next(501) as u32), &platform)
+                        .map_err(|e| format!("step {} (fuzz) round {}: create failed: {:?}", i + 1, r + 1, e))?.map_err(|e| format!("step {} (fuzz) round {}: create failed: {:?}", i + 1, r + 1, e))?;
+                    c.fund(&id);
+                    ids.push(id);
+                    let lead = ac.get(&people[0]);
+                    match next(4) {
+                        0 => for j in 0..k { if next(2) == 0 { c.approve(&id, &(j as u32), &b); c.approve(&id, &(j as u32), &lead); c.release(&id, &(j as u32)); } },
+                        1 => {
+                            c.dispute(&id, &b);
+                            if next(2) == 0 { let f = open_sum(&c.get(&id)); c.resolve(&id, &((next(1000) as i128 * f) / 999).min(f), &sg); }
+                        }
+                        2 => c.refund(&id, &lead),
+                        _ => {}
+                    }
+                    let (held, owed) = (ta.balance(&c.address), held_now(&ids));
+                    if held != owed { return fail(format!("step {} (fuzz) round {}: the contract holds {held} but open deals hold {owed}", i + 1, r + 1)); }
+                }
+                env.ledger().set_timestamp(start + 61 * 24 * 60 * 60);
+                for id in &ids { if format!("{:?}", c.get(id).state) == "Disputed" { c.expire_dispute(id); } }
+                env.ledger().set_timestamp(start);
+                let lead = ac.get(&people[0]);
+                let b = ac.get("buyer");
+                for id in &ids {
+                    let d = c.get(id);
+                    if format!("{:?}", d.state) == "Funded" {
+                        for j in 0..d.milestones.len() {
+                            if format!("{:?}", d.milestones.get(j).unwrap().state) == "Open" { c.approve(id, &j, &b); c.approve(id, &j, &lead); c.release(id, &j); }
+                        }
+                    }
+                }
+                let held = ta.balance(&c.address);
+                if held != 0 || c.locked(&sa.address()) != 0 { return fail(format!("step {} (fuzz): after everything is finished the contract still holds {held} (books: {})", i + 1, c.locked(&sa.address()))); }
+                let mut total = ta.balance(&b) + ta.balance(&platform);
+                for p in &people { total += ta.balance(&ac.get(p)); }
+                if total != DEAL_MINT { return fail(format!("step {} (fuzz): money in {DEAL_MINT} is not money out {total}", i + 1)); }
+            }
+            other => return fail(format!("step {}: unknown step '{other}' for the deal contract", i + 1)),
+        }
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------------------------------- running
 
 /// Runs one scenario. A panic inside the contract is a failure of the scenario, never of the lab.
@@ -297,6 +478,7 @@ pub fn run(s: &Scenario) -> Outcome {
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match s.contract.as_str() {
         "escrow" => run_escrow(s),
         "shares" => run_shares(s),
+        "deal" => run_deal(s),
         other => Err(format!("unknown contract '{other}'")),
     }));
     let result = match r { Ok(x) => x, Err(_) => Err("the contract panicked".to_string()) };

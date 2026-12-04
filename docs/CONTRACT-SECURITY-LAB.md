@@ -1,6 +1,6 @@
 # Contract security lab - Phase 329
 
-Goal: find the weak points of the contracts before any real money is near them. Scope: our own contracts (`contracts/escrow`, `contracts/shares`), on a simulated network and on Pi Testnet. Nothing here touches a live contract that holds money.
+Goal: find the weak points of the contracts before any real money is near them. Scope: our own contracts (`contracts/escrow`, `contracts/shares`, and since Phase 333 `contracts/deal`, the v2 contract that will be deployed), on a simulated network and on Pi Testnet. Nothing here touches a live contract that holds money.
 
 ## 1. What the lab is
 A scenario runner (`contracts/lab`). A scenario is data, not code: a list of steps in a JSON file under `contracts/scenarios/`. Each step calls one function as one actor and says what must happen: it works (`ok`), it fails (`error`), or it fails with a given contract error (`error:NotParty`). Other steps check balances, deal states, and the rule that matters most: **the contract never owes more than it holds** (`assert_solvent`).
@@ -10,7 +10,9 @@ Adding a scenario needs no Rust. The admin screen (next phase) writes the same f
 Common: `do`, `args`, `expect`. Actors are names (`buyer`, `seller`, `alice`, `stranger`, `arb1`, `arb2`, `arb3`, or any new name); `contract` means the contract itself. Setup: `{ "auths": "none" }` removes every signature, to prove that nothing works without one.
 - Escrow: `create`, `fund`, `approve`, `release`, `refund`, `dispute`, `resolve`, `pause`, `queue_arbiters`, `apply_arbiters`, `time`, `assert_balance`, `assert_state`, `assert_solvent`.
 - Shares: `transfer`, `deposit`, `claim`, `allow`, `disallow`, `pause`, `queue_arbiters`, `apply_arbiters`, `time`, `fuzz`, `assert_balance`, `assert_claimable`, `assert_token_balance`, `assert_solvent`. Setup: `supply`, `fee_bps`, `mode` (`open` or `allowlist`), `max_holder_bps`, `opens_in`.
-- `fuzz`: a long random run (seeded, so it repeats) of transfers, deposits and claims. After every action the contract must still hold at least what it owes; at the end money in must equal money out plus a few units of rounding dust.
+- Deal (Phase 333): `create` (`payees` as a list of `{ who, bps }`, `remainder`, `milestones` as a list of amounts, `deadline_in`, `fee_bps`, `token`), `fund`, `approve` (`who`, `milestone`), `release`, `refund`, `dispute`, `resolve` (`buyer_part`, `signers`), `expire_dispute`, `cancel`, `pause`, `token_pause`, `lower_caps`, `queue_token`, `apply_token`, `queue_arbiters`, `apply_arbiters`, `time`, `fuzz`, `assert_balance` (also `spent`, what an actor has paid out, and `token`: `main` is on the allow list from the start, `b` is a real token that is not, `x` is an address that is not a token), `assert_state`, `assert_milestone`, `assert_locked`, `assert_solvent`. Setup: `per_deal`, `total` (the caps of the main token). Deals are numbered from 1; a step without `id` acts on the last deal created.
+- `fuzz` (shares): a long random run (seeded, so it repeats) of transfers, deposits and claims. After every action the contract must still hold at least what it owes; at the end money in must equal money out plus a few units of rounding dust.
+- `fuzz` (deal): random payees (1 to 8), shares that add up to 10,000, 1 to 10 milestones, fees, releases, disputes, resolutions and refunds. After every action the contract holds exactly what the open deals hold; at the end every dispute is expired, every deal is finished, nothing is left in the contract and money in equals money out to the last unit (no dust: the deal contract has none).
 Severities: `critical` (money can be lost, stolen or trapped), `high`, `medium`, `low`.
 
 ## 3. How we know the lab works
@@ -22,6 +24,24 @@ A lab that never fails proves nothing, so the lab is tested by breaking the cont
 - the pause blocks `claim`;
 - a transfer with no signature;
 - the rounding leftover counted twice. The first version of the catalog did NOT catch this one, which was a real bug found earlier by hand; that is why the `fuzz` step exists. It now fails at round 10.
+In Phase 333 the same was done for the deal contract: seventeen bugs injected one at a time, each caught by a scenario of `contracts/scenarios/deal.json` (38 scenarios, all seventeen caught):
+- the rounding leftover goes to the platform instead of the remainder payee;
+- shares that add up to 10,001 are accepted;
+- the pause blocks a release (trapped money);
+- release with one approval instead of two;
+- `expire_dispute` works a day too early;
+- `expire_dispute` gives everything to the payees instead of half and half;
+- a cap is checked again when the deal is funded (a lower cap would stop a running deal);
+- `cancel` does not free the place under the caps;
+- `resolve` accepts a buyer part above what is frozen;
+- a stranger can open a dispute;
+- the fee cap raised to 6 percent;
+- the 48 hour delay set to zero;
+- `lower_caps` allowed to raise a cap;
+- a milestone that is not marked as released (can be paid again);
+- `resolve` takes the fee on the whole frozen amount, not only on the payees' part;
+- the buyer can refund before the deadline;
+- the pause needs no signature.
 Rule: every time a bug is found by any other way (a review, an audit, a user), first write the scenario that catches it, see it fail, then fix.
 
 ## 4. Findings so far
@@ -46,5 +66,7 @@ Payments, Escrow contract, under the escrow settings: **Contract security lab** 
 - Receiving the report: the CI posts `lab-report.final.json` to `/api/security-lab/report` with an HMAC-SHA256 of `<timestamp>.<body>` (`lib/security-lab-sign.ts`). The route does not exist unless `LAB_REPORT_SECRET` (32 characters or more) is set in Vercel. Set the same secret in the GitHub repository secrets, plus `LAB_REPORT_URL` (the full URL of that route). The server recomputes the counts and refuses anything that is not exactly the expected shape.
 - Two blocking items in the launch readiness list: **the lab passes every scenario of the current catalog** (a scenario newer than the report counts as not run), and **an external audit is recorded for the same wasm files the lab tested** (the audit record stores both hashes; any change to the code changes them and the audit becomes stale). A read error counts as "no".
 
+- The report and the audit record carry three hashes now: escrow, shares and deal. A report without the deal hash is refused, and an audit counts only if all three match the last report (so an audit recorded before Phase 333 shows as stale until the deal contract is audited too).
+
 ## 8. Next
-Deal v2 (several parties with exact shares, milestones, more than one token, caps, freeze-only stop), with its scenarios in this lab; then the admin screens for the shares contract; Testnet rehearsal; external audit and bug bounty.
+The admin screens for the shares contract; Testnet rehearsal; external audit and bug bounty.

@@ -1,11 +1,12 @@
 import escrowFile from '@/contracts/scenarios/escrow.json';
 import sharesFile from '@/contracts/scenarios/shares.json';
+import dealFile from '@/contracts/scenarios/deal.json';
 
 // The security lab, as the admin screen and the readiness list see it. Pure: no server code, safe to import in the browser.
 // The scenarios are the JSON files the Rust runner (contracts/lab) executes; the runner itself only runs in CI or on the owner's machine.
 // Design: docs/CONTRACT-SECURITY-LAB.md.
 
-export const CONTRACTS = ['escrow', 'shares'] as const;
+export const CONTRACTS = ['escrow', 'shares', 'deal'] as const;
 export type LabContract = (typeof CONTRACTS)[number];
 export const SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -13,6 +14,7 @@ export type Severity = (typeof SEVERITIES)[number];
 /** The steps the Rust runner knows, per contract. A test keeps this list equal to the runner. */
 export const STEPS: Record<LabContract, readonly string[]> = {
   escrow: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'assert_balance', 'assert_state', 'assert_solvent'],
+  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent'],
   shares: ['transfer', 'deposit', 'claim', 'allow', 'disallow', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_claimable', 'assert_token_balance', 'assert_solvent'],
 };
 
@@ -22,7 +24,7 @@ export type Scenario = { id: string; contract: LabContract; title: string; sever
 export const MAX_STEPS = 80;
 export const MAX_SCENARIO_CHARS = 10_000;
 
-export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[])];
+export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[]), ...(dealFile as unknown as Scenario[])];
 
 export type Issue = { code: string; n?: number };
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -57,7 +59,7 @@ export function validateScenario(x: unknown, taken: string[] = []): { ok: true; 
 // ------------------------------------------------------------------------------------------------ the CI report
 
 export type LabResult = { id: string; contract: string; severity: string; title: string; ok: boolean; message: string };
-export type LabReport = { passed: number; failed: number; results: LabResult[]; commit: string; wasm: { escrow: string; shares: string } };
+export type LabReport = { passed: number; failed: number; results: LabResult[]; commit: string; wasm: { escrow: string; shares: string; deal: string } };
 
 const HEX64 = /^[0-9a-f]{64}$/;
 const str = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, max) : '');
@@ -66,7 +68,7 @@ const str = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/[\x
 export function parseReport(x: unknown): LabReport | null {
   if (!isObj(x) || !Array.isArray(x.results) || x.results.length === 0 || x.results.length > 300) return null;
   const wasm = x.wasm;
-  if (!isObj(wasm) || typeof wasm.escrow !== 'string' || typeof wasm.shares !== 'string' || !HEX64.test(wasm.escrow) || !HEX64.test(wasm.shares)) return null;
+  if (!isObj(wasm) || typeof wasm.escrow !== 'string' || typeof wasm.shares !== 'string' || typeof wasm.deal !== 'string' || !HEX64.test(wasm.escrow) || !HEX64.test(wasm.shares) || !HEX64.test(wasm.deal)) return null;
   if (typeof x.commit !== 'string' || !/^[0-9a-f]{40}$/.test(x.commit)) return null;
   const results: LabResult[] = [];
   for (const r of x.results) {
@@ -75,7 +77,7 @@ export function parseReport(x: unknown): LabReport | null {
   }
   const failed = results.filter((r) => !r.ok).length;
   // the counts are computed here, never trusted from the sender
-  return { passed: results.length - failed, failed, results, commit: x.commit, wasm: { escrow: wasm.escrow, shares: wasm.shares } };
+  return { passed: results.length - failed, failed, results, commit: x.commit, wasm: { escrow: wasm.escrow, shares: wasm.shares, deal: wasm.deal } };
 }
 
 export type Status = 'pass' | 'fail' | 'missing';
@@ -110,11 +112,11 @@ export function verdict(cat: Scenario[], report: LabReport | null): Verdict {
 
 // ------------------------------------------------------------------------------------------------ the external audit record
 
-export type AuditRecord = { auditor: string; reference: string; auditedAt: string; wasm: { escrow: string; shares: string }; by: string; note: string };
+export type AuditRecord = { auditor: string; reference: string; auditedAt: string; wasm: { escrow: string; shares: string; deal: string }; by: string; note: string };
 
 /** The audit counts only for the exact wasm files the lab last tested: any change to the code makes the audit stale. */
 export function auditCovers(audit: AuditRecord | null, report: LabReport | null): boolean {
-  return !!audit && !!report && audit.wasm.escrow === report.wasm.escrow && audit.wasm.shares === report.wasm.shares;
+  return !!audit && !!report && audit.wasm.escrow === report.wasm.escrow && audit.wasm.shares === report.wasm.shares && audit.wasm.deal === report.wasm.deal;
 }
 
 export function validateAudit(x: unknown): { ok: true; value: Omit<AuditRecord, 'by'> } | { ok: false; issues: Issue[] } {
@@ -130,6 +132,7 @@ export function validateAudit(x: unknown): { ok: true; value: Omit<AuditRecord, 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) issues.push({ code: 'audit_date' });
   if (typeof wasm.escrow !== 'string' || !HEX64.test(wasm.escrow)) issues.push({ code: 'audit_hash_escrow' });
   if (typeof wasm.shares !== 'string' || !HEX64.test(wasm.shares)) issues.push({ code: 'audit_hash_shares' });
+  if (typeof wasm.deal !== 'string' || !HEX64.test(wasm.deal)) issues.push({ code: 'audit_hash_deal' });
   if (issues.length) return { ok: false, issues };
-  return { ok: true, value: { auditor, reference, auditedAt: date, wasm: { escrow: String(wasm.escrow), shares: String(wasm.shares) }, note } };
+  return { ok: true, value: { auditor, reference, auditedAt: date, wasm: { escrow: String(wasm.escrow), shares: String(wasm.shares), deal: String(wasm.deal) }, note } };
 }

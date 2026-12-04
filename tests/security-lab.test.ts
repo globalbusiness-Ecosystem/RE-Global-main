@@ -10,6 +10,7 @@ const all: Scenario[] = files.flatMap((f) => JSON.parse(read(`contracts/scenario
 
 const STEPS: Record<string, string[]> = {
   escrow: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'assert_balance', 'assert_state', 'assert_solvent'],
+  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent'],
   shares: ['transfer', 'deposit', 'claim', 'allow', 'disallow', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_claimable', 'assert_token_balance', 'assert_solvent'],
 };
 
@@ -20,7 +21,7 @@ describe('security lab scenario catalog', () => {
     for (const s of all) {
       expect(ids.has(s.id), `${s.id} used twice`).toBe(false);
       ids.add(s.id);
-      expect(['escrow', 'shares']).toContain(s.contract);
+      expect(['escrow', 'shares', 'deal']).toContain(s.contract);
       expect(['critical', 'high', 'medium', 'low']).toContain(s.severity);
       expect(s.title.length, s.id).toBeGreaterThan(10);
       expect(s.title.length, s.id).toBeLessThan(200);
@@ -35,12 +36,16 @@ describe('security lab scenario catalog', () => {
     const crit = (c: string) => all.filter((s) => s.contract === c && s.severity === 'critical').length;
     expect(crit('escrow')).toBeGreaterThanOrEqual(6);
     expect(crit('shares')).toBeGreaterThanOrEqual(7);
+    expect(crit('deal')).toBeGreaterThanOrEqual(10);
+    expect(all.filter((s) => s.contract === 'deal').length).toBeGreaterThanOrEqual(25);
     const has = (id: string) => expect(all.some((s) => s.id === id), id).toBe(true);
     for (const id of ['esc-no-signature-no-action', 'esc-no-early-buyer-refund', 'esc-both-must-agree', 'esc-pause-never-traps-money', 'esc-arbiter-threshold',
-      'sh-no-signature-no-action', 'sh-claim-never-blocked', 'sh-no-backdated-income', 'sh-fuzz-solvency', 'sh-fuzz-awkward-supply']) has(id);
+      'sh-no-signature-no-action', 'sh-claim-never-blocked', 'sh-no-backdated-income', 'sh-fuzz-solvency', 'sh-fuzz-awkward-supply',
+      'deal-no-signature-no-action', 'deal-split-100-in-three-exact', 'deal-seven-payees-one-unit', 'deal-resolve-any-split', 'deal-expire-dispute-after-60-days', 'deal-lowering-a-cap-never-stops-a-running-deal',
+      'deal-pause-stops-new-but-never-exits', 'deal-arbiters-never-paid', 'deal-fuzz-money-conserved']) has(id);
   });
   it('every contract has a scenario that proves it needs signatures, and one that proves solvency', () => {
-    for (const c of ['escrow', 'shares']) {
+    for (const c of ['escrow', 'shares', 'deal']) {
       expect(all.some((s) => s.contract === c && s.setup?.auths === 'none'), `${c}: no unsigned-calls scenario`).toBe(true);
       expect(all.some((s) => s.contract === c && s.steps.some((st) => st.do === 'assert_solvent')), `${c}: no solvency check`).toBe(true);
     }
