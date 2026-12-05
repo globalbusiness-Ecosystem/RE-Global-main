@@ -7,7 +7,7 @@ export const NETWORKS = {
   'pi-testnet': { rpc: 'https://rpc.testnet.minepi.com', passphrase: 'Pi Testnet' },
 } as const;
 export type NetworkId = keyof typeof NETWORKS;
-export const WASM_PATH = 'contracts/target/wasm32v1-none/release/re_escrow.wasm';
+export const WASM_PATH = 'contracts/target/wasm32v1-none/release/re_deal.wasm';
 
 // ---- Stellar address checks (version byte, base32, CRC16-XModem); no dependency so the admin panel stays light ----
 
@@ -80,7 +80,21 @@ export function deployCommands(cfg: EscrowConfig, alias: string, network: Networ
   return [
     `stellar network add ${network} --rpc-url ${net.rpc} --network-passphrase "${net.passphrase}"`,
     `(cd contracts && cargo test)`,
-    `stellar contract build --manifest-path contracts/escrow/Cargo.toml`,
+    `stellar contract build --manifest-path contracts/deal/Cargo.toml`,
     `stellar contract deploy --wasm ${WASM_PATH} --source ${alias} --network ${network} -- --arbiters '${arbiters}' --threshold ${cfg.threshold}`,
+  ];
+}
+
+const AMOUNT = /^[1-9][0-9]{0,29}$/;
+/** Commands that list a payment token on a deployed deal contract. Listing waits 48 hours (apply_token), by design. The arbiters sign queue_token. */
+export function tokenCommands(cfg: EscrowConfig, contractId: string, token: string, perDeal: string, total: string, alias: string, network: NetworkId = 'pi-testnet'): string[] | null {
+  if (!isContractId(contractId) || !isContractId(token) || !validAlias(alias)) return null;
+  if (!AMOUNT.test(perDeal) || !AMOUNT.test(total) || BigInt(total) < BigInt(perDeal)) return null;
+  const signers = JSON.stringify(cfg.arbiters.slice(0, cfg.threshold));
+  const base = `stellar contract invoke --id ${contractId} --source ${alias} --network ${network} --`;
+  return [
+    `${base} queue_token --token ${token} --per_deal ${perDeal} --total ${total} --signers '${signers}'`,
+    `# wait 48 hours, then anyone can run:`,
+    `${base} apply_token --token ${token}`,
   ];
 }

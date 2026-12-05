@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { deployCommands, isContractId, validAlias, validateEscrowConfig, type EscrowConfig } from '@/lib/escrow-config';
+import { deployCommands, tokenCommands, isContractId, validAlias, validateEscrowConfig, type EscrowConfig } from '@/lib/escrow-config';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { ESCROWP } from '@/lib/admin-panels-i18n';
@@ -20,6 +20,9 @@ export default function EscrowConfigPanel({ onUnauthorized }: { onUnauthorized: 
   const [note, setNote] = useState('');
   const [alias, setAlias] = useState('deployer');
   const [cid, setCid] = useState('');
+  const [tok, setTok] = useState('');
+  const [perDeal, setPerDeal] = useState('');
+  const [totalCap, setTotalCap] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
@@ -37,6 +40,8 @@ export default function EscrowConfigPanel({ onUnauthorized }: { onUnauthorized: 
   const saved = data?.state.config ?? null;
   const dirty = !saved || JSON.stringify(saved.arbiters) !== JSON.stringify(lines) || String(saved.threshold) !== threshold.trim();
   const cmds = useMemo(() => (saved && validAlias(alias) ? deployCommands(saved, alias).join('\n') : ''), [saved, alias]);
+
+  const tokCmds = useMemo(() => (saved && data?.state.contractId && validAlias(alias) ? (tokenCommands(saved, data.state.contractId, tok.trim(), perDeal.trim(), totalCap.trim(), alias) ?? []).join('\n') : ''), [saved, data, alias, tok, perDeal, totalCap]);
 
   const post = async (payload: Record<string, unknown>, okMsg: (d: { revision: number }) => string) => {
     setBusy(true); setMsg('');
@@ -100,6 +105,19 @@ export default function EscrowConfigPanel({ onUnauthorized }: { onUnauthorized: 
         <input className={inputCls + ' flex-1 font-mono'} dir="ltr" autoComplete="off" spellCheck={false} placeholder={t('contractId')} aria-label={t('contractId')} value={cid} onChange={(e) => setCid(e.target.value.trim())} />
         <Btn onClick={() => post({ action: 'contract', contractId: cid, network: data.networks[0] }, () => t('recorded'))} disabled={busy || !saved || dirty || !isContractId(cid)}>{t('record')}</Btn>
       </div>
+
+      {state.contractId && saved && (
+        <>
+          <h3 className="mb-2 mt-5 text-xs font-bold text-muted-foreground">{t('tokenTitle')}</h3>
+          <p className="mb-2 text-xs text-muted-foreground">{t('tokenHelp')}</p>
+          <input className={inputCls + ' mb-2 font-mono'} dir="ltr" autoComplete="off" spellCheck={false} placeholder={t('tokenId')} aria-label={t('tokenId')} value={tok} onChange={(e) => setTok(e.target.value)} />
+          <div className="mb-2 flex flex-wrap gap-2">
+            <input className={inputCls + ' w-48 font-mono'} dir="ltr" inputMode="numeric" placeholder={t('perDeal')} aria-label={t('perDeal')} value={perDeal} onChange={(e) => setPerDeal(e.target.value)} />
+            <input className={inputCls + ' w-48 font-mono'} dir="ltr" inputMode="numeric" placeholder={t('totalCap')} aria-label={t('totalCap')} value={totalCap} onChange={(e) => setTotalCap(e.target.value)} />
+          </div>
+          {tokCmds && <pre className="overflow-x-auto rounded-xl border border-border bg-input p-3 text-xs text-foreground" dir="ltr">{tokCmds}</pre>}
+        </>
+      )}
 
       <h3 className="mb-2 mt-5 text-xs font-bold text-muted-foreground">{t('historyTitle')}</h3>
       {data.history.length === 0 ? <p className="text-sm text-muted-foreground">{t('noHistory')}</p> : (

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
-import { deployCommands, isAccountId, isContractId, NETWORKS, validAlias, validateEscrowConfig, WASM_PATH } from '@/lib/escrow-config';
+import { deployCommands, tokenCommands, isAccountId, isContractId, NETWORKS, validAlias, validateEscrowConfig, WASM_PATH } from '@/lib/escrow-config';
 import { groupOf, can } from '@/lib/admin-roles';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -79,8 +79,23 @@ describe('deploy commands', () => {
     for (const bad of ['', 'a b', 'x;rm', '$(id)', 'a'.repeat(33), "it's"]) expect(validAlias(bad)).toBe(false);
   });
   it('the contract crate name matches the wasm path', () => {
-    expect(read('contracts/escrow/Cargo.toml')).toContain('name = "re-escrow"');
-    expect(WASM_PATH.endsWith('re_escrow.wasm')).toBe(true);
+    expect(read('contracts/deal/Cargo.toml')).toContain('name = "re-deal"');
+    expect(WASM_PATH.endsWith('re_deal.wasm')).toBe(true);
+    expect(deployCommands({ arbiters: [acct()], threshold: 1 }, 'd').join('\n')).toContain('contracts/deal/Cargo.toml');
+  });
+  it('token commands: queue with the arbiters as signers, then apply; bad input gives nothing', () => {
+    const cfg = { arbiters: [acct(), acct(), acct()], threshold: 2 };
+    const id = contract(); const tok = contract();
+    const c = tokenCommands(cfg, id, tok, '1000', '5000', 'deployer')!;
+    expect(c[0]).toContain(`--id ${id}`);
+    expect(c[0]).toContain(`queue_token --token ${tok} --per_deal 1000 --total 5000`);
+    expect(c[0]).toContain(JSON.stringify(cfg.arbiters.slice(0, 2)));
+    expect(c[2]).toContain('apply_token');
+    expect(tokenCommands(cfg, id, tok, '5000', '1000', 'deployer')).toBeNull();
+    expect(tokenCommands(cfg, id, tok, '0', '5', 'deployer')).toBeNull();
+    expect(tokenCommands(cfg, id, 'nope', '1', '5', 'deployer')).toBeNull();
+    expect(tokenCommands(cfg, id, tok, '1; rm', '5', 'deployer')).toBeNull();
+    expect(tokenCommands(cfg, id, tok, '1', '5', 'a b')).toBeNull();
   });
 });
 
