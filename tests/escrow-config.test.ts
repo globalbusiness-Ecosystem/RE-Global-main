@@ -61,17 +61,22 @@ describe('validateEscrowConfig', () => {
 
 describe('deploy commands', () => {
   const cfg = { arbiters: [acct(), acct(), acct()], threshold: 2 };
-  it('build the testnet deploy with the constructor arguments, and keep the key out', () => {
+  it('build the deploy with the constructor arguments through pi-deploy, and keep the key out', () => {
     const c = deployCommands(cfg, 'deployer');
-    expect(c[0]).toContain('--rpc-url https://rpc.testnet.minepi.com');
-    expect(c[0]).toContain('"Pi Testnet"');
     expect(c.join('\n')).toContain('cargo test');
     const d = c[c.length - 1];
-    expect(d).toContain(`--wasm ${WASM_PATH}`);
-    expect(d).toContain('--source deployer');
-    expect(d).toContain('--network pi-testnet');
-    expect(d).toContain(` -- --arbiters '${JSON.stringify(cfg.arbiters)}' --threshold 2`);
+    expect(d).toContain(`node scripts/pi-deploy.mjs --wasm ${WASM_PATH}`);
+    expect(d).toContain(`--arbiters '${JSON.stringify(cfg.arbiters)}' --threshold 2`);
+    expect(d).toContain('stellar keys secret deployer');
     expect(c.join('\n')).not.toMatch(/\bS[A-Z2-7]{55}\b/);
+  });
+  it('any number of arbiters from 1 to 9 gives a deploy command with that number and threshold', () => {
+    for (const n of [1, 2, 5, 9]) {
+      const c = { arbiters: Array.from({ length: n }, () => acct()), threshold: n };
+      const d = deployCommands(c, 'deployer').pop()!;
+      expect(JSON.parse(d.match(/--arbiters '([^']+)'/)![1])).toHaveLength(n);
+      expect(d).toContain(`--threshold ${n}`);
+    }
   });
   it('offers only the test network, and the alias is a plain name', () => {
     expect(Object.keys(NETWORKS)).toEqual(['pi-testnet']);
@@ -83,19 +88,27 @@ describe('deploy commands', () => {
     expect(WASM_PATH.endsWith('re_deal.wasm')).toBe(true);
     expect(deployCommands({ arbiters: [acct()], threshold: 1 }, 'd').join('\n')).toContain('contracts/deal/Cargo.toml');
   });
-  it('token commands: queue with the arbiters as signers, then apply; bad input gives nothing', () => {
+  it('token commands: queue signed by threshold arbiters, then apply; bad input gives nothing', () => {
     const cfg = { arbiters: [acct(), acct(), acct()], threshold: 2 };
     const id = contract(); const tok = contract();
     const c = tokenCommands(cfg, id, tok, '1000', '5000', 'deployer')!;
-    expect(c[0]).toContain(`--id ${id}`);
-    expect(c[0]).toContain(`queue_token --token ${tok} --per_deal 1000 --total 5000`);
-    expect(c[0]).toContain(JSON.stringify(cfg.arbiters.slice(0, 2)));
-    expect(c[2]).toContain('apply_token');
+    const j = c.join('\n');
+    expect(j).toContain('export ARB1=$(stellar keys secret arb1)');
+    expect(j).toContain('export ARB2=$(stellar keys secret arb2)');
+    expect(j).not.toContain('ARB3');
+    const q = c.find((l) => l.includes(' queue_token '))!;
+    expect(q).toContain(`${id} queue_token '${JSON.stringify([['address', tok], ['i128', '1000'], ['i128', '5000'], ['vec:address', '@signers']])}'`);
+    expect(q).toContain('--signers ARB1,ARB2 --source SRC');
+    expect(c[c.length - 1]).toContain('apply_token');
+    const nine = tokenCommands({ arbiters: Array.from({ length: 9 }, () => acct()), threshold: 9 }, id, tok, '1', '5', 'deployer', 'pi-testnet', ['a','b','c','d','e','f','g','h','i'])!;
+    expect(nine.find((l) => l.includes(' queue_token '))).toContain('--signers ARB1,ARB2,ARB3,ARB4,ARB5,ARB6,ARB7,ARB8,ARB9');
+    expect(tokenCommands(cfg, id, tok, '1', '5', 'deployer', 'pi-testnet', ['a b'])).toBeNull();
     expect(tokenCommands(cfg, id, tok, '5000', '1000', 'deployer')).toBeNull();
     expect(tokenCommands(cfg, id, tok, '0', '5', 'deployer')).toBeNull();
     expect(tokenCommands(cfg, id, 'nope', '1', '5', 'deployer')).toBeNull();
     expect(tokenCommands(cfg, id, tok, '1; rm', '5', 'deployer')).toBeNull();
     expect(tokenCommands(cfg, id, tok, '1', '5', 'a b')).toBeNull();
+    expect(c.join('\n')).not.toMatch(/\bS[A-Z2-7]{55}\b/);
   });
 });
 

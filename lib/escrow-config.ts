@@ -73,28 +73,36 @@ export function validateEscrowConfig(arbiters: unknown, threshold: unknown): Con
 
 export const validAlias = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(s);
 
-/** The commands the owner runs on their own machine. The key lives in the owner's stellar-cli keystore, under `alias`. */
+/** The commands the owner runs on their own machine. The key lives in the owner's stellar-cli keystore, under `alias`.
+ *  The deploy goes through scripts/pi-deploy.mjs (any number of arbiters, retries, the contract address computed locally) because the plain CLI deploy times out on Pi. */
 export function deployCommands(cfg: EscrowConfig, alias: string, network: NetworkId = 'pi-testnet'): string[] {
-  const net = NETWORKS[network];
   const arbiters = JSON.stringify(cfg.arbiters);
+  void network;
   return [
-    `stellar network add ${network} --rpc-url ${net.rpc} --network-passphrase "${net.passphrase}"`,
     `(cd contracts && cargo test)`,
     `stellar contract build --manifest-path contracts/deal/Cargo.toml`,
-    `stellar contract deploy --wasm ${WASM_PATH} --source ${alias} --network ${network} -- --arbiters '${arbiters}' --threshold ${cfg.threshold}`,
+    `DEPLOYER_SECRET=$(stellar keys secret ${alias}) node scripts/pi-deploy.mjs --wasm ${WASM_PATH} --arbiters '${arbiters}' --threshold ${cfg.threshold}`,
   ];
 }
 
 const AMOUNT = /^[1-9][0-9]{0,29}$/;
-/** Commands that list a payment token on a deployed deal contract. Listing waits 48 hours (apply_token), by design. The arbiters sign queue_token. */
-export function tokenCommands(cfg: EscrowConfig, contractId: string, token: string, perDeal: string, total: string, alias: string, network: NetworkId = 'pi-testnet'): string[] | null {
+/** Commands that list a payment token on a deployed deal contract. Listing waits 48 hours (apply_token), by design.
+ *  queue_token is signed by `threshold` arbiters at once, each key read from its own variable (ARB1, ARB2, ...); `aliases` are the stellar-cli names of those arbiters. */
+export function tokenCommands(cfg: EscrowConfig, contractId: string, token: string, perDeal: string, total: string, alias: string, network: NetworkId = 'pi-testnet', aliases?: string[]): string[] | null {
+  void network;
   if (!isContractId(contractId) || !isContractId(token) || !validAlias(alias)) return null;
   if (!AMOUNT.test(perDeal) || !AMOUNT.test(total) || BigInt(total) < BigInt(perDeal)) return null;
-  const signers = JSON.stringify(cfg.arbiters.slice(0, cfg.threshold));
-  const base = `stellar contract invoke --id ${contractId} --source ${alias} --network ${network} --`;
+  const names = Array.from({ length: cfg.threshold }, (_, i) => aliases?.[i] ?? `arb${i + 1}`);
+  if (!names.every(validAlias)) return null;
+  const vars = names.map((_, i) => `ARB${i + 1}`);
+  const q = `'${JSON.stringify([['address', token], ['i128', perDeal], ['i128', total], ['vec:address', '@signers']])}'`;
+  const a = `'${JSON.stringify([['address', token]])}'`;
   return [
-    `${base} queue_token --token ${token} --per_deal ${perDeal} --total ${total} --signers '${signers}'`,
+    `# each arbiter key is read into its own variable; nothing secret is printed`,
+    ...names.map((n, i) => `export ${vars[i]}=$(stellar keys secret ${n})`),
+    `export SRC=$(stellar keys secret ${alias})`,
+    `node scripts/arbiter-invoke.mjs ${contractId} queue_token ${q} --signers ${vars.join(',')} --source SRC`,
     `# wait 48 hours, then anyone can run:`,
-    `${base} apply_token --token ${token}`,
+    `node scripts/arbiter-invoke.mjs ${contractId} apply_token ${a} --signers SRC --source SRC`,
   ];
 }
