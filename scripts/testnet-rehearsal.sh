@@ -22,6 +22,9 @@ PER_DEAL=${PER_DEAL:-100000000}
 TOTAL=${TOTAL:-1000000000}
 WASM=contracts/target/wasm32v1-none/release/re_deal.wasm
 STATE=.rehearsal/state.env
+# Pi Testnet refuses the CLI default fee (TxInsufficientFee). Read the current fee, then:  INCLUSION_FEE=<stroops> bash scripts/testnet-rehearsal.sh <step>
+FEE=()
+[ -n "${INCLUSION_FEE:-}" ] && { [[ "$INCLUSION_FEE" =~ ^[1-9][0-9]{2,9}$ ]] || { echo "INCLUSION_FEE must be a whole number of stroops"; exit 2; }; FEE=(--inclusion-fee "$INCLUSION_FEE"); }
 
 STEP=${1:-}
 DRY=0
@@ -33,7 +36,7 @@ addr() { if [ "$DRY" = 1 ]; then printf '<%s-address>' "$1"; else stellar keys a
 load() { [ -f "$STATE" ] && . "$STATE" || true; }
 save() { mkdir -p .rehearsal; touch "$STATE"; grep -v "^$1=" "$STATE" > "$STATE.tmp" || true; printf '%s=%s\n' "$1" "$2" >> "$STATE.tmp"; mv "$STATE.tmp" "$STATE"; }
 need() { local v="${!1:-}"; if [ -z "$v" ]; then if [ "$DRY" = 1 ]; then printf -v "$1" '%s' "<$1>"; else echo "missing $1: run the earlier step first"; exit 1; fi; fi; }
-inv() { local id=$1; shift; run stellar contract invoke --id "$id" --source "${SRC:-$DEPLOYER}" --network "$NET" -- "$@"; }
+inv() { local id=$1; shift; run stellar contract invoke --id "$id" --source "${SRC:-$DEPLOYER}" --network "$NET" ${FEE[@]+"${FEE[@]}"} -- "$@"; }
 
 load
 case "$STEP" in
@@ -46,23 +49,23 @@ case "$STEP" in
     say "network and deploy"
     run stellar network add "$NET" --rpc-url "$RPC" --network-passphrase "$PASS"
     ARB=$(addr "$DEPLOYER")
-    if [ "$DRY" = 1 ]; then echo "+ stellar contract deploy --wasm $WASM --source $DEPLOYER --network $NET -- --arbiters '[\"$ARB\"]' --threshold 1"; else
-      ID=$(stellar contract deploy --wasm "$WASM" --source "$DEPLOYER" --network "$NET" -- --arbiters "[\"$ARB\"]" --threshold 1)
+    if [ "$DRY" = 1 ]; then echo "+ stellar contract deploy --wasm $WASM --source $DEPLOYER --network $NET ${FEE[*]:-} -- --arbiters '[\"$ARB\"]' --threshold 1"; else
+      ID=$(stellar contract deploy --wasm "$WASM" --source "$DEPLOYER" --network "$NET" ${FEE[@]+"${FEE[@]}"} -- --arbiters "[\"$ARB\"]" --threshold 1)
       save DEAL_ID "$ID"; echo "deal contract: $ID"
     fi
     ;;
   token)
     say "a test token (a Stellar asset contract issued by the deployer)"
     ASSET="TREH:$(addr "$DEPLOYER")"
-    if [ "$DRY" = 1 ]; then echo "+ stellar contract asset deploy --asset $ASSET --source $DEPLOYER --network $NET"; else
-      TID=$(stellar contract asset deploy --asset "$ASSET" --source "$DEPLOYER" --network "$NET")
+    if [ "$DRY" = 1 ]; then echo "+ stellar contract asset deploy --asset $ASSET --source $DEPLOYER --network $NET ${FEE[*]:-}"; else
+      TID=$(stellar contract asset deploy --asset "$ASSET" --source "$DEPLOYER" --network "$NET" ${FEE[@]+"${FEE[@]}"})
       save TOKEN_ID "$TID"; echo "token contract: $TID"
     fi
     ;;
   trust)
     say "trustlines: the payee and the fee address must be able to hold the test token"
     for who in "$PAYEE" "$FEETO"; do
-      run stellar tx new change-trust --source "$who" --line "TREH:$(addr "$DEPLOYER")" --network "$NET"
+      run stellar tx new change-trust --source "$who" --line "TREH:$(addr "$DEPLOYER")" --network "$NET" ${FEE[@]+"${FEE[@]}"}
     done
     ;;
   queue)

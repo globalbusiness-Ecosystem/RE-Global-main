@@ -38,6 +38,14 @@ describe('testnet rehearsal script', () => {
     const r = spawnSync('bash', [SCRIPT, 'apply'], { encoding: 'utf8', cwd: "/tmp" });
     expect(r.status).not.toBe(0);
   });
+  it('a fee can be passed to every transaction, and a bad fee is refused', () => {
+    const r = spawnSync('bash', [SCRIPT, 'deploy', '--dry-run'], { encoding: 'utf8', env: { ...process.env, INCLUSION_FEE: '2000000' } });
+    expect(r.stdout).toContain('--inclusion-fee 2000000');
+    for (const s of ['token', 'trust']) expect(spawnSync('bash', [SCRIPT, s, '--dry-run'], { encoding: 'utf8', env: { ...process.env, INCLUSION_FEE: '2000000' } }).stdout).toContain('--inclusion-fee 2000000');
+    expect(spawnSync('bash', [SCRIPT, 'deal', '--dry-run'], { encoding: 'utf8', env: { ...process.env, INCLUSION_FEE: '2000000' } }).stdout).toContain('--inclusion-fee 2000000');
+    expect(spawnSync('bash', [SCRIPT, 'deploy', '--dry-run'], { encoding: 'utf8', env: { ...process.env, INCLUSION_FEE: '1; rm' } }).status).toBe(2);
+    expect(dry('deploy').stdout).not.toContain('--inclusion-fee');
+  });
   it('the contract signatures the script relies on exist', () => {
     const c = readFileSync('contracts/deal/src/lib.rs', 'utf8');
     for (const f of ['pub fn create(', 'pub fn fund(', 'pub fn approve(', 'pub fn release(', 'pub fn queue_token(', 'pub fn apply_token(', 'pub fn locked(', 'pub fn get(']) expect(c).toContain(f);
