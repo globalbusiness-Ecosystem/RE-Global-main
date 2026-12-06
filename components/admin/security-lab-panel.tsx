@@ -5,6 +5,7 @@ import { auditCovers, catalog, statuses, validateAudit, validateScenario, verdic
 import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABP } from '@/lib/admin-panels-i18n';
+import LabContractPages from './lab-contract-pages';
 
 type Data = { state: { report: LabReport | null; receivedAt: string | null; audit: AuditRecord | null }; history: { at: string; kind: string; detail: string }[]; reportConfigured: boolean };
 type Key = keyof typeof LABP & string;
@@ -74,6 +75,8 @@ export default function SecurityLabPanel({ onUnauthorized }: { onUnauthorized: (
           <p>{t('wasmDeal')}: <span className="break-all font-mono">{report.wasm.deal}</span></p>
         </div>
       )}
+
+      <LabContractPages report={report} audit={data.state.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} />
 
       <div className="mb-2 flex flex-wrap gap-1.5">
         {['all', 'escrow', 'shares', 'deal'].map((c) => (
