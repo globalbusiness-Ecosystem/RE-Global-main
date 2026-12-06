@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
-import { deployCommands, tokenCommands, isAccountId, isContractId, NETWORKS, validAlias, validateEscrowConfig, WASM_PATH } from '@/lib/escrow-config';
+import { deployCommands, tokenCommands, parseSigningMode, signedCallCommands, isAccountId, isContractId, NETWORKS, validAlias, validateEscrowConfig, WASM_PATH } from '@/lib/escrow-config';
 import { groupOf, can } from '@/lib/admin-roles';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -138,5 +138,27 @@ describe('admin wiring', () => {
   it('the panel is registered in the payments bar and the jump list', () => {
     expect(read('components/admin/payments-tab.tsx')).toMatch(/id: 'escrow',\s*icon: '[^']+',\s*label: '/);
     expect(read('lib/admin-nav.ts')).toContain("'escrow'");
+  });
+
+  it('signing mode: default is single; distributed prints the prepare/sign/submit flow with public addresses only', () => {
+    expect(parseSigningMode(undefined)).toBe('single');
+    expect(parseSigningMode('x')).toBe('single');
+    expect(parseSigningMode('distributed')).toBe('distributed');
+    const cfg = { arbiters: [acct(), acct(), acct()], threshold: 2 };
+    const id = contract(); const tok = contract();
+    const d = tokenCommands(cfg, id, tok, '1000', '5000', 'deployer', 'pi-testnet', undefined, 'distributed')!;
+    const j = d.join('\n');
+    expect(j).toContain('arbiter-sign.mjs prepare');
+    expect(j).toContain(`--signers ${cfg.arbiters[0]},${cfg.arbiters[1]}`);
+    expect(j).not.toContain(cfg.arbiters[2]);
+    expect(j).toContain('--key ARB --out sig-1.json --yes');
+    expect(j).toContain('--key ARB --out sig-2.json --yes');
+    expect(j).toContain('arbiter-sign.mjs submit request.json sig-*.json --source SRC');
+    expect(j).not.toContain('export ARB1=');
+    expect(d[d.length - 1]).toContain('apply_token');
+    expect(j).not.toMatch(/\bS[A-Z2-7]{55}\b/);
+    expect(tokenCommands(cfg, id, tok, '1000', '5000', 'deployer')!.join('\n')).toContain('arbiter-invoke.mjs');
+    expect(signedCallCommands(cfg, id, 'Bad Fn', '[]', 'deployer', 'single')).toBeNull();
+    expect(signedCallCommands(cfg, id, 'x', '[]', 'a b', 'distributed')).toBeNull();
   });
 });

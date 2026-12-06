@@ -1781,6 +1781,12 @@ export const ESCROWP = {
   noHistory: { ar: 'لسه ما اتحفظش حاجة', en: 'Nothing saved yet' },
   kind_config: { ar: 'إعدادات', en: 'settings' },
   kind_contract: { ar: 'عقد', en: 'contract' },
+  kind_mode: { ar: 'طريقة التوقيع', en: 'signing mode' },
+  modeTitle: { ar: 'طريقة توقيع المحكّمين', en: 'How the arbiters sign' },
+  modeSingle: { ar: 'من جهازي: كل المفاتيح عندي (للتجارب والاختبار)', en: 'From my device: all keys are with me (rehearsals and tests)' },
+  modeDistributed: { ar: 'موزّع: كل محكّم يوقّع من جهازه بمفتاحه ولا حد يشارك مفتاحه (للتشغيل الحقيقي)', en: 'Distributed: each arbiter signs on his own device with his own key, nobody shares a key (for real operation)' },
+  modeHelpDistributed: { ar: 'اللي بيتنقل بين الأجهزة ملف طلب وملفات توقيع بس، ومفيهمش أي مفتاح. المحكّم بيشوف العملية قبل ما يوقّع، والتوقيع له مهلة بتنتهي.', en: 'Only a request file and signature files travel between devices, and none holds a key. The arbiter reads the call before signing, and the signature expires.' },
+  modeSaved: { ar: '✅ اتحفظت طريقة التوقيع', en: '✅ Signing mode saved' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 

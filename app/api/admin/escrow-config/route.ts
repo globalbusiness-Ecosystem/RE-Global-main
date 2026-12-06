@@ -2,8 +2,8 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminWho, isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
-import { isContractId, NETWORKS, validateEscrowConfig } from '@/lib/escrow-config';
-import { escrowHistory, getEscrowState, saveContractId, saveEscrowConfig } from '@/lib/escrow-config-server';
+import { isContractId, NETWORKS, SIGNING_MODES, validateEscrowConfig } from '@/lib/escrow-config';
+import { escrowHistory, getEscrowState, saveContractId, saveEscrowConfig, saveSigningMode } from '@/lib/escrow-config-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { action: 'config', arbiters: string[], threshold: number, note } | { action: 'contract', contractId, network }
+// { action: 'config', arbiters: string[], threshold: number, note } | { action: 'contract', contractId, network } | { action: 'mode', mode: 'single' | 'distributed' }
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   const who = await adminWho(req);
@@ -51,6 +51,14 @@ export async function POST(req: NextRequest) {
       const revision = await saveContractId(id, network, who.name);
       await logAdmin('escrowconfig.contract', { revision, contractId: id, network, by: who.name });
       return NextResponse.json({ ok: true, revision, state: await getEscrowState() }, { headers: HEADERS });
+    }
+    if (body.action === 'mode') {
+      const mode = SIGNING_MODES.find((m) => m === body.mode);
+      if (!mode) return bad('Unknown signing mode');
+      await saveSigningMode(mode, who.name);
+      await logAdmin('escrowconfig.mode', { mode, by: who.name });
+      const state = await getEscrowState();
+      return NextResponse.json({ ok: true, revision: state.revision, state }, { headers: HEADERS });
     }
     return bad('Invalid request');
   } catch (err) {

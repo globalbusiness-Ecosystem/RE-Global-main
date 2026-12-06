@@ -86,22 +86,54 @@ export function deployCommands(cfg: EscrowConfig, alias: string, network: Networ
 }
 
 const AMOUNT = /^[1-9][0-9]{0,29}$/;
-/** Commands that list a payment token on a deployed deal contract. Listing waits 48 hours (apply_token), by design.
- *  queue_token is signed by `threshold` arbiters at once, each key read from its own variable (ARB1, ARB2, ...); `aliases` are the stellar-cli names of those arbiters. */
-export function tokenCommands(cfg: EscrowConfig, contractId: string, token: string, perDeal: string, total: string, alias: string, network: NetworkId = 'pi-testnet', aliases?: string[]): string[] | null {
-  void network;
-  if (!isContractId(contractId) || !isContractId(token) || !validAlias(alias)) return null;
-  if (!AMOUNT.test(perDeal) || !AMOUNT.test(total) || BigInt(total) < BigInt(perDeal)) return null;
+
+/** How the arbiters sign a call. "single": every key is on the owner's machine (rehearsals, tests). "distributed": each arbiter signs on his own device
+ *  and only a request file and signature files travel (scripts/arbiter-sign.mjs); nobody ever holds another arbiter's key. */
+export type SigningMode = 'single' | 'distributed';
+export const SIGNING_MODES: readonly SigningMode[] = ['single', 'distributed'];
+export const parseSigningMode = (x: unknown): SigningMode => (x === 'distributed' ? 'distributed' : 'single');
+
+/** Commands for a call that needs `threshold` arbiters, in the chosen mode. `aliases` are stellar-cli names (single mode) and are the arbiters' own key names (distributed mode). */
+export function signedCallCommands(cfg: EscrowConfig, contractId: string, fn: string, argsJson: string, alias: string, mode: SigningMode, aliases?: string[]): string[] | null {
+  if (!isContractId(contractId) || !validAlias(alias) || !/^[a-z_][a-z0-9_]{0,31}$/.test(fn)) return null;
   const names = Array.from({ length: cfg.threshold }, (_, i) => aliases?.[i] ?? `arb${i + 1}`);
   if (!names.every(validAlias)) return null;
+  const q = `'${argsJson}'`;
+  if (mode === 'distributed') {
+    const signers = cfg.arbiters.slice(0, cfg.threshold).join(',');
+    return [
+      `# 1) the coordinator prepares the request. It holds no secret: send request.json to each signer`,
+      `node scripts/arbiter-sign.mjs prepare ${contractId} ${fn} ${q} --signers ${signers} --source $(stellar keys address ${alias}) --out request.json`,
+      `# 2) each signer, on HIS OWN device, reads what he approves and signs with his own key (his key never leaves his device):`,
+      `node scripts/arbiter-sign.mjs show request.json`,
+      ...names.map((n, i) => `ARB=$(stellar keys secret ${n}) node scripts/arbiter-sign.mjs sign request.json --key ARB --out sig-${i + 1}.json --yes   # signer ${i + 1}`),
+      `# 3) the coordinator puts the returned sig-*.json files next to request.json, checks, and sends`,
+      `node scripts/arbiter-sign.mjs check request.json sig-*.json`,
+      `export SRC=$(stellar keys secret ${alias})`,
+      `node scripts/arbiter-sign.mjs submit request.json sig-*.json --source SRC`,
+    ];
+  }
   const vars = names.map((_, i) => `ARB${i + 1}`);
-  const q = `'${JSON.stringify([['address', token], ['i128', perDeal], ['i128', total], ['vec:address', '@signers']])}'`;
-  const a = `'${JSON.stringify([['address', token]])}'`;
   return [
     `# each arbiter key is read into its own variable; nothing secret is printed`,
     ...names.map((n, i) => `export ${vars[i]}=$(stellar keys secret ${n})`),
     `export SRC=$(stellar keys secret ${alias})`,
-    `node scripts/arbiter-invoke.mjs ${contractId} queue_token ${q} --signers ${vars.join(',')} --source SRC`,
+    `node scripts/arbiter-invoke.mjs ${contractId} ${fn} ${q} --signers ${vars.join(',')} --source SRC`,
+  ];
+}
+
+/** Commands that list a payment token on a deployed deal contract. Listing waits 48 hours (apply_token), by design.
+ *  queue_token is signed by `threshold` arbiters, either all from this machine ("single") or each on his own device ("distributed"). */
+export function tokenCommands(cfg: EscrowConfig, contractId: string, token: string, perDeal: string, total: string, alias: string, network: NetworkId = 'pi-testnet', aliases?: string[], mode: SigningMode = 'single'): string[] | null {
+  void network;
+  if (!isContractId(contractId) || !isContractId(token) || !validAlias(alias)) return null;
+  if (!AMOUNT.test(perDeal) || !AMOUNT.test(total) || BigInt(total) < BigInt(perDeal)) return null;
+  const q = JSON.stringify([['address', token], ['i128', perDeal], ['i128', total], ['vec:address', '@signers']]);
+  const a = `'${JSON.stringify([['address', token]])}'`;
+  const head = signedCallCommands(cfg, contractId, 'queue_token', q, alias, mode, aliases);
+  if (!head) return null;
+  return [
+    ...head,
     `# wait 48 hours, then anyone can run:`,
     `node scripts/arbiter-invoke.mjs ${contractId} apply_token ${a} --signers SRC --source SRC`,
   ];

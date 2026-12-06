@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { deployCommands, tokenCommands, isContractId, validAlias, validateEscrowConfig, type EscrowConfig } from '@/lib/escrow-config';
+import { deployCommands, tokenCommands, isContractId, validAlias, validateEscrowConfig, type EscrowConfig, type SigningMode } from '@/lib/escrow-config';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { ESCROWP } from '@/lib/admin-panels-i18n';
 
-type State = { config: EscrowConfig | null; revision: number; contractId: string | null; contractRevision: number; network: string | null };
+type State = { config: EscrowConfig | null; revision: number; contractId: string | null; contractRevision: number; network: string | null; signingMode: SigningMode };
 type Data = { state: State; history: { revision: number; kind: string; at: string; by: string; note: string }[]; networks: string[] };
 type Key = keyof typeof ESCROWP & string;
 
@@ -41,7 +41,7 @@ export default function EscrowConfigPanel({ onUnauthorized }: { onUnauthorized: 
   const dirty = !saved || JSON.stringify(saved.arbiters) !== JSON.stringify(lines) || String(saved.threshold) !== threshold.trim();
   const cmds = useMemo(() => (saved && validAlias(alias) ? deployCommands(saved, alias).join('\n') : ''), [saved, alias]);
 
-  const tokCmds = useMemo(() => (saved && data?.state.contractId && validAlias(alias) ? (tokenCommands(saved, data.state.contractId, tok.trim(), perDeal.trim(), totalCap.trim(), alias) ?? []).join('\n') : ''), [saved, data, alias, tok, perDeal, totalCap]);
+  const tokCmds = useMemo(() => (saved && data?.state.contractId && validAlias(alias) ? (tokenCommands(saved, data.state.contractId, tok.trim(), perDeal.trim(), totalCap.trim(), alias, 'pi-testnet', undefined, data.state.signingMode) ?? []).join('\n') : ''), [saved, data, alias, tok, perDeal, totalCap]);
 
   const post = async (payload: Record<string, unknown>, okMsg: (d: { revision: number }) => string) => {
     setBusy(true); setMsg('');
@@ -96,6 +96,17 @@ export default function EscrowConfigPanel({ onUnauthorized }: { onUnauthorized: 
           <Btn kind="ghost" onClick={copy} disabled={!cmds}>{copied ? t('copied') : t('copy')}</Btn>
         </>
       )}
+
+      <h3 className="mb-2 mt-5 text-xs font-bold text-muted-foreground">{t('modeTitle')}</h3>
+      <div className="mb-2 space-y-2 text-xs text-foreground" role="radiogroup" aria-label={t('modeTitle')}>
+        {(['single', 'distributed'] as const).map((m) => (
+          <label key={m} className="flex items-start gap-2">
+            <input type="radio" name="signing-mode" checked={state.signingMode === m} disabled={busy} onChange={() => post({ action: 'mode', mode: m }, () => t('modeSaved'))} />
+            <span>{t(m === 'single' ? 'modeSingle' : 'modeDistributed')}</span>
+          </label>
+        ))}
+      </div>
+      {state.signingMode === 'distributed' && <p className="mb-2 text-xs text-muted-foreground">{t('modeHelpDistributed')}</p>}
 
       <h3 className="mb-2 mt-5 text-xs font-bold text-muted-foreground">{t('contractTitle')}</h3>
       {state.contractId ? <p className="mb-2 break-all font-mono text-xs text-foreground" dir="ltr">{state.contractId} · {state.network}</p> : <p className="mb-2 text-sm text-muted-foreground">{t('noContract')}</p>}
