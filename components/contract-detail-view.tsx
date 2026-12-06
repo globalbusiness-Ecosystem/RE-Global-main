@@ -11,7 +11,8 @@ import type { NavLanguage } from '@/lib/nav-i18n';
 import { buyerDisplayFromText, buyerHandleFromText, isCardContractText } from '@/lib/contract-identity';
 import { translateContract, contractDir, CONTRACT_LANGS } from '@/lib/contract-translations';
 import { ContractPrivateCard } from '@/components/contract-private-card';
-import { proofPath, verifyChainPath, type OnchainPublic } from '@/lib/onchain-link';
+import { proofPath, verifyChainPath } from '@/lib/onchain-link';
+import { useOnchainInfo } from '@/components/use-onchain-info';
 import { cv, kindPartyLabel, kindTitleLabel, contractStatusLabel } from '@/lib/contract-view-labels';
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -60,20 +61,6 @@ function VerifyQR({ contractId, size = 84 }: { contractId: string; size?: number
     }).catch((e) => console.error('[VerifyQR] generation error:', e));
   }, [contractId, size]);
   return <canvas ref={canvasRef} width={size} height={size} className="rounded-[2px]" />;
-}
-
-// The smart contract the owner chose to show: the one named on this contract, or else the platform's published one.
-function useOnchainInfo(contractId?: string): OnchainPublic | null {
-  const [info, setInfo] = useState<OnchainPublic | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch(contractId ? `/api/onchain?id=${encodeURIComponent(contractId)}` : '/api/onchain', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (live) setInfo(d?.contract ?? null); })
-      .catch(() => { if (live) setInfo(null); });
-    return () => { live = false; };
-  }, [contractId]);
-  return info;
 }
 
 function ChainQR({ path, size = 70 }: { path: string; size?: number }) {

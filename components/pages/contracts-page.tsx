@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ScrollText, Copy, Check, ShieldCheck, Search, X, SlidersHorizontal, QrCode, Link2, Loader2, ShieldAlert } from 'lucide-react';
 import { QRScannerModal } from '@/components/qr-scanner-modal';
 import { ContractDetailView } from '@/components/contract-detail-view';
+import { OnchainChip } from '@/components/onchain-chip';
+import { useOnchainInfo } from '@/components/use-onchain-info';
 import { verifyTransactionOnStellar, type StellarVerificationResult } from '@/lib/stellar-verify';
 import { useFirebaseDatabase, type SmartContract } from '@/lib/firebase-database';
 import { usePiAuth } from '@/contexts/pi-auth-context';
@@ -109,6 +111,7 @@ export default function ContractsPage({ language, onBack }: ContractsPageProps) 
   const [showFilters, setShowFilters] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
   const [selectedContract, setSelectedContract] = useState<SmartContract | null>(null);
+  const chainInfo = useOnchainInfo();
   const [tab, setTab] = useState<ContractsTab>('contracts');
   const [counts, setCounts] = useState<AssetCounts>(NO_ASSETS);
   const activeTab = safeTab(tab, counts);
@@ -353,6 +356,8 @@ export default function ContractsPage({ language, onBack }: ContractsPageProps) 
                     </a>
                   </div>
                 )}
+
+                {chainInfo && <OnchainChip info={chainInfo} contractId={c.onchain?.contractId} dealId={c.onchain?.dealId} language={language} />}
 
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] text-muted-foreground/70">

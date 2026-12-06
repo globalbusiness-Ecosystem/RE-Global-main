@@ -90,7 +90,8 @@ describe('the pages and routes', () => {
   });
   it('the public page checks the address and shows the test notice and a QR', () => {
     const s = read('app/verify/chain/[contractId]/page.tsx');
-    expect(s).toContain('isContractId(contractId)'); expect(s).toContain('TEST_NOTICE'); expect(s).toContain('QRCode.toDataURL');
+    expect(s).toContain('isContractId(contractId)'); expect(s).toContain("cv('chainNotice', lang)"); expect(s).toContain('QRCode.toDataURL');
+    expect(CONTRACT_VIEW_LABELS.chainNotice.en).toBe(TEST_NOTICE);
   });
   it('the contract card shows the card, the QR, the download, and the PDF lines', () => {
     const s = read('components/contract-detail-view.tsx');
