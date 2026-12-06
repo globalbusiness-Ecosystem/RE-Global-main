@@ -4,7 +4,7 @@ import { adminWho, isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { isContractId } from '@/lib/escrow-config';
 import { STATUSES, validateEntry, type Status } from '@/lib/deployed-contracts';
-import { addDeployed, listDeployed, setDeployedStatus } from '@/lib/deployed-contracts-server';
+import { addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { action: 'add', entry } | { action: 'status', contractId, status, note }
+// { action: 'add', entry } | { action: 'status', contractId, status, note } | { action: 'visibility', contractId, visibility }
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   const who = await adminWho(req);
@@ -48,6 +48,15 @@ export async function POST(req: NextRequest) {
       const done = await setDeployedStatus(id, body.status as Status, note, who.name);
       if (!done) return bad('Not found', 404);
       await logAdmin('deployedcontracts.status', { contractId: id, status: body.status, by: who.name });
+      return NextResponse.json({ ok: true, contracts: await listDeployed() }, { headers: HEADERS });
+    }
+    if (body.action === 'visibility') {
+      const id = typeof body.contractId === 'string' ? body.contractId.trim() : '';
+      if (!isContractId(id)) return bad('Invalid contract id');
+      if (body.visibility !== 'public' && body.visibility !== 'private') return bad('Invalid visibility');
+      const done = await setDeployedVisibility(id, body.visibility, who.name);
+      if (!done) return bad('Not found', 404);
+      await logAdmin('deployedcontracts.visibility', { contractId: id, visibility: body.visibility, by: who.name });
       return NextResponse.json({ ok: true, contracts: await listDeployed() }, { headers: HEADERS });
     }
     return bad('Invalid request');

@@ -11,6 +11,7 @@ import type { NavLanguage } from '@/lib/nav-i18n';
 import { buyerDisplayFromText, buyerHandleFromText, isCardContractText } from '@/lib/contract-identity';
 import { translateContract, contractDir, CONTRACT_LANGS } from '@/lib/contract-translations';
 import { ContractPrivateCard } from '@/components/contract-private-card';
+import { proofPath, verifyChainPath, type OnchainPublic } from '@/lib/onchain-link';
 import { cv, kindPartyLabel, kindTitleLabel, contractStatusLabel } from '@/lib/contract-view-labels';
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -61,6 +62,30 @@ function VerifyQR({ contractId, size = 84 }: { contractId: string; size?: number
   return <canvas ref={canvasRef} width={size} height={size} className="rounded-[2px]" />;
 }
 
+// The smart contract the owner chose to show: the one named on this contract, or else the platform's published one.
+function useOnchainInfo(contractId?: string): OnchainPublic | null {
+  const [info, setInfo] = useState<OnchainPublic | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(contractId ? `/api/onchain?id=${encodeURIComponent(contractId)}` : '/api/onchain', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live) setInfo(d?.contract ?? null); })
+      .catch(() => { if (live) setInfo(null); });
+    return () => { live = false; };
+  }, [contractId]);
+  return info;
+}
+
+function ChainQR({ path, size = 70 }: { path: string; size?: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const value = `${typeof window !== 'undefined' ? window.location.origin : 'https://re-global.app'}${path}`;
+    QRCode.toCanvas(canvasRef.current, value, { width: size, margin: 1, color: { dark: '#0e0e11', light: '#f5f1e8' } }).catch((e) => console.error('[ChainQR] generation error:', e));
+  }, [path, size]);
+  return <canvas ref={canvasRef} width={size} height={size} className="rounded-[2px]" />;
+}
+
 export function ContractDetailView({ contract, onClose, language = 'en' }: { contract: SmartContract; onClose?: () => void; language?: NavLanguage }) {
   const [showFullText, setShowFullText] = useState(false);
   const [textLang, setTextLang] = useState<NavLanguage>(language);
@@ -68,6 +93,8 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
   const buyer = buyerDisplayFromText(contract.contractText);
   const buyerHandle = buyerHandleFromText(contract.contractText) ?? contract.buyerUsername;
   const [, setIsGeneratingPdf] = useState(false);
+  const chain = useOnchainInfo(contract.onchain?.contractId);
+  const chainDeal = chain && contract.onchain?.contractId === chain.contractId ? contract.onchain?.dealId : undefined;
 
   const downloadPdf = async () => {
     setIsGeneratingPdf(true);
@@ -179,6 +206,14 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
     if (who) writeLine(`${who.kind === 'name' ? 'Name on record' : 'Personal invite code'}: ${who.value}`);
     if (contract.paymentId) writeLine(`Payment ID: ${contract.paymentId}`);
     if (contract.txid) writeLine(`Transaction ID: ${contract.txid}`);
+    if (chain) {
+      y += 6;
+      writeLine('ON-CHAIN GUARANTEE (TEST NETWORK)', 11, true);
+      writeLine(`Smart contract: ${chain.contractId}`);
+      writeLine(`Network: ${chain.network}   Signatures needed: ${chain.required} of ${chain.total}`);
+      if (chainDeal) writeLine(`Deal number: ${chainDeal}`);
+      writeLine(`Verify: ${typeof window !== 'undefined' ? window.location.origin : 'https://re-global.app'}${verifyChainPath(chain.contractId, chainDeal)}`);
+    }
     y += 6;
     writeLine(`Platform: ${contract.sellerUsername}`);
     if (contract.platformPublicKey) writeLine(`Public key: ${contract.platformPublicKey}`);
@@ -365,6 +400,27 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
             )}
           </div>
         </div>
+
+        {chain && (
+          <div className="mx-6 mb-5 rounded-[4px] border border-amber-500/15 bg-white/[0.02] p-3.5">
+            <div className="flex items-center gap-3.5">
+              <div className="p-1.5 bg-[#f5f1e8] rounded-[3px] shrink-0"><ChainQR path={verifyChainPath(chain.contractId, chainDeal)} size={70} /></div>
+              <div className="min-w-0">
+                <p className="text-[10.5px] uppercase tracking-[0.12em] text-amber-300 mb-1">{cv('chainTitle', language)}</p>
+                <p className="text-[11.5px] text-stone-300 leading-snug">{cv('chainSigners', language, { k: chain.required, n: chain.total })}</p>
+                <p className="mt-1 text-[10.5px] text-amber-400/90">{cv('chainTest', language)}</p>
+              </div>
+            </div>
+            <div className="mt-2.5">
+              <CopyField label={cv('chainContract', language)} value={chain.contractId} />
+              {chainDeal && <CopyField label={cv('chainDeal', language)} value={chainDeal} />}
+            </div>
+            <p className="mt-1 text-[10.5px] text-stone-500">{cv('chainScan', language)}</p>
+            <a href={proofPath(contract.id)} download className="mt-2.5 w-full inline-flex items-center justify-center gap-2 text-[12px] text-stone-200 border border-white/10 hover:bg-white/[0.04] transition-colors rounded-[3px] py-2">
+              <Download size={13} /> {cv('chainDownload', language)}
+            </a>
+          </div>
+        )}
 
         {isSigned && contract.id && <ContractPrivateCard contractId={contract.id} language={language} />}
 

@@ -1,15 +1,17 @@
 import { isContractId, NETWORKS, validateEscrowConfig } from '@/lib/escrow-config';
 
 // The list of contracts the owner deployed (on the test network). It only remembers where each contract lives and how it is set up;
-// it holds no key and sends nothing. The deal contract carries its arbiters and threshold, the others do not.
+// it holds no key and sends nothing. `visibility` says whether users may see the contract (private until the owner publishes it). The deal contract carries its arbiters and threshold, the others do not.
 
 export const KINDS = ['deal', 'escrow', 'shares', 'registry'] as const;
 export const STATUSES = ['test', 'candidate', 'retired'] as const;
+export const VISIBILITIES = ['private', 'public'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
 export type Kind = (typeof KINDS)[number];
 export type Status = (typeof STATUSES)[number];
 
 export interface DeployedContract {
-  contractId: string; kind: Kind; network: string; status: Status;
+  contractId: string; kind: Kind; network: string; status: Status; visibility: Visibility;
   arbiters: string[]; threshold: number; wasmHash: string; label: string; note: string;
 }
 export type EntryIssue = 'contract_id' | 'kind' | 'network' | 'status' | 'arbiters' | 'wasm_hash';
@@ -28,6 +30,7 @@ export function validateEntry(x: unknown): EntryCheck {
   if (!network) issues.push('network');
   const status = (STATUSES as readonly unknown[]).includes(o.status) ? (o.status as Status) : null;
   if (!status) issues.push('status');
+  const visibility: Visibility = o.visibility === 'public' ? 'public' : 'private';
   const wasmHash = typeof o.wasmHash === 'string' ? o.wasmHash.trim().toLowerCase() : '';
   if (wasmHash && !/^[0-9a-f]{64}$/.test(wasmHash)) issues.push('wasm_hash');
   let arbiters: string[] = []; let threshold = 0;
@@ -44,5 +47,5 @@ export function validateEntry(x: unknown): EntryCheck {
   }
   if (issues.length || !kind || !network || !status) return { ok: false, issues };
   warnings = [...new Set(warnings)];
-  return { ok: true, value: { contractId, kind, network, status, arbiters, threshold, wasmHash, label: clean(o.label, 60), note: clean(o.note, 160) }, warnings };
+  return { ok: true, value: { contractId, kind, network, status, visibility, arbiters, threshold, wasmHash, label: clean(o.label, 60), note: clean(o.note, 160) }, warnings };
 }

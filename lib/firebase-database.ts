@@ -109,6 +109,8 @@ export interface SmartContract {
   platformPublicKey?: string;
   signedAt?: string;
   inspectionCertHash?: string;
+  // The tie to a smart contract on the chain, once a deal is opened for this contract (see lib/onchain-link.ts).
+  onchain?: { contractId: string; dealId?: string };
   createdAt: Date;
   updatedAt: Date;
 }

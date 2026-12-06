@@ -66,13 +66,15 @@ export default function DeployedContractsPanel({ onUnauthorized }: { onUnauthori
                 <Badge tone={tone(r.status)}>{t(`status_${r.status}` as Key)}</Badge>
                 <Badge>{t(`kind_${r.kind}` as Key)}</Badge>
                 {r.kind === 'deal' && r.arbiters.length > 0 && <Badge tone={r.threshold === r.arbiters.length && r.arbiters.length > 1 ? 'red' : 'green'}>{t('signs', { k: r.threshold, n: r.arbiters.length })}</Badge>}
+                <Badge tone={r.visibility === 'public' ? 'green' : 'gray'}>{t(`visibility_${r.visibility}` as Key)}</Badge>
                 {r.label && <span className="font-bold">{r.label}</span>}
               </div>
               <p className="break-all font-mono" dir="ltr">{r.contractId} · {r.network}</p>
               {r.wasmHash && <p className="break-all font-mono text-muted-foreground" dir="ltr">wasm {r.wasmHash}</p>}
               {r.note && <p className="mt-1 text-muted-foreground">{r.note}</p>}
               <p className="mt-1 text-muted-foreground">{fmtDate(r.addedAt, lang)} · {r.addedBy}</p>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'visibility', contractId: r.contractId, visibility: r.visibility === 'public' ? 'private' : 'public' }, t('updated'))}>{r.visibility === 'public' ? t('unpublish') : t('publish')}</Btn>
                 {r.status === 'retired'
                   ? <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'status', contractId: r.contractId, status: 'test', note: '' }, t('updated'))}>{t('reopen')}</Btn>
                   : <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'status', contractId: r.contractId, status: 'retired', note: '' }, t('updated'))}>{t('retire')}</Btn>}

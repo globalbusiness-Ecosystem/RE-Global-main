@@ -1,7 +1,7 @@
 import 'server-only';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
-import { KINDS, STATUSES, type DeployedContract, type Status } from '@/lib/deployed-contracts';
+import { KINDS, STATUSES, type DeployedContract, type Status, type Visibility } from '@/lib/deployed-contracts';
 
 // Firestore: deployed_contracts/{contractId}. It remembers the contracts the owner deployed. It holds no key and sends nothing.
 const col = () => adminDb.collection('deployed_contracts');
@@ -16,6 +16,7 @@ export async function listDeployed(): Promise<Row[]> {
       contractId: d.id,
       kind: (KINDS as readonly string[]).includes(x.kind) ? x.kind : 'deal',
       network: String(x.network ?? ''),
+      visibility: x.visibility === 'public' ? 'public' : 'private',
       status: (STATUSES as readonly string[]).includes(x.status) ? x.status : 'test',
       arbiters: Array.isArray(x.arbiters) ? x.arbiters.map(String) : [],
       threshold: Math.floor(Number(x.threshold)) || 0,
@@ -42,6 +43,16 @@ export async function setDeployedStatus(contractId: string, status: Status, note
     const r = col().doc(contractId);
     if (!(await tx.get(r)).exists) return false;
     tx.update(r, { status, ...(note ? { note } : {}), updatedAt: at, updatedBy: by });
+    return true;
+  });
+}
+
+export async function setDeployedVisibility(contractId: string, visibility: Visibility, by: string): Promise<boolean> {
+  const at = new Date().toISOString();
+  return adminDb.runTransaction(async (tx) => {
+    const r = col().doc(contractId);
+    if (!(await tx.get(r)).exists) return false;
+    tx.update(r, { visibility, updatedAt: at, updatedBy: by });
     return true;
   });
 }

@@ -45,6 +45,10 @@ describe('validateEntry', () => {
     expect(c.ok).toBe(true);
     if (c.ok) { expect(c.value.arbiters).toEqual([]); expect(c.value.threshold).toBe(0); expect(c.value.label).not.toMatch(/[\x00-\x1f]/); expect(c.value.label.length).toBeLessThanOrEqual(60); expect(c.value.note.length).toBe(160); }
   });
+  it('a contract is hidden from users unless the owner says public', () => {
+    const v = (x: unknown) => { const c = validateEntry({ ...base(), visibility: x }); return c.ok ? c.value.visibility : null; };
+    expect(v(undefined)).toBe('private'); expect(v('public')).toBe('public'); expect(v('PUBLIC')).toBe('private'); expect(v(true)).toBe('private'); expect(v('private')).toBe('private');
+  });
   it('lists the kinds and statuses the panel offers', () => {
     expect([...KINDS]).toEqual(['deal', 'escrow', 'shares', 'registry']);
     expect([...STATUSES]).toEqual(['test', 'candidate', 'retired']);
@@ -57,6 +61,7 @@ describe('the texts', () => {
     for (const k of KINDS) expect(DEPC).toHaveProperty(`kind_${k}`);
     for (const s of STATUSES) expect(DEPC).toHaveProperty(`status_${s}`);
     for (const i of ['contract_id', 'kind', 'network', 'status', 'arbiters', 'wasm_hash']) expect(DEPC).toHaveProperty(`issue_${i}`);
+    for (const k of ['visibility_public', 'visibility_private', 'publish', 'unpublish']) expect(DEPC).toHaveProperty(k);
     for (const w of ['all_must_sign', 'weak_threshold', 'few_arbiters']) expect(DEPC).toHaveProperty(`warn_${w}`);
   });
 });
@@ -76,6 +81,8 @@ describe('admin wiring', () => {
     expect(src).toMatch(/isContractId\(id\)[\s\S]*setDeployedStatus/);
     expect(src).toContain("logAdmin('deployedcontracts.add'");
     expect(src).toContain("logAdmin('deployedcontracts.status'");
+    expect(src).toContain("logAdmin('deployedcontracts.visibility'");
+    expect(src).toMatch(/body\.visibility !== 'public' && body\.visibility !== 'private'[\s\S]*setDeployedVisibility/);
     expect(src).toContain('no-store');
     expect(src + read('lib/deployed-contracts-server.ts') + read('lib/deployed-contracts.ts')).not.toMatch(/secret|signTransaction|Keypair/i);
   });
