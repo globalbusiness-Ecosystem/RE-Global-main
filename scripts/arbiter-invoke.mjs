@@ -5,7 +5,7 @@
 // Pi's RPC drops requests and answers some calls in a format the SDK cannot read, so: every call is retried, the ledger number and the
 // transaction status come from Horizon, and the same signed transaction is re-sent if an answer is lost (the network accepts it once).
 import { Account, Contract, StrKey, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
-import { NETWORK, buildArgs, loadKeypairs, signAuthEntries } from './arbiter-lib.mjs';
+import { NETWORK, buildArgs, loadKeypairs, signAuthEntries, withAuth } from './arbiter-lib.mjs';
 
 const H = 'https://api.testnet.minepi.com';
 const argv = process.argv.slice(2);
@@ -59,8 +59,7 @@ const signed = await signAuthEntries(op.auth ?? [], signers, root.history_latest
 let finalTx = prepared;
 if ((op.auth ?? []).some((e) => e.credentials().switch().name === 'sorobanCredentialsAddress')) {
   // other arbiters signed their entries: build again with them, then simulate again so the resource numbers are right
-  op.auth = signed;
-  const rebuilt = TransactionBuilder.cloneFrom(prepared).clearOperations().addOperation(op).build();
+  const rebuilt = withAuth(prepared, signed);
   const sim2 = await retry('simulate again', () => server.simulateTransaction(rebuilt));
   if (rpc.Api.isSimulationError(sim2)) fail('the signed call was refused: ' + sim2.error);
   finalTx = rpc.assembleTransaction(rebuilt, sim2).build();

@@ -1,6 +1,6 @@
 // Pure helpers of scripts/arbiter-invoke.mjs, kept apart so tests/arbiter-invoke.test.ts can check them without a network.
 // Nothing here prints or returns a secret: errors name the environment variable, never its value.
-import { Address, Keypair, StrKey, authorizeEntry, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import { Address, Keypair, Operation, StrKey, TransactionBuilder, authorizeEntry, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 
 export const NETWORK = { id: 'pi-testnet', rpc: 'https://rpc.testnet.minepi.com', passphrase: 'Pi Testnet' };
 export const ARG_TYPES = ['address', 'i128', 'u32', 'u64', 'bool', 'symbol', 'payee'];
@@ -77,4 +77,10 @@ export async function signAuthEntries(entries, keypairs, validUntilLedger, passp
     out.push(await authorizeEntry(e, kp, validUntilLedger, passphrase));
   }
   return out;
+}
+
+/** The same transaction with the signed authorization entries in place of the simulated ones. The operation is built again from its parts. */
+export function withAuth(tx, auth) {
+  const op = tx.operations[0];
+  return TransactionBuilder.cloneFrom(tx).clearOperations().addOperation(Operation.invokeHostFunction({ func: op.func, auth })).build();
 }

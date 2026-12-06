@@ -3,8 +3,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, readFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { Address, Keypair, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { buildArgs, loadKeypairs, signAuthEntries, toScVal } from '../scripts/arbiter-lib.mjs';
+import { Account, Address, Contract, Keypair, StrKey, TransactionBuilder, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { buildArgs, loadKeypairs, signAuthEntries, toScVal, withAuth } from '../scripts/arbiter-lib.mjs';
 
 const contract = () => StrKey.encodeContract(Buffer.from(Array.from({ length: 32 }, () => Math.floor(Math.random() * 256))));
 
@@ -108,4 +108,18 @@ describe('the scripts', () => {
     const bad = spawnSync('bash', [join(process.cwd(), 'scripts/pi-rehearsal.sh'), 'queue', '--dry-run'], { encoding: 'utf8', cwd: tmpdir() });
     expect(bad.status).not.toBe(0);
   }, 120000);
+});
+
+describe('rebuilding with signed entries', () => {
+  it('keeps the call and puts the signed entries in (a decoded operation cannot be added again)', async () => {
+    const [a, b] = [Keypair.random(), Keypair.random()]; const id = contract();
+    const tx = new TransactionBuilder(new Account(a.publicKey(), '1'), { fee: '100', networkPassphrase: 'Pi Testnet' }).addOperation(new Contract(id).call('queue_token')).setTimeout(30).build();
+    const signed = await signAuthEntries([entryFor(a.publicKey(), id), entryFor(b.publicKey(), id)], [a, b], 99, 'Pi Testnet');
+    const out = withAuth(tx, signed);
+    const op = out.operations[0] as unknown as { type: string; auth: xdr.SorobanAuthorizationEntry[] };
+    expect(op.type).toBe('invokeHostFunction');
+    expect(op.auth).toHaveLength(2);
+    expect(op.auth[1].credentials().address().signatureExpirationLedger()).toBe(99);
+    expect(out.source).toBe(tx.source);
+  });
 });
