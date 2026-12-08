@@ -5,6 +5,7 @@ import EscrowConfigPanel from './escrow-config-panel';
 import DeployedContractsPanel from './deployed-contracts-panel';
 import SharesDeployPanel from './shares-deploy-panel';
 import SecurityLabPanel from './security-lab-panel';
+import PropertyPathPanel from './property-path-panel';
 import { ContractLabPage } from './lab-contract-pages';
 import SubTabs from './sub-tabs';
 import { adminApi, UnauthorizedError } from './admin-ui';
@@ -39,6 +40,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
     <SubTabs
       storeKey="escrow"
       tabs={[
+        { id: 'path', icon: '🛤️', label: 'مسار العقار', group: 'path', render: () => <PropertyPathPanel onUnauthorized={u} /> },
         { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
         { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
         { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },

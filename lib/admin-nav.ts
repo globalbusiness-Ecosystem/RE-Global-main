@@ -31,6 +31,7 @@ export const NAV: NavEntry[] = [
   e('payments', 'payments', 'distributions', '📊', 'توزيع العوائد', 'Income distributions', 'عوائد ايجار دخل توزيع'),
   e('payments', 'payments', 'money-plan', '🌍', 'الخطة المالية', 'Money plan', 'رسوم fees دول countries عملات currency سعر الصرف fx حدود limits محاكي simulator'),
   e('escrow', undefined, undefined, '🔏', 'الضمان', 'Escrow', 'smart contract عقد ذكي soroban rust ضمان escrow لامركزي'),
+  e('escrow', 'escrow', 'path', '🛤️', 'مسار العقار', 'Property road', 'عقار property مضيف host ربط عقد مراحل لوحة مسار نشر استثمار استخدام'),
   e('escrow', 'escrow', 'overview', '⚙️', 'الإعدادات والتوقيع', 'Settings and signing', 'محكمين arbiters threshold توقيع موزع multisig اوامر النشر deploy'),
   e('escrow', 'escrow', 'registry', '📋', 'العقود المفعّلة', 'Active contracts', 'عقود منشورة deployed تسجيل register كود hash ظهور للمستخدمين visibility'),
   e('escrow', 'escrow', 'shares', '🧩', 'نشر الحصص', 'Deploy shares', 'حصص shares registry سجل الملكية'),

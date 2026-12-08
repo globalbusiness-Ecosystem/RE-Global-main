@@ -52,6 +52,7 @@ export const GROUPS = {
   money: { ar: 'الفلوس', en: 'Money' },
   trust: { ar: 'الهوية والامتثال', en: 'Identity and compliance' },
   stays: { ar: 'الحجوزات والتقييمات', en: 'Stays and reviews' },
+  path: { ar: 'المسار', en: 'Road' },
   contracts: { ar: 'العقود', en: 'Contracts' },
   live: { ar: 'العقود المفعّلة', en: 'Active contracts' },
   lab: { ar: 'المعمل', en: 'Lab' },

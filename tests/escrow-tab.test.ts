@@ -19,17 +19,17 @@ describe('the escrow tab', () => {
   it('moved out of Payments, and every panel is mounted exactly once', () => {
     const pay = read('components/admin/payments-tab.tsx');
     expect(pay).not.toContain("id: 'escrow'");
-    for (const n of ['EscrowConfigPanel', 'DeployedContractsPanel', 'SharesDeployPanel', 'SecurityLabPanel']) {
+    for (const n of ['PropertyPathPanel', 'EscrowConfigPanel', 'DeployedContractsPanel', 'SharesDeployPanel', 'SecurityLabPanel']) {
       expect(pay.split(`<${n} `).length - 1, `payments ${n}`).toBe(0);
       expect(src.split(`<${n} `).length - 1, n).toBe(1);
     }
   });
   it('groups are contracts, active contracts, lab, each in one run and each with a name', () => {
     const fixed = [...src.matchAll(/id: '([a-z]+)', icon: '[^']+', label: '[^']+', group: '([a-z]+)'/g)].map((m) => ({ id: m[1], group: m[2] }));
-    expect(fixed.map((x) => x.id)).toEqual(['overview', 'registry', 'shares', 'lab']);
-    for (const g of ['contracts', 'live', 'lab']) { expect(Object.keys(GROUPS)).toContain(g); expect(groupLabel(g, 'en').length).toBeGreaterThan(2); }
-    const all = [fixed[0], fixed[1], fixed[2], { id: 'c-X', group: 'live' }, { id: 'c-Y', group: 'live' }, fixed[3]];
-    expect(groupTabs(all).map((r) => r.group)).toEqual(['contracts', 'live', 'lab']);
+    expect(fixed.map((x) => x.id)).toEqual(['path', 'overview', 'registry', 'shares', 'lab']);
+    for (const g of ['path', 'contracts', 'live', 'lab']) { expect(Object.keys(GROUPS)).toContain(g); expect(groupLabel(g, 'en').length).toBeGreaterThan(2); }
+    const all = [fixed[0], fixed[1], fixed[2], fixed[3], { id: 'c-X', group: 'live' }, { id: 'c-Y', group: 'live' }, fixed[4]];
+    expect(groupTabs(all).map((r) => r.group)).toEqual(['path', 'contracts', 'live', 'lab']);
   });
   it('each active (not retired) contract gets its own tab with its full page', () => {
     expect(src).toContain("r.status !== 'retired'");
