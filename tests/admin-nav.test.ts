@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { NAV, norm, searchNav } from '@/lib/admin-nav';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const FILE: Record<string, string> = { dashboard: 'dashboard-tab', payments: 'payments-tab', properties: 'properties-tab', content: 'content-tab', alerts: 'alerts-tab' };
+const FILE: Record<string, string> = { dashboard: 'dashboard-tab', payments: 'payments-tab', escrow: 'escrow-tab', properties: 'properties-tab', content: 'content-tab', alerts: 'alerts-tab' };
 
 describe('norm', () => {
   it('ignores case, Arabic marks and letter variants', () => {

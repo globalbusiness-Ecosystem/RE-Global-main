@@ -1,0 +1,56 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import EscrowConfigPanel from './escrow-config-panel';
+import DeployedContractsPanel from './deployed-contracts-panel';
+import SharesDeployPanel from './shares-deploy-panel';
+import SecurityLabPanel from './security-lab-panel';
+import { ContractLabPage } from './lab-contract-pages';
+import SubTabs from './sub-tabs';
+import { adminApi, UnauthorizedError } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { LABC } from '@/lib/admin-panels-i18n';
+
+type Entry = { contractId: string; kind: string; label?: string; status: string };
+type Key = keyof typeof LABC & string;
+
+const KIND_ICON: Record<string, string> = { deal: '🤝', escrow: '🔏', shares: '🧩', registry: '📒' };
+
+// The escrow section, built like Payments: a bar of tabs in groups. "Contracts" holds the setup and the list, "Active contracts" gets one
+// tab per contract that is not retired (its own full page), and "Lab" holds what the security lab proved. Owner only: every route behind it is.
+export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const u = onUnauthorized;
+  const { t } = useLabels(LABC);
+  const [rows, setRows] = useState<Entry[] | null>(null);
+
+  const load = useCallback(() => {
+    adminApi<{ contracts: Entry[] }>('/api/admin/deployed-contracts')
+      .then((d) => setRows(d.contracts))
+      .catch((e) => { if (e instanceof UnauthorizedError) u(); else setRows((r) => r ?? []); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  // The bar is drawn once the list is known, so the tab that was open last time can be restored.
+  if (!rows) return <p className="text-sm text-muted-foreground" role="status">…</p>;
+
+  const live = rows.filter((r) => r.status !== 'retired');
+  return (
+    <SubTabs
+      storeKey="escrow"
+      tabs={[
+        { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
+        { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
+        { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },
+        ...live.map((r) => ({
+          id: `c-${r.contractId}`,
+          icon: KIND_ICON[r.kind] ?? '📄',
+          label: `${r.label || t(`kind_${r.kind}` as Key)} …${r.contractId.slice(-4)}`,
+          group: 'live',
+          render: () => <ContractLabPage key={r.contractId} contractId={r.contractId} onUnauthorized={u} />,
+        })),
+        { id: 'lab', icon: '🧪', label: 'المعمل', group: 'lab', render: () => <SecurityLabPanel onUnauthorized={u} /> },
+      ]}
+    />
+  );
+}

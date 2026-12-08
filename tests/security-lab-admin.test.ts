@@ -208,7 +208,7 @@ describe('wiring', () => {
   it('the panel reads the language, is mounted under the escrow section, and every text it asks for exists', () => {
     const src = read('components/admin/security-lab-panel.tsx');
     expect(src).toContain('useLabels(LABP)');
-    expect(read('components/admin/payments-tab.tsx')).toContain('<SecurityLabPanel onUnauthorized={u} />');
+    expect(read('components/admin/escrow-tab.tsx')).toContain('<SecurityLabPanel onUnauthorized={u} />');
     for (const m of src.matchAll(/\bt\('([A-Za-z_]+)'/g)) expect(m[1] in LABP, m[1]).toBe(true);
     for (const code of ['not_object', 'too_big', 'id_format', 'id_taken', 'contract', 'severity', 'title', 'setup_type', 'steps_empty', 'steps_many', 'step_shape', 'step_unknown', 'args_type', 'expect_format', 'audit_auditor', 'audit_reference', 'audit_date', 'audit_hash_escrow', 'audit_hash_shares', 'audit_hash_deal']) expect(`issue_${code}` in LABP, code).toBe(true);
     for (const k of ['state_never', 'state_failing', 'state_incomplete', 'state_passing', 'st_pass', 'st_fail', 'st_missing', 'sev_critical', 'sev_high', 'sev_medium', 'sev_low', 'contract_escrow', 'contract_shares', 'contract_deal', 'wasmDeal', 'kind_report', 'kind_audit']) expect(k in LABP, k).toBe(true);

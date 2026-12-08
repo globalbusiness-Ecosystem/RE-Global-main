@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import DashboardTab from '@/components/admin/dashboard-tab';
 import PropertiesTab from '@/components/admin/properties-tab';
 import PaymentsTab from '@/components/admin/payments-tab';
+import EscrowTab from '@/components/admin/escrow-tab';
 import UsersTab from '@/components/admin/users-tab';
 import ContentTab from '@/components/admin/content-tab';
 import IdleGuard from '@/components/admin/idle-guard';
@@ -24,6 +25,7 @@ const TABS = [
   { id: 'alerts', icon: '🔔', label: 'التنبيهات' },
   { id: 'properties', icon: '🏠', label: 'العقارات' },
   { id: 'payments', icon: '💳', label: 'المدفوعات' },
+  { id: 'escrow', icon: '🔏', label: 'الضمان' },
   { id: 'users', icon: '👥', label: 'المستخدمون' },
   { id: 'content', icon: '🧩', label: 'المحتوى' },
   { id: 'admins', icon: '🛡️', label: 'الأدمن' },
@@ -244,6 +246,7 @@ export default function AdminDashboard() {
           {tab === 'alerts' && <AlertsTab onUnauthorized={expired} goto={go} />}
           {tab === 'properties' && <PropertiesTab onUnauthorized={expired} />}
           {tab === 'payments' && <PaymentsTab onUnauthorized={expired} />}
+          {tab === 'escrow' && role === 'owner' && <EscrowTab onUnauthorized={expired} />}
           {tab === 'users' && <UsersTab onUnauthorized={expired} />}
           {tab === 'content' && <ContentTab onUnauthorized={expired} />}
           {tab === 'admins' && role === 'owner' && <AdminsPanel onUnauthorized={expired} />}

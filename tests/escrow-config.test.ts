@@ -136,7 +136,7 @@ describe('admin wiring', () => {
     expect(src).toContain('escrow_config_history');
   });
   it('the panel is registered in the payments bar and the jump list', () => {
-    expect(read('components/admin/payments-tab.tsx')).toMatch(/id: 'escrow',\s*icon: '[^']+',\s*label: '/);
+    expect(read('components/admin/escrow-tab.tsx')).toMatch(/id: 'overview',\s*icon: '[^']+',\s*label: '/);
     expect(read('lib/admin-nav.ts')).toContain("'escrow'");
   });
 

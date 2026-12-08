@@ -23,10 +23,6 @@ import PartnerCommissionsPanel from './partner-commissions-panel';
 import PartnerReferralsPanel from './partner-referrals-panel';
 import PartnerProjectsPanel from './partner-projects-panel';
 import MoneyPlanPanel from './money-plan-panel';
-import EscrowConfigPanel from './escrow-config-panel';
-import DeployedContractsPanel from './deployed-contracts-panel';
-import SecurityLabPanel from './security-lab-panel';
-import SharesDeployPanel from './shares-deploy-panel';
 import SubTabs from './sub-tabs';
 
 // Three groups, each in one run: money (payments, card orders, payouts, income, shares, partners),
@@ -42,7 +38,6 @@ export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => 
         { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', group: 'money', render: () => <PayoutsPanel onUnauthorized={u} /> },
         { id: 'distributions', icon: '📊', label: 'توزيع العوائد', group: 'money', render: () => <DistributionsPanel onUnauthorized={u} /> },
         { id: 'money-plan', icon: '🌍', label: 'الخطة المالية', group: 'money', render: () => <MoneyPlanPanel onUnauthorized={u} /> },
-        { id: 'escrow', icon: '🔏', label: 'عقد الضمان', group: 'money', render: () => (<><EscrowConfigPanel onUnauthorized={u} /><div className="mt-4"><DeployedContractsPanel onUnauthorized={u} /></div><div className="mt-4"><SharesDeployPanel onUnauthorized={u} /></div><div className="mt-4"><SecurityLabPanel onUnauthorized={u} /></div></>) },
         {
           id: 'shares', icon: '🧩', label: 'سوق الحصص', group: 'money',
           render: () => (

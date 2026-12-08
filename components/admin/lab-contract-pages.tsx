@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { contractChecks, kindScenarios, labKindOf, pageState, type CheckState } from '@/lib/contract-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import type { AuditRecord, LabReport, Scenario, Status } from '@/lib/security-lab';
+import { catalog, statuses } from '@/lib/security-lab';
 import { adminApi, UnauthorizedError, Badge, Btn, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
@@ -16,12 +17,13 @@ const stateTone = (s: 'ready' | 'problem' | 'unproven') => (s === 'ready' ? 'gre
 
 // One page per deployed contract: identity, signers, the code hash against what the lab tested and the auditor reviewed, the checks, and its scenarios.
 // It reads only what the owner and the lab recorded. It holds no key and sends nothing.
-export default function LabContractPages({ report, audit, cat, st, onUnauthorized }: {
+export default function LabContractPages({ report, audit, cat, st, onUnauthorized, only }: {
   report: LabReport | null; audit: AuditRecord | null; cat: Scenario[]; st: Record<string, Status>; onUnauthorized: () => void;
+  only?: string; // a contract id: show that contract's page directly (the tab of one active contract)
 }) {
   const { lang, t } = useLabels(LABC);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(only ?? null);
   const [msg, setMsg] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -52,7 +54,7 @@ export default function LabContractPages({ report, audit, cat, st, onUnauthorize
     return (
       <section className="mb-5 rounded-2xl border border-border p-3" aria-label={t('title')}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Btn kind="ghost" small onClick={() => setOpen(null)}>{t('back')}</Btn>
+          {!only && <Btn kind="ghost" small onClick={() => setOpen(null)}>{t('back')}</Btn>}
           <Badge tone={stateTone(ps)}>{t(`state_${ps}` as Key)}</Badge>
           <Badge tone={r.status === 'candidate' ? 'gold' : r.status === 'retired' ? 'red' : 'gray'}>{t(`status_${r.status}` as Key)}</Badge>
           <Badge tone={r.visibility === 'public' ? 'green' : 'gray'}>{t(r.visibility === 'public' ? 'vis_public' : 'vis_private')}</Badge>
@@ -119,6 +121,7 @@ export default function LabContractPages({ report, audit, cat, st, onUnauthorize
     );
   }
 
+  if (only) return <p className="text-sm text-muted-foreground" role="status">{t('empty')}</p>;
   return (
     <section className="mb-5" aria-label={t('title')}>
       <h3 className="mb-1 text-xs font-bold text-muted-foreground">{t('title')}</h3>
@@ -146,4 +149,19 @@ export default function LabContractPages({ report, audit, cat, st, onUnauthorize
       )}
     </section>
   );
+}
+
+/** The page of one active contract, with what the lab recorded loaded by itself (used by the contract's own tab). */
+export function ContractLabPage({ contractId, onUnauthorized }: { contractId: string; onUnauthorized: () => void }) {
+  const [lab, setLab] = useState<{ report: LabReport | null; audit: AuditRecord | null } | null>(null);
+  const cat = useMemo(() => catalog(), []);
+  useEffect(() => {
+    adminApi<{ state: { report: LabReport | null; audit: AuditRecord | null } }>('/api/admin/security-lab')
+      .then((d) => setLab({ report: d.state.report, audit: d.state.audit }))
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setLab({ report: null, audit: null }); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const st = useMemo(() => statuses(cat, lab?.report ?? null), [cat, lab]);
+  if (!lab) return <p className="text-sm text-muted-foreground" role="status">…</p>;
+  return <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />;
 }

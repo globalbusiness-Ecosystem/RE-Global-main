@@ -18,6 +18,7 @@ export const SHELL = {
   tab_alerts: { ar: 'التنبيهات', en: 'Alerts' },
   tab_properties: { ar: 'العقارات', en: 'Properties' },
   tab_payments: { ar: 'المدفوعات', en: 'Payments' },
+  tab_escrow: { ar: 'الضمان', en: 'Escrow' },
   tab_users: { ar: 'المستخدمون', en: 'Users' },
   tab_content: { ar: 'المحتوى', en: 'Content' },
   tab_admins: { ar: 'الأدمن', en: 'Admins' },
@@ -51,6 +52,9 @@ export const GROUPS = {
   money: { ar: 'الفلوس', en: 'Money' },
   trust: { ar: 'الهوية والامتثال', en: 'Identity and compliance' },
   stays: { ar: 'الحجوزات والتقييمات', en: 'Stays and reviews' },
+  contracts: { ar: 'العقود', en: 'Contracts' },
+  live: { ar: 'العقود المفعّلة', en: 'Active contracts' },
+  lab: { ar: 'المعمل', en: 'Lab' },
 } as const;
 export const groupLabel = (id: string, lang: AdminLang): string => (id in GROUPS ? GROUPS[id as keyof typeof GROUPS][lang] : id);
 

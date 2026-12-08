@@ -13,7 +13,7 @@ type Current = { state: { config: { arbiters: string[]; threshold: number } | nu
 const tone = (s: Status) => (s === 'retired' ? 'gray' : s === 'candidate' ? 'gold' : 'blue');
 
 // The list of contracts the owner deployed. It remembers where each contract lives and how it is set up; it holds no key and sends nothing.
-export default function DeployedContractsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { onUnauthorized: () => void; onChanged?: () => void }) {
   const { lang, t } = useLabels(DEPC);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [kind, setKind] = useState<Kind>('deal');
@@ -40,7 +40,7 @@ export default function DeployedContractsPanel({ onUnauthorized }: { onUnauthori
     setBusy(true); setMsg('');
     try {
       const d = await adminApi<{ contracts: Row[] }>('/api/admin/deployed-contracts', { method: 'POST', body: JSON.stringify(payload) });
-      setRows(d.contracts); setMsg(ok); return true;
+      setRows(d.contracts); setMsg(ok); onChanged?.(); return true;
     } catch (e) { fail(e); return false; } finally { setBusy(false); }
   };
 

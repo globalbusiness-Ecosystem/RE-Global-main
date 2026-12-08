@@ -52,7 +52,7 @@ const GRANTS: Record<AdminRole, Grant> = {
 
 /** Which main tabs of the panel a role sees (the server enforces the real limits; this only hides what would be refused). */
 export const TAB_ACCESS: Record<AdminRole, string[]> = {
-  owner: ['dashboard', 'alerts', 'properties', 'payments', 'users', 'content', 'admins'],
+  owner: ['dashboard', 'alerts', 'properties', 'payments', 'escrow', 'users', 'content', 'admins'], // escrow: every route behind it is owner-only
   compliance: ['dashboard', 'alerts', 'payments', 'users'],
   reviewer: ['dashboard', 'alerts', 'payments'],
   finance: ['dashboard', 'alerts', 'payments', 'users'],

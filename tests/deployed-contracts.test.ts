@@ -93,6 +93,6 @@ describe('admin wiring', () => {
     expect(read('app/api/admin/deployed-contracts/route.ts')).toContain('409');
   });
   it('the panel is shown in the escrow tab', () => {
-    expect(read('components/admin/payments-tab.tsx')).toContain('<DeployedContractsPanel onUnauthorized={u} />');
+    expect(read('components/admin/escrow-tab.tsx')).toContain('<DeployedContractsPanel onUnauthorized={u} ');
   });
 });
