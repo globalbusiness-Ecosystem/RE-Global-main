@@ -11,6 +11,7 @@ import { ListingCard } from '@/components/listing-card';
 import { Bed, Maximize2, Video, Heart, MapPin } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { UnifiedPaymentButton } from '@/components/unified-payment-button';
+import { PropertyGuard } from '@/components/guard-card';
 import { PropertyQRCode } from '@/components/property-qr-code';
 import { VRPropertyTourViewer } from '@/components/vr-property-tour-viewer';
 import { DEMO_PROPERTY } from '@/lib/vr-tour-config';
@@ -363,6 +364,7 @@ function FirebaseAbroadModal({
               />
             </div>
           ) : null}
+          <PropertyGuard propertyId={prop.id} language={language} />
           <UnifiedPaymentButton
             propertyId={prop.id}
             propertyTitle={title}

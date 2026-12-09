@@ -48,7 +48,7 @@ describe('the public page of a smart contract, in every language', () => {
   });
   it('"My contracts" shows the on-chain line on every contract card, from the same public data', () => {
     const s = read('components/pages/contracts-page.tsx');
-    expect(s).toContain('useOnchainInfo()'); expect(s).toContain('<OnchainChip');
+    expect(s).toContain('<ContractChain'); expect(read('components/contract-chain.tsx')).toContain('<OnchainChip');
     expect(read('components/onchain-chip.tsx')).toContain('verifyChainPath');
     expect(read('components/use-onchain-info.ts')).toContain("'/api/onchain'");
   });

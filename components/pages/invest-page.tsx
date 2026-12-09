@@ -11,6 +11,7 @@ import { ListingCard } from '@/components/listing-card';
 import { MapPin, Bed, Maximize2, Video, Heart } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { UnifiedPaymentButton } from '@/components/unified-payment-button';
+import { PropertyGuard } from '@/components/guard-card';
 import { SharePicker } from '@/components/share-picker';
 import { propertyPaymentAmount } from '@/lib/payment-rules';
 import { usePiRate } from '@/lib/usePiRate';
@@ -204,6 +205,7 @@ function FirebaseInvestModal({
           {totalShares !== null && (
             <SharePicker totalShares={totalShares} sharesSold={prop.sharesSold} totalPi={totalPi} language={language} onChange={setChosen} />
           )}
+          <PropertyGuard propertyId={prop.id} language={language} />
           <UnifiedPaymentButton
             propertyId={prop.id}
             propertyTitle={title}

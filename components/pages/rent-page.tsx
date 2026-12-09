@@ -12,6 +12,7 @@ import { ListingCard } from '@/components/listing-card';
 import { MapPin, Bed, Maximize2, Video, Heart } from 'lucide-react';
 import { useMemo, memo, useState } from 'react';
 import { UnifiedPaymentButton } from '@/components/unified-payment-button';
+import { PropertyGuard } from '@/components/guard-card';
 import { BookingPicker } from '@/components/booking-picker';
 import { bookingStrings } from '@/lib/booking-i18n';
 import { StayFacts } from '@/components/stay-facts';
@@ -339,6 +340,7 @@ function FirebaseRentModal({
           {unitPi !== null && (
             <BookingPicker propertyId={prop.id} type="rent" unitPi={unitPi} language={language} maxGuests={prop.maxGuests} onChange={setChosen} />
           )}
+          <PropertyGuard propertyId={prop.id} language={language} />
           {chosen ? (
             <UnifiedPaymentButton
               propertyId={prop.id}

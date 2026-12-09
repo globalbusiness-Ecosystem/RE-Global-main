@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { CreditCard } from 'lucide-react';
 import { PREVIEW_I18N } from '@/lib/money-preview-i18n';
 import type { FeeKind, Payer, Rail } from '@/lib/money-plan';
+import { PropertyGuard } from '@/components/guard-card';
 
 type Preview = { rails: Rail[]; fee: { bps: number; payer: Payer } };
 
 // Payment methods and the service fee for the listing's country. Shows nothing unless the platform is in a real-money mode
 // and the owner has opened this country (the server answers { preview: false } otherwise).
-export function PaymentPreview({ country, kind, language }: { country?: string; kind: FeeKind; language: string }) {
+export function PaymentPreview({ country, kind, language, propertyId }: { country?: string; kind: FeeKind; language: string; propertyId?: string }) {
   const [d, setD] = useState<Preview | null>(null);
   useEffect(() => {
     let alive = true;
@@ -34,6 +35,7 @@ export function PaymentPreview({ country, kind, language }: { country?: string; 
         <p>{S.methods.replace('{methods}', methods)}</p>
         <p>{feeText}</p>
         <p className="opacity-70">{S.note}</p>
+        {propertyId && <PropertyGuard propertyId={propertyId} language={language} pay />}
       </div>
     </div>
   );
