@@ -4,7 +4,8 @@ import { adminWho, isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { isContractId } from '@/lib/escrow-config';
 import { STATUSES, validateEntry, type Status } from '@/lib/deployed-contracts';
-import { addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
+import { setDeployedHash, addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
+import { readWasmHash } from '@/lib/chain-wasm-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { action: 'add', entry } | { action: 'status', contractId, status, note } | { action: 'visibility', contractId, visibility }
+// { action: 'add', entry } | { action: 'status', contractId, status, note } | { action: 'visibility', contractId, visibility } | { action: 'hash', contractId }
+// 'hash' reads which wasm the contract runs from the chain (read only) and records it, so the lab can match the code on the chain with the code it tested.
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   const who = await adminWho(req);
@@ -57,6 +59,22 @@ export async function POST(req: NextRequest) {
       const done = await setDeployedVisibility(id, body.visibility, who.name);
       if (!done) return bad('Not found', 404);
       await logAdmin('deployedcontracts.visibility', { contractId: id, visibility: body.visibility, by: who.name });
+      return NextResponse.json({ ok: true, contracts: await listDeployed() }, { headers: HEADERS });
+    }
+    if (body.action === 'hash') {
+      const id = typeof body.contractId === 'string' ? body.contractId.trim() : '';
+      if (!isContractId(id)) return bad('Invalid contract id');
+      const row = (await listDeployed()).find((x) => x.contractId === id);
+      if (!row) return bad('Not found', 404);
+      const r = await readWasmHash(id);
+      if (!r.ok) {
+        if (r.reason === 'unreachable') return bad('The network did not answer, try again', 502);
+        if (r.reason === 'not_found') return bad('The contract was not found on the network', 422);
+        // r.reason === 'not_wasm'
+        return bad('This contract does not run a wasm file', 422);
+      }
+      await setDeployedHash(id, r.hash, who.name);
+      await logAdmin('deployedcontracts.hash', { contractId: id, from: row.wasmHash, to: r.hash, by: who.name });
       return NextResponse.json({ ok: true, contracts: await listDeployed() }, { headers: HEADERS });
     }
     return bad('Invalid request');

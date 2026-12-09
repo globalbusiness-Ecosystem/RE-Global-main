@@ -56,3 +56,14 @@ export async function setDeployedVisibility(contractId: string, visibility: Visi
     return true;
   });
 }
+
+/** Records the wasm hash read from the chain. Returns false when the contract is not listed. */
+export async function setDeployedHash(contractId: string, wasmHash: string, by: string): Promise<boolean> {
+  const at = new Date().toISOString();
+  return adminDb.runTransaction(async (tx) => {
+    const r = col().doc(contractId);
+    if (!(await tx.get(r)).exists) return false;
+    tx.update(r, { wasmHash, updatedAt: at, updatedBy: by });
+    return true;
+  });
+}

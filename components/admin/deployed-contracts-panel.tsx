@@ -70,10 +70,11 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
                 {r.label && <span className="font-bold">{r.label}</span>}
               </div>
               <p className="break-all font-mono" dir="ltr">{r.contractId} · {r.network}</p>
-              {r.wasmHash && <p className="break-all font-mono text-muted-foreground" dir="ltr">wasm {r.wasmHash}</p>}
+              {r.wasmHash ? <p className="break-all font-mono text-muted-foreground" dir="ltr">wasm {r.wasmHash}</p> : <p className="text-amber-300">{t('noHash')}</p>}
               {r.note && <p className="mt-1 text-muted-foreground">{r.note}</p>}
               <p className="mt-1 text-muted-foreground">{fmtDate(r.addedAt, lang)} · {r.addedBy}</p>
               <div className="mt-2 flex flex-wrap gap-2">
+                <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'hash', contractId: r.contractId }, t('hashSaved'))}>{t('readHash')}</Btn>
                 <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'visibility', contractId: r.contractId, visibility: r.visibility === 'public' ? 'private' : 'public' }, t('updated'))}>{r.visibility === 'public' ? t('unpublish') : t('publish')}</Btn>
                 {r.status === 'retired'
                   ? <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'status', contractId: r.contractId, status: 'test', note: '' }, t('updated'))}>{t('reopen')}</Btn>

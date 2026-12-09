@@ -1953,8 +1953,11 @@ export const SHARESDEP = {
 
 export const DEPC = {
   title: { ar: 'العقود المنشورة (Pi Testnet)', en: 'Deployed contracts (Pi Testnet)' },
-  intro: { ar: 'كل عقد نشرته مسجّل هنا بعنوانه وإعداداته. القائمة بتفتكر مكان كل عقد بس: مفيهاش مفاتيح ومبتبعتش حاجة على الشبكة.', en: 'Every contract you deployed is listed here with its address and settings. The list only remembers where each contract lives: it holds no keys and sends nothing.' },
+  intro: { ar: 'كل عقد نشرته مسجّل هنا بعنوانه وإعداداته. القائمة بتفتكر مكان كل عقد بس: مفيهاش مفاتيح ومبتبعتش حاجة على الشبكة. الاستثناء الوحيد زر «اقرأ بصمة الكود» وهو بيقرأ من الشبكة بس.', en: 'Every contract you deployed is listed here with its address and settings. The list only remembers where each contract lives: it holds no keys and sends nothing. The one exception is the "Read the code hash" button, which only reads from the network.' },
   empty: { ar: 'لسه مفيش عقود مسجّلة', en: 'No contracts listed yet' },
+  readHash: { ar: 'اقرأ بصمة الكود من الشبكة', en: 'Read the code hash from the network' },
+  hashSaved: { ar: '✅ اتسجّلت بصمة الكود من الشبكة', en: '✅ The code hash was recorded from the network' },
+  noHash: { ar: 'مفيش بصمة كود مسجّلة: المعمل مش هيقدر يطابق الكود. اضغط «اقرأ بصمة الكود من الشبكة».', en: 'No code hash is recorded: the lab cannot match the code. Press "Read the code hash from the network".' },
   addTitle: { ar: 'ضيف عقد', en: 'Add a contract' },
   fromCurrent: { ar: 'املا من العقد الحالي في «عقد الضمان»', en: 'Fill from the current contract in "Escrow"' },
   noCurrent: { ar: 'مفيش عقد حالي مسجّل فوق', en: 'There is no current contract recorded above' },
