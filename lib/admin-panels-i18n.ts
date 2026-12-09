@@ -2041,3 +2041,32 @@ export const PATHP = {
   noContracts: { ar: 'مفيش عقد مسجّل من النوع ده. سجّله من «العقود المفعّلة».', en: 'No listed contract of this kind. List one under "Active contracts".' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
+
+// "Go-live" (Phase 348): every condition for going live in one list, with what to do about each one that is not met.
+export const GOLIVE = {
+  title: { ar: 'جاهزية الضمان', en: 'Guarantee go-live' },
+  intro: { ar: 'كل شروط الإطلاق في قائمة واحدة، مأخوذة من المعمل وسجل العقود والعقارات. الصفحة بتقرأ بس ومبتغيّرش حاجة.', en: 'Every condition for going live in one list, taken from the lab, the contract list and the properties. This page only reads and changes nothing.' },
+  verdictOk: { ar: 'جاهز', en: 'Ready' },
+  verdictNo: { ar: 'ناقص {n}', en: '{n} missing' },
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+  s_ok: { ar: 'تمام', en: 'Done' },
+  s_bad: { ar: 'ناقص', en: 'Missing' },
+  s_warn: { ar: 'تنبيه', en: 'Warning' },
+  s_na: { ar: 'مش مطلوب', en: 'Not needed' },
+  i_report_open: { ar: 'استقبال تقرير الـ CI مفتوح', en: 'Receiving the CI report is on' },
+  h_report_open: { ar: 'ضيف LAB_REPORT_SECRET (32 حرف أو أكتر) في Vercel وفي أسرار GitHub، ومعاه LAB_REPORT_URL في GitHub، وبعدين Redeploy.', en: 'Add LAB_REPORT_SECRET (32 characters or more) in Vercel and in the GitHub secrets, with LAB_REPORT_URL in GitHub, then redeploy.' },
+  i_report_received: { ar: 'المعمل استلم تقرير', en: 'The lab received a report' },
+  h_report_received: { ar: 'شغّل workflow «contracts» في GitHub Actions بعد ضبط الأسرار.', en: 'Run the "contracts" workflow in GitHub Actions once the secrets are set.' },
+  i_contract_deal: { ar: 'عقد ضمان صفقات جاهز ومنشور', en: 'A deal contract that is ready and public' },
+  h_contract_deal: { ar: 'سجّل عقد الصفقات كـ «عام»، واقرأ بصمة كوده من الشبكة، وخلّي المعمل يعدّي كل شروطه.', en: 'List the deal contract as public, read its code hash from the network, and let the lab pass every check.' },
+  i_contract_shares: { ar: 'عقد حصص جاهز ومنشور', en: 'A shares contract that is ready and public' },
+  h_contract_shares: { ar: 'في عقارات استثمار أو توكنة ومفيش عقد حصص جاهز ومنشور.', en: 'There are investment or tokenized properties and no shares contract that is ready and public.' },
+  i_hash_recorded: { ar: 'بصمة الكود مسجّلة لكل عقد', en: 'The code hash is recorded for every contract' },
+  h_hash_recorded: { ar: 'في «العقود المفعّلة» اضغط «اقرأ بصمة الكود من الشبكة» على كل عقد ناقص.', en: 'Under "Active contracts" press "Read the code hash from the network" on each contract that lacks one.' },
+  i_audit: { ar: 'مراجعة خارجية مسجّلة', en: 'An external audit is recorded' },
+  h_audit: { ar: 'نصيحة قبل فلوس حقيقية: سجّل مراجعة خارجية في المعمل. مش بتمنع الإطلاق على الشبكة التجريبية.', en: 'Advice before real money: record an external audit in the lab. It does not block going live on the test network.' },
+  i_properties_tied: { ar: 'كل عقار مربوط بعقد', en: 'Every property is tied to a contract' },
+  h_properties_tied: { ar: 'افتح «مسار العقار» واربط كل عقار بالعقد المناسب.', en: 'Open "Property road" and tie each property to the right contract.' },
+  i_properties_proven: { ar: 'عقود العقارات اجتازت المعمل', en: 'The contracts behind the properties passed the lab' },
+  h_properties_proven: { ar: 'في عقارات ضمانها لسه مش ظاهر للمستخدمين: العقد غلط النوع أو مش منشور أو المعمل ما أثبتوش.', en: 'Some properties show no guarantee to users yet: the contract is the wrong kind, not public, or not proven by the lab.' },
+} as const satisfies Record<string, Bi>;

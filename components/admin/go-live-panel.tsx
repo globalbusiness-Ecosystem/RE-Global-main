@@ -1,0 +1,58 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { catalog } from '@/lib/security-lab';
+import type { AuditRecord, LabReport } from '@/lib/security-lab';
+import type { DeployedContract } from '@/lib/deployed-contracts';
+import type { PathProperty } from '@/lib/property-path';
+import { readiness, type ItemState } from '@/lib/go-live';
+import { adminApi, UnauthorizedError, Badge, Card } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { GOLIVE } from '@/lib/admin-panels-i18n';
+
+type Key = keyof typeof GOLIVE & string;
+const ICON: Record<ItemState, string> = { ok: '✅', bad: '❌', warn: '⚠️', na: '➖' };
+
+// "Can we go live?": every condition in one list, each with what to do when it is not met. It only reads (contracts, lab, properties).
+export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(GOLIVE);
+  const cat = useMemo(() => catalog(), []);
+  const [contracts, setContracts] = useState<DeployedContract[] | null>(null);
+  const [lab, setLab] = useState<{ report: LabReport | null; audit: AuditRecord | null; reportConfigured: boolean } | null>(null);
+  const [facts, setFacts] = useState<{ properties: PathProperty[]; links: Record<string, string> } | null>(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    const fail = (e: unknown) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setErr(e instanceof Error ? e.message : t('error')); };
+    adminApi<{ contracts: DeployedContract[] }>('/api/admin/deployed-contracts').then((d) => setContracts(d.contracts)).catch(fail);
+    adminApi<{ state: { report: LabReport | null; audit: AuditRecord | null }; reportConfigured: boolean }>('/api/admin/security-lab')
+      .then((d) => setLab({ report: d.state.report, audit: d.state.audit, reportConfigured: d.reportConfigured })).catch(fail);
+    adminApi<{ properties: PathProperty[]; links: Record<string, string> }>('/api/admin/property-path').then(setFacts).catch(fail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const r = useMemo(() => (contracts && lab && facts
+    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links })
+    : null), [contracts, lab, facts, cat]);
+
+  if (!r) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{err ? '❌ ' + err : '…'}</p></Card>;
+  const missing = r.items.filter((x) => x.state === 'bad').length;
+  return (
+    <Card title={t('title')} right={<Badge tone={r.ready ? 'green' : 'red'}>{r.ready ? t('verdictOk') : t('verdictNo', { n: missing })}</Badge>}>
+      <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
+      <ul className="space-y-2">
+        {r.items.map((x) => (
+          <li key={x.id} className="rounded-xl border border-border bg-input p-3 text-xs text-foreground">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span aria-hidden>{ICON[x.state]}</span>
+              <span className="text-sm font-bold">{t(`i_${x.id}` as Key)}</span>
+              {x.of !== undefined && x.state !== 'na' && <Badge tone="gray">{x.n}/{x.of}</Badge>}
+              <span className="sr-only"> — {t(`s_${x.state}` as Key)}</span>
+            </div>
+            {(x.state === 'bad' || x.state === 'warn') && <p className="mt-1 text-muted-foreground">{t(`h_${x.id}` as Key)}</p>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

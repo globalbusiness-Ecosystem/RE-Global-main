@@ -1,0 +1,41 @@
+import { contractChecks, labKindOf, pageState } from '@/lib/contract-lab';
+import { expectedKind, isShareProperty, type PathProperty } from '@/lib/property-path';
+import type { AuditRecord, LabReport, Scenario } from '@/lib/security-lab';
+import type { DeployedContract } from '@/lib/deployed-contracts';
+
+// One page that answers "can we go live?": it gathers what the lab, the contract list and the properties already say and shows what is still missing.
+// Pure: it reads facts the caller fetched and never touches the network, a key or the database.
+
+export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'hash_recorded', 'audit', 'properties_tied', 'properties_proven'] as const;
+export type ItemId = (typeof ITEMS)[number];
+export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
+export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
+
+export type ReadinessInput = {
+  reportConfigured: boolean; report: LabReport | null; audit: AuditRecord | null; cat: Scenario[];
+  contracts: DeployedContract[]; properties: PathProperty[]; links: Record<string, string>;
+};
+
+export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } {
+  const live = i.contracts.filter((c) => c.status !== 'retired');
+  const fit = (c: DeployedContract) => c.visibility === 'public' && pageState(contractChecks(c, i.report, i.audit, i.cat)) === 'ready';
+  const items: Item[] = [];
+  items.push({ id: 'report_open', state: i.reportConfigured ? 'ok' : 'bad' });
+  items.push({ id: 'report_received', state: i.report ? 'ok' : 'bad' });
+  items.push({ id: 'contract_deal', state: live.some((c) => c.kind === 'deal' && fit(c)) ? 'ok' : 'bad' });
+  const needShares = i.properties.some((p) => isShareProperty(p.type));
+  items.push({ id: 'contract_shares', state: !needShares ? 'na' : live.some((c) => c.kind === 'shares' && fit(c)) ? 'ok' : 'bad' });
+  const tested = live.filter((c) => labKindOf(c.kind));
+  const noHash = tested.filter((c) => !c.wasmHash).length;
+  items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });
+  items.push({ id: 'audit', state: i.audit ? 'ok' : 'warn' }); // advice, not a blocker: the lab already gates the guarantee
+  const total = i.properties.length;
+  const tied = i.properties.filter((p) => i.links[p.id]).length;
+  items.push({ id: 'properties_tied', state: total === 0 ? 'na' : tied === total ? 'ok' : 'bad', n: tied, of: total });
+  const proven = i.properties.filter((p) => {
+    const c = live.find((x) => x.contractId === i.links[p.id]);
+    return !!c && c.kind === expectedKind(p.type) && fit(c);
+  }).length;
+  items.push({ id: 'properties_proven', state: total === 0 ? 'na' : proven === total ? 'ok' : 'warn', n: proven, of: total });
+  return { items, ready: items.every((x) => x.state !== 'bad') };
+}
