@@ -3,6 +3,7 @@
 import { cv } from '@/lib/contract-view-labels';
 import { verifyChainPath, type OnchainPublic } from '@/lib/onchain-link';
 import { useOnchainGuard } from '@/components/use-onchain-info';
+import { ProtectionList } from '@/components/protection-list';
 
 const RTL = ['ar', 'ur'];
 
@@ -23,6 +24,7 @@ export function GuardCard({ info, language, pay }: { info: OnchainPublic; langua
       <p className="font-semibold text-amber-300">🛡️ {cv('guardTitle', language)}</p>
       <p className="mt-1">{cv('chainSigners', language, { k: info.required, n: info.total })}</p>
       <p className="mt-0.5 opacity-70">{cv('chainTest', language)}</p>
+      <ProtectionList info={info} language={language} />
       <a href={verifyChainPath(info.contractId)} className="mt-1 inline-block text-accent underline">{cv('chainOpen', language)}</a>
     </div>
   );

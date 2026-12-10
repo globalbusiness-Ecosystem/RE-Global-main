@@ -4,6 +4,7 @@ import { isContractId } from '@/lib/escrow-config';
 import { publicById } from '@/lib/onchain-public-server';
 import { verifyChainPath } from '@/lib/onchain-link';
 import { cv } from '@/lib/contract-view-labels';
+import { ProtectionList } from '@/components/protection-list';
 import { dirOf, languageLinks, pageRows, pickPageLanguage } from '@/lib/onchain-page';
 
 export const dynamic = 'force-dynamic';
@@ -52,6 +53,7 @@ export default async function VerifyChainPage(props: { params: Promise<{ contrac
             ))}
           </dl>
           <p className="mt-3 text-[12px] text-stone-300">{cv('chainSigners', lang, { k: info.required, n: info.total })}</p>
+          <div className="mt-3 text-[12px] text-stone-300"><ProtectionList info={info} language={lang} /></div>
           <div className="mt-5 flex items-center gap-3">
             <img src={qr} alt="QR" width={120} height={120} className="rounded-[3px]" />
             <p className="text-[11px] text-stone-500">{cv('chainScan', lang)}</p>
