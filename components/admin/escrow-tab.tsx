@@ -8,6 +8,7 @@ import SecurityLabPanel from './security-lab-panel';
 import PropertyPathPanel from './property-path-panel';
 import GoLivePanel from './go-live-panel';
 import DealBindingPanel from './deal-binding-panel';
+import PermissionsPanel from './permissions-panel';
 import { ContractLabPage } from './lab-contract-pages';
 import SubTabs from './sub-tabs';
 import { adminApi, UnauthorizedError } from './admin-ui';
@@ -56,6 +57,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
           render: () => <ContractLabPage key={r.contractId} contractId={r.contractId} onUnauthorized={u} />,
         })),
         { id: 'lab', icon: '🧪', label: 'المعمل', group: 'lab', render: () => <SecurityLabPanel onUnauthorized={u} /> },
+        { id: 'perms', icon: '🛡️', label: 'الصلاحيات والمحكّمين', group: 'lab', render: () => <PermissionsPanel onUnauthorized={u} /> },
       ]}
     />
   );

@@ -71,3 +71,13 @@ export function can(role: AdminRole, group: AdminGroup, method: string): boolean
   const g = GRANTS[role];
   return read ? g.read.includes(group) || g.write.includes(group) : g.write.includes(group);
 }
+
+export const GROUP_LIST: AdminGroup[] = ['overview', 'kyc', 'kycAdmin', 'finance', 'users', 'content', 'owner'];
+export type Access = 'write' | 'read' | 'none';
+
+/** What each role may do in each area, worked out by `can` itself (never a second copy of the rules), for the permissions review screen. */
+export function permissionMatrix(): { role: AdminRole; group: AdminGroup; access: Access }[] {
+  const out: { role: AdminRole; group: AdminGroup; access: Access }[] = [];
+  for (const role of ROLES) for (const group of GROUP_LIST) out.push({ role, group, access: can(role, group, 'POST') ? 'write' : can(role, group, 'GET') ? 'read' : 'none' });
+  return out;
+}
