@@ -2070,3 +2070,23 @@ export const GOLIVE = {
   i_properties_proven: { ar: 'عقود العقارات اجتازت المعمل', en: 'The contracts behind the properties passed the lab' },
   h_properties_proven: { ar: 'في عقارات ضمانها لسه مش ظاهر للمستخدمين: العقد غلط النوع أو مش منشور أو المعمل ما أثبتوش.', en: 'Some properties show no guarantee to users yet: the contract is the wrong kind, not public, or not proven by the lab.' },
 } as const satisfies Record<string, Bi>;
+
+// "Deal binding" (Phase 349): a platform contract is tied once to the deal number the deal contract gave it on the chain.
+export const DEALB = {
+  title: { ar: 'ربط الصفقات (Deal ID)', en: 'Deal binding (Deal ID)' },
+  intro: { ar: 'كل صفقة على الشبكة ليها رقم ثابت العقد هو اللي بيدّيه. هنا بتربط عقد المنصة برقم صفقته مرة واحدة. السيرفر بيتأكد من الشبكة إن الصفقة موجودة فعلاً، والربط مبيتغيّرش بعد كده، والصفقة الواحدة لعقد واحد بس. الشاشة دي مبتبعتش حاجة للشبكة.', en: 'Every deal on the chain has a fixed number that the contract itself gives it. Here you tie a platform contract to its deal number, once. The server checks on the chain that the deal really exists, a tie never changes afterwards, and one deal belongs to one contract only. This screen sends nothing to the chain.' },
+  summary: { ar: '{n} من {t} مربوط', en: '{n} of {t} tied' },
+  filterOpen: { ar: 'غير المربوط', en: 'Not tied' },
+  filterAll: { ar: 'الكل', en: 'All' },
+  empty: { ar: 'مفيش عقود هنا', en: 'No contracts here' },
+  tiedTo: { ar: 'مربوط بالصفقة', en: 'Tied to deal' },
+  verify: { ar: 'صفحة التحقق', en: 'Verification page' },
+  noDeals: { ar: 'مفيش عقد صفقات مفعّل في السجل. سجّله الأول من «العقود المفعّلة».', en: 'No active deal contract is listed. List one under "Active contracts" first.' },
+  contract: { ar: 'عقد الصفقات', en: 'Deal contract' },
+  dealNo: { ar: 'رقم الصفقة', en: 'Deal number' },
+  bind: { ar: 'اربط', en: 'Tie' },
+  badInput: { ar: 'اكتب رقم صفقة صحيح (أرقام بس، من 1).', en: 'Enter a valid deal number (digits only, from 1).' },
+  confirm: { ar: 'هتربط الصفقة {id} بالعقد ده، والربط مبيتغيّرش بعد كده. متأكد؟', en: 'You are about to tie deal {id} to this contract. A tie never changes afterwards. Sure?' },
+  bound: { ar: '✅ اتربطت الصفقة', en: '✅ The deal was tied' },
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+} as const satisfies Record<string, Bi>;
