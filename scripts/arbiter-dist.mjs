@@ -2,7 +2,7 @@
 // A REQUEST file holds the prepared call and the authorization entries that still need a signature. It holds no secret.
 // A SIGNATURE file holds only the entries one arbiter signed with his own key. Files can travel by any channel: they cannot move money alone.
 import { createHash } from 'node:crypto';
-import { Address, Operation, StrKey, TransactionBuilder, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, Keypair, Operation, StrKey, TransactionBuilder, hash, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { authorizeEntry } from '@stellar/stellar-sdk';
 
 export const PASSPHRASE = 'Pi Testnet';
@@ -59,6 +59,33 @@ export function describeRequest(req) {
   };
 }
 
+/**
+ * Checks, with no network, that the signature inside an authorization entry is a real signature of THAT address over THAT call.
+ * The network hashes (passphrase, nonce, expiry, call) the same way, so a signature made for another call, another nonce, another expiry,
+ * another network or by another key does not pass. Returns { ok: true } or { ok: false, reason }.
+ */
+export function verifyEntry(entry, passphrase = PASSPHRASE) {
+  if (!isAddrEntry(entry)) return { ok: false, reason: 'not an address entry' };
+  const who = addrOf(entry);
+  if (!StrKey.isValidEd25519PublicKey(who)) return { ok: false, reason: 'the signer is not an account address' };
+  const c = entry.credentials().address();
+  const sig = c.signature();
+  if (sig.switch().name !== 'scvVec' || !sig.vec() || sig.vec().length !== 1) return { ok: false, reason: 'not signed' };
+  const m = sig.vec()[0];
+  if (m.switch().name !== 'scvMap' || !m.map()) return { ok: false, reason: 'not a signature' };
+  const field = (name) => m.map().find((e) => e.key().switch().name === 'scvSymbol' && e.key().sym().toString() === name)?.val();
+  const pk = field('public_key'); const sg = field('signature');
+  if (!pk || !sg || pk.switch().name !== 'scvBytes' || sg.switch().name !== 'scvBytes') return { ok: false, reason: 'not a signature' };
+  const kp = Keypair.fromPublicKey(who);
+  if (!Buffer.from(pk.bytes()).equals(kp.rawPublicKey())) return { ok: false, reason: 'the key inside the signature is not the signer' };
+  const pre = xdr.HashIdPreimage.envelopeTypeSorobanAuthorization(new xdr.HashIdPreimageSorobanAuthorization({
+    networkId: hash(Buffer.from(passphrase)), nonce: c.nonce(), signatureExpirationLedger: c.signatureExpirationLedger(), invocation: entry.rootInvocation(),
+  }));
+  let good = false;
+  try { good = kp.verify(hash(pre.toXDR()), Buffer.from(sg.bytes())); } catch { good = false; }
+  return good ? { ok: true } : { ok: false, reason: 'the signature does not match the call' };
+}
+
 /** Signs only the entry of this key. Refuses if the key is not one of the required signers. */
 export async function signRequest(req, keypair) {
   const me = keypair.publicKey();
@@ -96,6 +123,8 @@ export function mergeSignatures(req, sigs) {
     if (String(a.nonce()) !== String(b.nonce()) || got.rootInvocation().toXDR('base64') !== e.rootInvocation().toXDR('base64')) throw new Error(`the entry signed by ${who.slice(0, 12)}… is for a different call`);
     if (a.signatureExpirationLedger() !== req.validUntilLedger) throw new Error(`the entry of ${who.slice(0, 12)}… has another expiry`);
     if (a.signature().switch().name !== 'scvVec') throw new Error(`the entry of ${who.slice(0, 12)}… is not signed`);
+    const v = verifyEntry(got, req.passphrase);
+    if (!v.ok) throw new Error(`the signature of ${who.slice(0, 12)}… is not valid: ${v.reason}`);
     return got;
   });
   for (const [who, list] of bySigner) if ((used.get(who) ?? 0) !== list.length) throw new Error(`${who.slice(0, 12)}… sent a different number of entries`);

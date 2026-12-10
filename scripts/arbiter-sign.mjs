@@ -80,7 +80,7 @@ if (cmd === 'prepare') {
   const [p, ...sp] = files(); if (!p) fail(`usage: ${cmd} request.json sig1.json sig2.json ...`);
   let req, merged;
   try { req = readRequest(readJson(p)); merged = mergeSignatures(req, sp.map(readJson)); } catch (e) { fail(e.message); }
-  console.log('signed:\n' + (merged.signed.map((a) => '  ' + a).join('\n') || '  (nobody)'));
+  console.log('signed (each signature was checked cryptographically against its own address and this exact call):\n' + (merged.signed.map((a) => '  ✓ ' + a).join('\n') || '  (nobody)'));
   console.log('still missing (the contract needs only its threshold, so some may stay missing):\n' + (merged.missing.map((a) => '  ' + a).join('\n') || '  (none)'));
   if (cmd === 'check') process.exit(0);
   if (!flag('--source')) fail('submit needs --source VARNAME (the key that pays the fee)');
