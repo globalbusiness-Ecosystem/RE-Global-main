@@ -45,7 +45,7 @@ describe('every admin route is guarded, and the guarantee routes are owner only'
     expect(open).toEqual([]);
   });
   it('the routes that touch the chain, the money plan, security and the admins themselves can never be given to a staff role', () => {
-    const locked = ['escrow-config', 'deployed-contracts', 'deal-binding', 'wallet-blocklist', 'property-path', 'security-lab', 'money-plan', 'platform-mode', 'distributions', 'contract-terms', 'property-owner', 'admins', 'backup', 'passkeys', 'passkey-reset', 'revoke-sessions', 'staff-security', 'audit'];
+    const locked = ['escrow-config', 'deployed-contracts', 'deal-binding', 'wallet-blocklist', 'deal-reconcile', 'property-path', 'security-lab', 'money-plan', 'platform-mode', 'distributions', 'contract-terms', 'property-owner', 'admins', 'backup', 'passkeys', 'passkey-reset', 'revoke-sessions', 'staff-security', 'audit'];
     for (const d of locked) {
       expect(groupOf(`/api/admin/${d}`), d).toBe('owner');
       for (const r of STAFF_ROLES) for (const m of ['GET', 'POST']) expect(can(r, groupOf(`/api/admin/${d}`), m), `${r} ${m} ${d}`).toBe(false);
