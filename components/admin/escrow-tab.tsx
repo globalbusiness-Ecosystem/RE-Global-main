@@ -10,6 +10,7 @@ import GoLivePanel from './go-live-panel';
 import DealBindingPanel from './deal-binding-panel';
 import PermissionsPanel from './permissions-panel';
 import SplitPreviewPanel from './split-preview-panel';
+import WalletGatePanel from './wallet-gate-panel';
 import { ContractLabPage } from './lab-contract-pages';
 import SubTabs from './sub-tabs';
 import { adminApi, UnauthorizedError } from './admin-ui';
@@ -48,6 +49,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
         { id: 'path', icon: '🛤️', label: 'مسار العقار', group: 'path', render: () => <PropertyPathPanel onUnauthorized={u} /> },
         { id: 'split', icon: '🧮', label: 'معاينة التقسيم', group: 'path', render: () => <SplitPreviewPanel onUnauthorized={u} /> },
         { id: 'deals', icon: '🔗', label: 'ربط الصفقات', group: 'path', render: () => <DealBindingPanel onUnauthorized={u} /> },
+        { id: 'gate', icon: '🚫', label: 'المحافظ المحظورة', group: 'path', render: () => <WalletGatePanel onUnauthorized={u} /> },
         { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
         { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
         { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },
