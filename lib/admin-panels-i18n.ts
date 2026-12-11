@@ -2220,3 +2220,28 @@ export const RECON = {
   s_Cancelled: { ar: 'اتلغت', en: 'Cancelled' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
+
+export const TTLP = {
+  title: { ar: 'صلاحية تخزين العقود', en: 'Contract storage lifetime' },
+  intro: { ar: 'أي حاجة على الشبكة ليها مدة حياة، ولما تخلص بتتأرشف والعقد بيقف لحد ما حد يسترجعها. الصفقات بتجدّد نفسها كل ما حد يلمسها، لكن إعدادات العقد (المحكّمين والحد الأدنى والإيقاف) وكوده مفيش حاجة بتجدّدهم، فلازم حد يمدّدهم من وقت لوقت. أقل من {warn} يوم: خطّط للتمديد، وأقل من {urgent} أيام: مدّد دلوقتي.', en: 'Everything on the network has a lifetime, and when it runs out it is archived and the contract stops until someone restores it. Deals renew themselves whenever they are touched, but the settings of the contract (arbiters, threshold, pause) and its code are renewed by nothing, so someone has to extend them from time to time. Under {warn} days: plan it. Under {urgent} days: extend now.' },
+  how: { ar: 'الشاشة بتقرأ بس. التمديد بيتم بأمر على جهازك وبمفتاحك (أي حد يقدر يمدّد، والحساب بيدفع الرسوم بس). الأمر الأول بيحاكي ويطبع التكلفة من غير ما يبعت حاجة.', en: 'This screen only reads. Extending is a command on your own computer with your own key (anyone can extend, the account only pays the fee). The first command simulates and prints the cost without sending anything.' },
+  checkAll: { ar: 'افحص الكل على الشبكة', en: 'Check all on the network' },
+  checkOne: { ar: 'افحص على الشبكة', en: 'Check on the network' },
+  checking: { ar: 'بنقرأ من الشبكة…', en: 'Reading from the network…' },
+  alias: { ar: 'اسم المفتاح', en: 'Key name' },
+  badAlias: { ar: 'اسم المفتاح حروف وأرقام و - و _ بس (لحد 32).', en: 'The key name is letters, digits, - and _ only (up to 32).' },
+  empty: { ar: 'مفيش عقود مسجّلة.', en: 'No listed contracts.' },
+  unchecked: { ar: 'لسه ما اتفحصش', en: 'Not checked yet' },
+  unreachable: { ar: 'الشبكة ما ردّتش، جرّب تاني', en: 'The network did not answer, try again' },
+  archived: { ar: 'العقد مش في الحالة الحيّة: اتأرشف أو مش موجود', en: 'The contract is not in the live state: archived or not there' },
+  instance: { ar: 'إعدادات العقد', en: 'Contract settings' },
+  code: { ar: 'كود العقد', en: 'Contract code' },
+  daysLeft: { ar: 'فاضل {n} يوم', en: '{n} days left' },
+  l_ok: { ar: 'سليم', en: 'All good' },
+  l_soon: { ar: 'قرّب', en: 'Soon' },
+  l_urgent: { ar: 'عاجل', en: 'Urgent' },
+  l_expired: { ar: 'خلص', en: 'Expired' },
+  runIt: { ar: 'شغّل ده على جهازك (محاكاة بس، بيطبع التكلفة):', en: 'Run this on your computer (simulation only, prints the cost):' },
+  thenSend: { ar: 'ولما التكلفة تعجبك، زوّد --send في آخر الأمر عشان يمدّد فعلاً.', en: 'When the cost is fine, add --send at the end to really extend.' },
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+} as const satisfies Record<string, Bi>;
