@@ -26,9 +26,9 @@ describe('the escrow tab', () => {
   });
   it('groups are contracts, active contracts, lab, each in one run and each with a name', () => {
     const fixed = [...src.matchAll(/id: '([a-z]+)', icon: '[^']+', label: '[^']+', group: '([a-z]+)'/g)].map((m) => ({ id: m[1], group: m[2] }));
-    expect(fixed.map((x) => x.id)).toEqual(['ready', 'path', 'split', 'deals', 'recon', 'gate', 'overview', 'registry', 'shares', 'ttl', 'lab', 'perms', 'audit']);
+    expect(fixed.map((x) => x.id)).toEqual(['ready', 'path', 'split', 'deals', 'recon', 'gate', 'overview', 'registry', 'shares', 'ttl', 'emergency', 'lab', 'perms', 'audit']);
     for (const g of ['path', 'contracts', 'live', 'lab']) { expect(Object.keys(GROUPS)).toContain(g); expect(groupLabel(g, 'en').length).toBeGreaterThan(2); }
-    const all = [fixed[0], fixed[1], fixed[2], fixed[3], fixed[4], fixed[5], fixed[6], fixed[7], fixed[8], fixed[9], { id: 'c-X', group: 'live' }, { id: 'c-Y', group: 'live' }, fixed[10], fixed[11], fixed[12]];
+    const all = [fixed[0], fixed[1], fixed[2], fixed[3], fixed[4], fixed[5], fixed[6], fixed[7], fixed[8], fixed[9], fixed[10], { id: 'c-X', group: 'live' }, { id: 'c-Y', group: 'live' }, fixed[11], fixed[12], fixed[13]];
     expect(groupTabs(all).map((r) => r.group)).toEqual(['path', 'contracts', 'live', 'lab']);
   });
   it('each active (not retired) contract gets its own tab with its full page', () => {

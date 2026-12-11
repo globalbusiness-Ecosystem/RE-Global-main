@@ -1,0 +1,99 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Action } from '@/lib/emergency';
+import { reviewArbiters } from '@/lib/arbiter-review';
+import { validAlias, type SigningMode } from '@/lib/escrow-config';
+import type { DeployedContract } from '@/lib/deployed-contracts';
+import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
+import { useLabels } from './admin-lang';
+import { EMRG } from '@/lib/admin-panels-i18n';
+
+type Key = keyof typeof EMRG & string;
+const short = (id: string) => `${id.slice(0, 6)}…${id.slice(-4)}`;
+
+// The emergency stop of a deployed contract: it builds the commands, the arbiters sign them on their own devices. Nothing is sent from here.
+export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
+  const { t } = useLabels(EMRG);
+  const [rows, setRows] = useState<DeployedContract[] | null>(null);
+  const [cid, setCid] = useState('');
+  const [action, setAction] = useState<Action>('pause');
+  const [token, setToken] = useState('');
+  const [perDeal, setPerDeal] = useState('');
+  const [total, setTotal] = useState('');
+  const [alias, setAlias] = useState('deployer');
+  const [mode, setMode] = useState<SigningMode>('distributed');
+  const [copied, setCopied] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    adminApi<{ contracts: DeployedContract[] }>('/api/admin/deployed-contracts').then((d) => setRows(d.contracts))
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setMsg('❌ ' + (e instanceof Error ? e.message : t('error'))); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const eligible = useMemo(() => (rows ?? []).filter((r) => (r.kind === 'deal' || r.kind === 'shares') && r.status !== 'retired' && r.arbiters.length > 0), [rows]);
+  const row = eligible.find((r) => r.contractId === cid) ?? eligible[0];
+  const kind = row?.kind === 'shares' ? 'shares' : 'deal';
+  const act: Action = actionsFor(kind).includes(action) ? action : 'pause';
+  const cmds = useMemo(() => (row ? emergencyCommands({ action: act, kind, cfg: { arbiters: row.arbiters, threshold: row.threshold }, contractId: row.contractId, token: token.trim(), perDeal: perDeal.trim(), total: total.trim(), alias, mode })?.join('\n') ?? '' : ''), [row, act, kind, token, perDeal, total, alias, mode]);
+  const findings = useMemo(() => (row ? reviewArbiters([row]).filter((f) => f.id !== 'shared_signer') : []), [row]);
+  const fx = effectKeys(act, kind);
+
+  const copy = async () => { try { await navigator.clipboard.writeText(cmds); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ } };
+
+  if (!rows) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{msg || '…'}</p></Card>;
+  if (!row) return <Card title={t('title')}><p className="text-sm text-muted-foreground">{t('noContracts')}</p></Card>;
+  return (
+    <Card title={t('title')} right={<Badge tone="gold">{t('quorum', { k: row.threshold, n: row.arbiters.length })}</Badge>}>
+      <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
+      {findings.length > 0 && (
+        <ul className="mb-3 space-y-1.5">
+          {findings.map((f) => <li key={f.id} className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2 text-xs">⚠️ {t(`r_${f.id}` as Key)}</li>)}
+        </ul>
+      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-xs">{t('contract')}
+          <select className={inputCls} value={row.contractId} onChange={(e) => setCid(e.target.value)}>
+            {eligible.map((r) => <option key={r.contractId} value={r.contractId}>{(r.label || r.kind) + ' · ' + short(r.contractId)}</option>)}
+          </select>
+        </label>
+        <label className="text-xs">{t('action')}
+          <select className={inputCls} value={act} onChange={(e) => setAction(e.target.value as Action)}>
+            {ACTIONS.filter((a) => actionsFor(kind).includes(a)).map((a) => <option key={a} value={a}>{t(`a_${a}` as Key)}</option>)}
+          </select>
+        </label>
+        {needsToken(act) && (
+          <label className="text-xs sm:col-span-2">{t('token')}
+            <input className={inputCls} dir="ltr" value={token} onChange={(e) => setToken(e.target.value)} />
+          </label>
+        )}
+        {act === 'lower_caps' && (
+          <>
+            <label className="text-xs">{t('perDeal')}<input className={inputCls} dir="ltr" inputMode="numeric" value={perDeal} onChange={(e) => setPerDeal(e.target.value)} /></label>
+            <label className="text-xs">{t('total')}<input className={inputCls} dir="ltr" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value)} /></label>
+          </>
+        )}
+        <label className="text-xs">{t('alias')}<input className={inputCls} dir="ltr" value={alias} onChange={(e) => setAlias(e.target.value)} /></label>
+        <label className="text-xs">{t('mode')}
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value as SigningMode)}>
+            <option value="distributed">{t('m_distributed')}</option>
+            <option value="single">{t('m_single')}</option>
+          </select>
+        </label>
+      </div>
+      {!validAlias(alias) && <p className="mt-2 text-xs text-red-300">❌ {t('badAlias')}</p>}
+      <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs">
+        <p>{t(fx.does as Key)}</p>
+        {fx.keeps && <p className="text-muted-foreground">{t(fx.keeps as Key)}</p>}
+      </div>
+      {cmds ? (
+        <div className="mt-3">
+          <code className="block overflow-x-auto whitespace-pre rounded-lg bg-background p-2 font-mono text-[11px]" dir="ltr">{cmds}</code>
+          <div className="mt-2"><Btn small kind="ghost" onClick={copy}>{copied ? t('copied') : t('copy')}</Btn></div>
+        </div>
+      ) : <p className="mt-3 text-xs text-muted-foreground">{t('fill')}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">{t('drill')}</p>
+    </Card>
+  );
+}

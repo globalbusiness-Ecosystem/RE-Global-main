@@ -14,6 +14,7 @@ import WalletGatePanel from './wallet-gate-panel';
 import DealReconcilePanel from './deal-reconcile-panel';
 import TtlPanel from './ttl-panel';
 import AuditSurfacePanel from './audit-surface-panel';
+import EmergencyPanel from './emergency-panel';
 import { ContractLabPage } from './lab-contract-pages';
 import SubTabs from './sub-tabs';
 import { adminApi, UnauthorizedError } from './admin-ui';
@@ -65,6 +66,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
           render: () => <ContractLabPage key={r.contractId} contractId={r.contractId} onUnauthorized={u} />,
         })),
         { id: 'ttl', icon: '⏳', label: 'صلاحية التخزين', group: 'contracts', render: () => <TtlPanel onUnauthorized={u} /> },
+        { id: 'emergency', icon: '🛑', label: 'الإيقاف الطارئ', group: 'contracts', render: () => <EmergencyPanel onUnauthorized={u} /> },
         { id: 'lab', icon: '🧪', label: 'المعمل', group: 'lab', render: () => <SecurityLabPanel onUnauthorized={u} /> },
         { id: 'perms', icon: '🛡️', label: 'الصلاحيات والمحكّمين', group: 'lab', render: () => <PermissionsPanel onUnauthorized={u} /> },
         { id: 'audit', icon: '🧾', label: 'خريطة المدقّق', group: 'lab', render: () => <AuditSurfacePanel /> },
