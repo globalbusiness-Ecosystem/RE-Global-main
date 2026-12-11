@@ -5,7 +5,7 @@ import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Ac
 import { reviewArbiters } from '@/lib/arbiter-review';
 import { isContractId, validAlias, type SigningMode } from '@/lib/escrow-config';
 import { capsCheck } from '@/lib/token-state';
-import { watchNotes } from '@/lib/queue-watch';
+import { fmtEta, watchNotes } from '@/lib/queue-watch';
 import type { Settings } from '@/lib/instance-state';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
@@ -29,7 +29,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
   const [cfg, setCfg] = useState<{ cid: string; read: string; now: number; settings: Settings | null } | null>(null);
-  const [tok, setTok] = useState<{ key: string; read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null } | null>(null);
+  const [tok, setTok] = useState<{ key: string; read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null; now: number; queued: { perDeal: string; total: string; eta: number } | null } | null>(null);
   const [live, setLive] = useState<{ cid: string; read: string; paused: boolean | null } | 'checking' | null>(null);
 
   useEffect(() => {
@@ -75,9 +75,9 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   useEffect(() => {
     if (!tokKey) return;
     let stale = false;
-    adminApi<{ read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null }>('/api/admin/token-state', { method: 'POST', body: JSON.stringify({ contractId: rowId, token: tokenId }) })
-      .then((d) => { if (!stale) setTok({ key: tokKey, read: d.read, listed: d.listed, perDeal: d.perDeal, total: d.total, paused: d.paused }); })
-      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else if (!stale) setTok({ key: tokKey, read: 'unreachable', listed: false, perDeal: null, total: null, paused: null }); });
+    adminApi<{ read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null; now: number; queued: { perDeal: string; total: string; eta: number } | null }>('/api/admin/token-state', { method: 'POST', body: JSON.stringify({ contractId: rowId, token: tokenId }) })
+      .then((d) => { if (!stale) setTok({ key: tokKey, read: d.read, listed: d.listed, perDeal: d.perDeal, total: d.total, paused: d.paused, now: d.now, queued: d.queued }); })
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else if (!stale) setTok({ key: tokKey, read: 'unreachable', listed: false, perDeal: null, total: null, paused: null, now: 0, queued: null }); });
     return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokKey]);
@@ -160,6 +160,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
           {!shownTok ? <p>{t('st_checking')}</p> : shownTok.read !== 'ok' ? <p>{t('st_unknown')}</p> : info ? (
             <p>{t('tk_caps', { p: String(info.perDeal), t: String(info.total) })} · <Badge tone={info.paused ? 'red' : 'green'}>{t(info.paused ? 'st_paused' : 'st_running')}</Badge></p>
           ) : null}
+          {shownTok && shownTok.read === 'ok' && shownTok.queued && <p className="text-amber-300">⚠️ {t(shownTok.queued.eta <= shownTok.now ? 'tq_ready' : 'tq_waiting', { when: fmtEta(shownTok.queued.eta), p: shownTok.queued.perDeal, t: shownTok.queued.total })}</p>}
           {tokNote.map((k) => <p key={k} className={k === 'cc_ok' ? 'text-green-300' : 'text-amber-300'}>{k === 'cc_ok' ? '✓' : 'ℹ️'} {t(k)}</p>)}
         </div>
       )}

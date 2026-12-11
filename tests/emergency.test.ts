@@ -26,7 +26,7 @@ const argsOf = (cmds: string[] | null): unknown => {
 
 describe('the functions it calls are in the contracts, and need the quorum', () => {
   it('set_paused, set_token_paused and lower_caps of the deal contract, and set_paused of the shares contract, all need the arbiter quorum', () => {
-    for (const n of ['set_paused', 'set_token_paused', 'lower_caps']) { expect(deal[n].auth, n).toBe('quorum'); expect(deal[n].checkBeforeWrites, n).toBe(true); }
+    for (const n of ['set_paused', 'set_token_paused', 'lower_caps', 'cancel_token']) { expect(deal[n].auth, n).toBe('quorum'); expect(deal[n].checkBeforeWrites, n).toBe(true); }
     expect(shares.set_paused.auth).toBe('quorum'); expect(shares.set_paused.checkBeforeWrites).toBe(true);
     for (const c of [deal, shares]) { expect(c.cancel_arbiters.auth).toBe('quorum'); expect(c.cancel_arbiters.checkBeforeWrites).toBe(true); }
   });
@@ -58,7 +58,7 @@ describe('the commands', () => {
     expect(argsOf(emergencyCommands({ ...base, action: 'lower_caps', kind: 'deal', token: T, perDeal: '100', total: '1000' }))).toEqual([['address', T], ['i128', '100'], ['i128', '1000'], ['vec:address', '@signers']]);
   });
   it('the arguments are ones the signing script accepts, in the order of the contract', () => {
-    for (const [action, spec] of [['pause', 2], ['pause_token', 3], ['lower_caps', 4], ['cancel_queue', 1]] as const) {
+    for (const [action, spec] of [['pause', 2], ['pause_token', 3], ['lower_caps', 4], ['cancel_queue', 1], ['cancel_token_queue', 2]] as const) {
       const cmds = emergencyCommands({ ...base, action, kind: 'deal', token: T, perDeal: '5', total: '50' });
       const args = buildArgs(argsOf(cmds), [A1, A2]);
       expect(args.length, action).toBe(spec);
@@ -70,6 +70,13 @@ describe('the commands', () => {
       expect(argsOf(cmds)).toEqual([['vec:address', '@signers']]);
       expect(cmds!.join('\n')).toContain(`prepare ${C} cancel_arbiters`);
     }
+  });
+  it('cancelling a waiting token change calls cancel_token with the token and the signers, and needs a token', () => {
+    const cmds = emergencyCommands({ ...base, action: 'cancel_token_queue', kind: 'deal', token: T });
+    expect(argsOf(cmds)).toEqual([['address', T], ['vec:address', '@signers']]);
+    expect(cmds!.join('\n')).toContain(`prepare ${C} cancel_token`);
+    expect(emergencyCommands({ ...base, action: 'cancel_token_queue', kind: 'deal' })).toBeNull();
+    expect(emergencyCommands({ ...base, action: 'cancel_token_queue', kind: 'shares', token: T })).toBeNull();
   });
   it('in the single mode it uses the invoke script with the signers variables', () => {
     const cmds = emergencyCommands({ ...base, mode: 'single', action: 'pause', kind: 'deal' })!.join('\n');
@@ -86,7 +93,7 @@ describe('the commands', () => {
     for (const [p, t] of [['0', '10'], ['10', '5'], ['1.5', '10'], ['-1', '10'], ['', '10'], ['5', '']]) expect(emergencyCommands({ ...base, action: 'lower_caps', kind: 'deal', token: T, perDeal: p, total: t }), `${p}/${t}`).toBeNull();
   });
   it('which actions need a token', () => {
-    expect(ACTIONS.filter(needsToken)).toEqual(['pause_token', 'resume_token', 'lower_caps']);
+    expect(ACTIONS.filter(needsToken)).toEqual(['pause_token', 'resume_token', 'lower_caps', 'cancel_token_queue']);
   });
 });
 

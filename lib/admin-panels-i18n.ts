@@ -2340,6 +2340,10 @@ export const EMRG = {
   a_cancel_queue: { ar: 'إلغاء التغيير المنتظر', en: 'Cancel the waiting change' },
   x_cancel_queue_deal: { ar: 'بيمسح تغيير المحكّمين المنتظر قبل ما يتنفّذ. مبيغيّرش المحكّمين الحاليين.', en: 'Removes the waiting arbiter change before it applies. It does not change the current arbiters.' },
   x_cancel_queue_shares: { ar: 'بيمسح تغيير المحكّمين المنتظر قبل ما يتنفّذ. مبيغيّرش المحكّمين الحاليين.', en: 'Removes the waiting arbiter change before it applies. It does not change the current arbiters.' },
+  tq_waiting: { ar: 'فيه تغيير منتظر للتوكن ده (حد الصفقة {p} · الحد الكلي {t}) وهيتنفّذ لوحده بعد {when} لو النصاب ما لغاش. لو مش متوقّعه استخدم «إلغاء تغيير التوكن المنتظر».', en: 'A change of this token is waiting (per deal cap {p} · total cap {t}) and applies by itself after {when} unless the quorum cancels it. If you do not expect it, use "Cancel the waiting token change".' },
+  tq_ready: { ar: 'تغيير التوكن المنتظر (حد الصفقة {p} · الحد الكلي {t}) مدته خلصت: أي حد ممكن ينفّذه دلوقتي. لو مش متوقّعه الغيه فوراً.', en: 'The waiting token change (per deal cap {p} · total cap {t}) has run out its wait: anyone can apply it now. If you do not expect it, cancel it at once.' },
+  a_cancel_token_queue: { ar: 'إلغاء تغيير التوكن المنتظر', en: 'Cancel the waiting token change' },
+  x_cancel_token_queue_deal: { ar: 'بيمسح تغيير حدود التوكن (أو تسجيله) المنتظر قبل ما يتنفّذ. الحدود الحالية بتفضل زي ما هي.', en: 'Removes the waiting change of the token caps (or its listing) before it applies. The current caps stay as they are.' },
   drill: { ar: 'جرّب إيقاف وتشغيل على عقد التجارب الأول، وابقى عارف مين يوقّع وبسرعة قد إيه، قبل ما تحتاجه فعلاً.', en: 'Practise a pause and resume on the test contract first, and know who signs and how fast, before you really need it.' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;

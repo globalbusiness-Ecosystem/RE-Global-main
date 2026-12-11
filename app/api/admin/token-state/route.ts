@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true, contractId, token, read: r.read, listed: r.listed,
       perDeal: r.info ? r.info.perDeal.toString() : null, total: r.info ? r.info.total.toString() : null, paused: r.info ? r.info.paused : null,
+      now: Math.floor(Date.now() / 1000), queued: r.queued ? { perDeal: r.queued.perDeal.toString(), total: r.queued.total.toString(), eta: r.queued.eta } : null,
     }, { headers: HEADERS });
   } catch (err) {
     console.error('[admin/token-state] error:', err);
