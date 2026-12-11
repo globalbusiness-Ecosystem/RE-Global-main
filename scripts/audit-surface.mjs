@@ -1,21 +1,27 @@
-// Writes docs/AUDIT-SURFACE.md from the Rust source of the two contracts that hold money or shares. Run it after any change to a contract:
-//   node scripts/audit-surface.mjs          writes the file
-//   node scripts/audit-surface.mjs --check  exits 1 when the file on disk is out of date (nothing is written)
+// Writes docs/AUDIT-SURFACE.md and lib/audit-surface.generated.json (the admin screen reads the JSON) from the Rust source of the two contracts
+// that hold money or shares. Run it after any change to a contract:
+//   node scripts/audit-surface.mjs          writes both files
+//   node scripts/audit-surface.mjs --check  exits 1 when a file on disk is out of date (nothing is written)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { surfaceMarkdown } from './audit-surface-lib.mjs';
+import { surfaceData, surfaceMarkdown } from './audit-surface-lib.mjs';
 
 const CONTRACTS = [
   { name: 'Deal contract', path: 'contracts/deal/src/lib.rs' },
   { name: 'Shares contract', path: 'contracts/shares/src/lib.rs' },
+].map((c) => ({ ...c, src: readFileSync(c.path, 'utf8') }));
+const OUT = [
+  ['docs/AUDIT-SURFACE.md', surfaceMarkdown(CONTRACTS)],
+  ['lib/audit-surface.generated.json', JSON.stringify(surfaceData(CONTRACTS), null, 2) + '\n'],
 ];
-const text = surfaceMarkdown(CONTRACTS.map((c) => ({ ...c, src: readFileSync(c.path, 'utf8') })));
-const target = 'docs/AUDIT-SURFACE.md';
 if (process.argv.includes('--check')) {
-  let now = '';
-  try { now = readFileSync(target, 'utf8'); } catch { /* missing counts as stale */ }
-  if (now !== text) { console.error(target + ' is out of date: run node scripts/audit-surface.mjs'); process.exit(1); }
-  console.log(target + ' is up to date');
+  let stale = false;
+  for (const [file, text] of OUT) {
+    let now = '';
+    try { now = readFileSync(file, 'utf8'); } catch { /* missing counts as stale */ }
+    if (now !== text) { console.error(file + ' is out of date: run node scripts/audit-surface.mjs'); stale = true; }
+  }
+  if (stale) process.exit(1);
+  console.log('docs and screen data are up to date');
 } else {
-  writeFileSync(target, text);
-  console.log('wrote ' + target + ' (' + text.length + ' bytes)');
+  for (const [file, text] of OUT) { writeFileSync(file, text); console.log('wrote ' + file + ' (' + text.length + ' bytes)'); }
 }

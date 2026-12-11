@@ -1,0 +1,633 @@
+{
+  "contracts": [
+    {
+      "name": "Deal contract",
+      "path": "contracts/deal/src/lib.rs",
+      "entries": [
+        {
+          "name": "__constructor",
+          "auth": "deploy",
+          "writes": true,
+          "doc": "Runs once, when the contract is deployed. Sets the arbiters and the threshold. No token is allowed until one is queued and applied."
+        },
+        {
+          "name": "create",
+          "auth": "caller",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "fund",
+          "auth": "caller",
+          "writes": true,
+          "doc": "The buyer deposits exactly the price. A pause stops this; a lower cap does not."
+        },
+        {
+          "name": "approve",
+          "auth": "caller",
+          "writes": true,
+          "doc": "The buyer or the lead payee agrees to release one milestone. Only before the deadline, and not during a dispute."
+        },
+        {
+          "name": "release",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may call this once both agreed on that milestone: the money goes only to the payees and the fee address fixed in the deal."
+        },
+        {
+          "name": "refund",
+          "auth": "caller",
+          "writes": true,
+          "doc": "The lead payee may return everything still open to the buyer at any time (always safe for the buyer). The buyer may take back, after the deadline, the open milestones that both sides have not agreed on."
+        },
+        {
+          "name": "dispute",
+          "auth": "caller",
+          "writes": true,
+          "doc": "The buyer or the lead payee freezes the milestones not yet released, before the deadline. Only the arbiters, or the 60 days, can then decide."
+        },
+        {
+          "name": "resolve",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "The arbiter threshold divides the frozen money: `buyer_part` back to the buyer (0 up to all of it), the rest to the payees by their shares. There is no other recipient to choose."
+        },
+        {
+          "name": "expire_dispute",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may call this 60 days after a dispute if the arbiters did not decide: the frozen money is split half and half (the buyer gets the odd unit), the payees' half by their shares. A missing arbiter can never keep money locked forever."
+        },
+        {
+          "name": "cancel",
+          "auth": "conditional",
+          "writes": true,
+          "doc": "A deal that was never funded can be dropped: by the buyer at any time, by anyone after its deadline. It frees its place under the caps."
+        },
+        {
+          "name": "set_paused",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Stops new deals and new deposits only. Approve, release, refund, dispute, resolve, expire and cancel always work."
+        },
+        {
+          "name": "set_token_paused",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "The same, for one token only."
+        },
+        {
+          "name": "lower_caps",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Lowers the caps of a token at once. It can only lower, and it never touches a deal that already exists."
+        },
+        {
+          "name": "queue_token",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Queues a new token, or new (higher) caps for a listed one. It is applied only after the timelock."
+        },
+        {
+          "name": "cancel_token",
+          "auth": "quorum",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "apply_token",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may apply a queued token once the timelock has passed."
+        },
+        {
+          "name": "queue_arbiters",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Queues a new arbiter set. It can be applied only after the timelock."
+        },
+        {
+          "name": "cancel_arbiters",
+          "auth": "quorum",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "apply_arbiters",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may apply a queued change once the timelock has passed."
+        },
+        {
+          "name": "get",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "count",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "locked",
+          "auth": "none",
+          "writes": false,
+          "doc": "What the open deals of a token still owe or may still ask for (created deals count too: they hold a place under the caps)."
+        },
+        {
+          "name": "token_info",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "queued_token",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "arbiters",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "threshold",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "paused",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "queued",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        }
+      ],
+      "anyone": [
+        "release",
+        "expire_dispute",
+        "cancel",
+        "apply_token",
+        "apply_arbiters"
+      ],
+      "quorum": [
+        "resolve",
+        "set_paused",
+        "set_token_paused",
+        "lower_caps",
+        "queue_token",
+        "cancel_token",
+        "queue_arbiters",
+        "cancel_arbiters"
+      ],
+      "codeChange": [],
+      "constants": [
+        {
+          "name": "MAX_FEE_BPS",
+          "type": "u32",
+          "value": "500",
+          "note": ""
+        },
+        {
+          "name": "MIN_DEADLINE_SECS",
+          "type": "u64",
+          "value": "60",
+          "note": ""
+        },
+        {
+          "name": "MAX_DEADLINE_SECS",
+          "type": "u64",
+          "value": "180 * 24 * 60 * 60",
+          "note": ""
+        },
+        {
+          "name": "TIMELOCK_SECS",
+          "type": "u64",
+          "value": "48 * 60 * 60",
+          "note": ""
+        },
+        {
+          "name": "DISPUTE_EXPIRY_SECS",
+          "type": "u64",
+          "value": "60 * 24 * 60 * 60",
+          "note": ""
+        },
+        {
+          "name": "MAX_ARBITERS",
+          "type": "u32",
+          "value": "9",
+          "note": ""
+        },
+        {
+          "name": "MAX_PAYEES",
+          "type": "u32",
+          "value": "8",
+          "note": ""
+        },
+        {
+          "name": "MAX_MILESTONES",
+          "type": "u32",
+          "value": "10",
+          "note": ""
+        },
+        {
+          "name": "DAY",
+          "type": "u32",
+          "value": "17_280",
+          "note": "ledgers per day (5 s)"
+        },
+        {
+          "name": "TTL_MIN",
+          "type": "u32",
+          "value": "30 * DAY",
+          "note": ""
+        },
+        {
+          "name": "TTL_MAX",
+          "type": "u32",
+          "value": "365 * DAY",
+          "note": ""
+        }
+      ],
+      "errors": [
+        {
+          "name": "BadAmount",
+          "code": 1
+        },
+        {
+          "name": "FeeTooHigh",
+          "code": 2
+        },
+        {
+          "name": "BadDeadline",
+          "code": 3
+        },
+        {
+          "name": "SamePerson",
+          "code": 4
+        },
+        {
+          "name": "Paused",
+          "code": 5
+        },
+        {
+          "name": "NotFound",
+          "code": 6
+        },
+        {
+          "name": "WrongState",
+          "code": 7
+        },
+        {
+          "name": "NotParty",
+          "code": 8
+        },
+        {
+          "name": "TooLate",
+          "code": 9
+        },
+        {
+          "name": "TooEarly",
+          "code": 10
+        },
+        {
+          "name": "NotAgreed",
+          "code": 11
+        },
+        {
+          "name": "BadSigners",
+          "code": 12
+        },
+        {
+          "name": "BadConfig",
+          "code": 13
+        },
+        {
+          "name": "NothingQueued",
+          "code": 14
+        },
+        {
+          "name": "Overflow",
+          "code": 15
+        },
+        {
+          "name": "BadPayees",
+          "code": 16
+        },
+        {
+          "name": "BadMilestones",
+          "code": 17
+        },
+        {
+          "name": "TokenNotAllowed",
+          "code": 18
+        },
+        {
+          "name": "OverCap",
+          "code": 19
+        }
+      ],
+      "keys": [
+        "Arbiters",
+        "Threshold",
+        "Paused",
+        "Count",
+        "Queued",
+        "Deal(u64)",
+        "Token(Address)",
+        "QToken(Address)",
+        "Committed(Address)"
+      ]
+    },
+    {
+      "name": "Shares contract",
+      "path": "contracts/shares/src/lib.rs",
+      "entries": [
+        {
+          "name": "__constructor",
+          "auth": "deploy",
+          "writes": true,
+          "doc": "Runs once, when the contract is deployed. Fixes every setting of the property and gives the whole supply to the issuer."
+        },
+        {
+          "name": "name",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "symbol",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "decimals",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "total_supply",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "balance",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "params",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "transfer",
+          "auth": "caller",
+          "writes": true,
+          "doc": "Moves shares. The sender signs. The rules of this property apply: trading date, who may receive, holder cap, pause."
+        },
+        {
+          "name": "deposit_income",
+          "auth": "caller",
+          "writes": true,
+          "doc": "Anyone may add income in one of the income tokens. The fee fixed at creation goes to the fee address, the rest is shared by all shares. A leftover smaller than one share unit is kept and added to the next deposit."
+        },
+        {
+          "name": "claimable",
+          "auth": "none",
+          "writes": false,
+          "doc": "What the holder can take now in one token."
+        },
+        {
+          "name": "claim",
+          "auth": "caller",
+          "writes": true,
+          "doc": "The holder takes what they are owed in one token. Always works: not stopped by the pause or by the allowlist."
+        },
+        {
+          "name": "allow",
+          "auth": "quorum",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "disallow",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Stops an address from receiving more shares. Its shares and its income stay untouched."
+        },
+        {
+          "name": "is_allowed",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "set_paused",
+          "auth": "quorum",
+          "writes": true,
+          "doc": "Stops transfers and new income only. Claiming always works."
+        },
+        {
+          "name": "queue_arbiters",
+          "auth": "quorum",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "cancel_arbiters",
+          "auth": "quorum",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "apply_arbiters",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may apply a queued change once the timelock has passed."
+        },
+        {
+          "name": "arbiters",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "threshold",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "paused",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "queued",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        }
+      ],
+      "anyone": [
+        "apply_arbiters"
+      ],
+      "quorum": [
+        "allow",
+        "disallow",
+        "set_paused",
+        "queue_arbiters",
+        "cancel_arbiters"
+      ],
+      "codeChange": [],
+      "constants": [
+        {
+          "name": "MAX_FEE_BPS",
+          "type": "u32",
+          "value": "500",
+          "note": ""
+        },
+        {
+          "name": "TIMELOCK_SECS",
+          "type": "u64",
+          "value": "48 * 60 * 60",
+          "note": ""
+        },
+        {
+          "name": "MAX_ARBITERS",
+          "type": "u32",
+          "value": "9",
+          "note": ""
+        },
+        {
+          "name": "MAX_INCOME_TOKENS",
+          "type": "u32",
+          "value": "5",
+          "note": ""
+        },
+        {
+          "name": "MAX_DECIMALS",
+          "type": "u32",
+          "value": "7",
+          "note": ""
+        },
+        {
+          "name": "MAX_BATCH",
+          "type": "u32",
+          "value": "50",
+          "note": ""
+        },
+        {
+          "name": "MAX_SUPPLY",
+          "type": "i128",
+          "value": "1_000_000_000_000_000_000",
+          "note": ""
+        },
+        {
+          "name": "SCALE",
+          "type": "i128",
+          "value": "1_000_000_000_000",
+          "note": ""
+        },
+        {
+          "name": "DAY",
+          "type": "u32",
+          "value": "17_280",
+          "note": "ledgers per day (5 s)"
+        },
+        {
+          "name": "TTL_MIN",
+          "type": "u32",
+          "value": "30 * DAY",
+          "note": ""
+        },
+        {
+          "name": "TTL_MAX",
+          "type": "u32",
+          "value": "365 * DAY",
+          "note": ""
+        }
+      ],
+      "errors": [
+        {
+          "name": "BadAmount",
+          "code": 1
+        },
+        {
+          "name": "BadConfig",
+          "code": 2
+        },
+        {
+          "name": "Paused",
+          "code": 3
+        },
+        {
+          "name": "NoBalance",
+          "code": 4
+        },
+        {
+          "name": "NotAllowed",
+          "code": 5
+        },
+        {
+          "name": "OverCap",
+          "code": 6
+        },
+        {
+          "name": "TooEarly",
+          "code": 7
+        },
+        {
+          "name": "UnknownToken",
+          "code": 8
+        },
+        {
+          "name": "BadSigners",
+          "code": 9
+        },
+        {
+          "name": "NothingQueued",
+          "code": 10
+        },
+        {
+          "name": "Overflow",
+          "code": 11
+        },
+        {
+          "name": "SamePerson",
+          "code": 12
+        }
+      ],
+      "keys": [
+        "Params",
+        "Arbiters",
+        "Threshold",
+        "Paused",
+        "Queued",
+        "Bal(Address)",
+        "Allowed(Address)",
+        "Acc(Address)",
+        "Dust(Address)",
+        "Paid(Address, Address)",
+        "Owed(Address, Address)"
+      ]
+    }
+  ]
+}

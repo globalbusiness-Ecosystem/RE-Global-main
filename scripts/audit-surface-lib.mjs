@@ -79,3 +79,24 @@ export function surfaceMarkdown(contracts) {
   }
   return out.join('\n') + '\n';
 }
+
+/** The same facts as surfaceMarkdown, as plain data for the admin screen (written to lib/audit-surface.generated.json). */
+export function surfaceData(contracts) {
+  return {
+    contracts: contracts.map((c) => {
+      const eps = parseEntryPoints(c.src);
+      const names = (f) => eps.filter(f).map((e) => e.name);
+      return {
+        name: c.name,
+        path: c.path,
+        entries: eps.map((e) => ({ name: e.name, auth: e.auth, writes: e.writes, doc: cell(e.doc) })),
+        anyone: names((e) => e.writes && (e.auth === 'none' || e.auth === 'conditional')),
+        quorum: names((e) => e.auth === 'quorum'),
+        codeChange: names((e) => /upgrade|update_current_contract_wasm|set_wasm/.test(e.name)),
+        constants: parseConstants(c.src).map((k) => ({ name: k.name, type: k.type, value: cell(k.value), note: cell(k.note) })),
+        errors: parseErrors(c.src),
+        keys: parseKeys(c.src),
+      };
+    }),
+  };
+}
