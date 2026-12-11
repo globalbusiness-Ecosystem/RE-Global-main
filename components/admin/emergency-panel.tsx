@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Action } from '@/lib/emergency';
 import { reviewArbiters } from '@/lib/arbiter-review';
-import { validAlias, type SigningMode } from '@/lib/escrow-config';
+import { isContractId, validAlias, type SigningMode } from '@/lib/escrow-config';
+import { capsCheck } from '@/lib/token-state';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
@@ -25,6 +26,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const [mode, setMode] = useState<SigningMode>('distributed');
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
+  const [tok, setTok] = useState<{ key: string; read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null } | null>(null);
   const [live, setLive] = useState<{ cid: string; read: string; paused: boolean | null } | 'checking' | null>(null);
 
   useEffect(() => {
@@ -53,6 +55,30 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const shown = live && live !== 'checking' && live.cid === rowId ? live : null; // null while reading
   const known = shown && shown.read === 'ok' && shown.paused !== null ? shown.paused : null;
   const stateKey: Key = !shown ? 'st_checking' : shown.read === 'not_found' ? 'st_not_found' : known === null ? 'st_unknown' : known ? 'st_paused' : 'st_running';
+  const tokenId = token.trim();
+  const tokenOn = kind === 'deal' && needsToken(act) && isContractId(tokenId);
+  const tokKey = tokenOn ? `${rowId}|${tokenId}` : '';
+  useEffect(() => {
+    if (!tokKey) return;
+    let stale = false;
+    adminApi<{ read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null }>('/api/admin/token-state', { method: 'POST', body: JSON.stringify({ contractId: rowId, token: tokenId }) })
+      .then((d) => { if (!stale) setTok({ key: tokKey, read: d.read, listed: d.listed, perDeal: d.perDeal, total: d.total, paused: d.paused }); })
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else if (!stale) setTok({ key: tokKey, read: 'unreachable', listed: false, perDeal: null, total: null, paused: null }); });
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tokKey]);
+  const shownTok = tok && tok.key === tokKey ? tok : null;
+  // undefined: not read (yet, or the network did not answer). null: the contract does not list the token. Otherwise its caps and switch.
+  const info = shownTok && shownTok.read === 'ok' ? (shownTok.listed && shownTok.perDeal && shownTok.total && shownTok.paused !== null ? { perDeal: BigInt(shownTok.perDeal), total: BigInt(shownTok.total), paused: shownTok.paused } : null) : undefined;
+  const tokNote: Key[] = [];
+  if (tokenOn && info !== undefined) {
+    if (info === null) tokNote.push('tk_not_listed');
+    else {
+      if (act === 'pause_token' && info.paused) tokNote.push('tk_already_paused');
+      if (act === 'resume_token' && !info.paused) tokNote.push('tk_already_running');
+      if (act === 'lower_caps') { const c = capsCheck(info, perDeal.trim(), total.trim()); if (c) tokNote.push(`cc_${c}` as Key); }
+    }
+  }
   const sameState: Key | null = known === null ? null : act === 'pause' && known ? 'st_already_paused' : act === 'resume' && !known ? 'st_already_running' : null;
 
   const copy = async () => { try { await navigator.clipboard.writeText(cmds); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ } };
@@ -104,6 +130,15 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
         <Btn small kind="ghost" onClick={() => void check(rowId)}>{t('refresh')}</Btn>
       </div>
       {sameState && <p className="mt-2 text-xs text-amber-300">ℹ️ {t(sameState)}</p>}
+      {tokenOn && (
+        <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs" role="status">
+          <p className="text-muted-foreground">{t('tk_title')}</p>
+          {!shownTok ? <p>{t('st_checking')}</p> : shownTok.read !== 'ok' ? <p>{t('st_unknown')}</p> : info ? (
+            <p>{t('tk_caps', { p: String(info.perDeal), t: String(info.total) })} · <Badge tone={info.paused ? 'red' : 'green'}>{t(info.paused ? 'st_paused' : 'st_running')}</Badge></p>
+          ) : null}
+          {tokNote.map((k) => <p key={k} className={k === 'cc_ok' ? 'text-green-300' : 'text-amber-300'}>{k === 'cc_ok' ? '✓' : 'ℹ️'} {t(k)}</p>)}
+        </div>
+      )}
       <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs">
         <p>{t(fx.does as Key)}</p>
         {fx.keeps && <p className="text-muted-foreground">{t(fx.keeps as Key)}</p>}
