@@ -25,6 +25,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const [mode, setMode] = useState<SigningMode>('distributed');
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
+  const [live, setLive] = useState<{ cid: string; read: string; paused: boolean | null } | 'checking' | null>(null);
 
   useEffect(() => {
     adminApi<{ contracts: DeployedContract[] }>('/api/admin/deployed-contracts').then((d) => setRows(d.contracts))
@@ -39,6 +40,20 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const cmds = useMemo(() => (row ? emergencyCommands({ action: act, kind, cfg: { arbiters: row.arbiters, threshold: row.threshold }, contractId: row.contractId, token: token.trim(), perDeal: perDeal.trim(), total: total.trim(), alias, mode })?.join('\n') ?? '' : ''), [row, act, kind, token, perDeal, total, alias, mode]);
   const findings = useMemo(() => (row ? reviewArbiters([row]).filter((f) => f.id !== 'shared_signer') : []), [row]);
   const fx = effectKeys(act, kind);
+  const rowId = row?.contractId ?? '';
+
+  const check = async (id: string) => {
+    setLive('checking');
+    try {
+      const d = await adminApi<{ read: string; paused: boolean | null }>('/api/admin/contract-paused', { method: 'POST', body: JSON.stringify({ contractId: id }) });
+      setLive({ cid: id, read: d.read, paused: d.paused });
+    } catch (e) { if (e instanceof UnauthorizedError) onUnauthorized(); else setLive({ cid: id, read: 'unreachable', paused: null }); }
+  };
+  useEffect(() => { if (rowId) void check(rowId); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [rowId]);
+  const shown = live && live !== 'checking' && live.cid === rowId ? live : null; // null while reading
+  const known = shown && shown.read === 'ok' && shown.paused !== null ? shown.paused : null;
+  const stateKey: Key = !shown ? 'st_checking' : shown.read === 'not_found' ? 'st_not_found' : known === null ? 'st_unknown' : known ? 'st_paused' : 'st_running';
+  const sameState: Key | null = known === null ? null : act === 'pause' && known ? 'st_already_paused' : act === 'resume' && !known ? 'st_already_running' : null;
 
   const copy = async () => { try { await navigator.clipboard.writeText(cmds); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ } };
 
@@ -83,6 +98,12 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
         </label>
       </div>
       {!validAlias(alias) && <p className="mt-2 text-xs text-red-300">❌ {t('badAlias')}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-input p-3 text-xs" role="status">
+        <span className="text-muted-foreground">{t('state')}:</span>
+        <Badge tone={known === null ? 'gold' : known ? 'red' : 'green'}>{t(stateKey)}</Badge>
+        <Btn small kind="ghost" onClick={() => void check(rowId)}>{t('refresh')}</Btn>
+      </div>
+      {sameState && <p className="mt-2 text-xs text-amber-300">ℹ️ {t(sameState)}</p>}
       <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs">
         <p>{t(fx.does as Key)}</p>
         {fx.keeps && <p className="text-muted-foreground">{t(fx.keeps as Key)}</p>}

@@ -96,6 +96,6 @@ describe('the screen', () => {
   it('is a tab of the escrow section, builds text only and never sends', () => {
     expect(read('components/admin/escrow-tab.tsx')).toContain('<EmergencyPanel onUnauthorized={u} />');
     const p = read('components/admin/emergency-panel.tsx');
-    expect(p).toContain("'/api/admin/deployed-contracts'"); expect(p).not.toMatch(/method:|sendTransaction|signTransaction|Keypair/);
+    expect(p).toContain("'/api/admin/deployed-contracts'"); expect(p.match(/method:/g)?.length).toBe(1); expect(p).toContain("'/api/admin/contract-paused', { method: 'POST'"); expect(p).not.toMatch(/sendTransaction|signTransaction|Keypair/);
   });
 });
