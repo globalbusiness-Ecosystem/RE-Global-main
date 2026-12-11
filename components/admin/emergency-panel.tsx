@@ -5,6 +5,8 @@ import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Ac
 import { reviewArbiters } from '@/lib/arbiter-review';
 import { isContractId, validAlias, type SigningMode } from '@/lib/escrow-config';
 import { capsCheck } from '@/lib/token-state';
+import { watchNotes } from '@/lib/queue-watch';
+import type { Settings } from '@/lib/instance-state';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
@@ -26,6 +28,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const [mode, setMode] = useState<SigningMode>('distributed');
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
+  const [cfg, setCfg] = useState<{ cid: string; read: string; now: number; settings: Settings | null } | null>(null);
   const [tok, setTok] = useState<{ key: string; read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null } | null>(null);
   const [live, setLive] = useState<{ cid: string; read: string; paused: boolean | null } | 'checking' | null>(null);
 
@@ -55,6 +58,17 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const shown = live && live !== 'checking' && live.cid === rowId ? live : null; // null while reading
   const known = shown && shown.read === 'ok' && shown.paused !== null ? shown.paused : null;
   const stateKey: Key = !shown ? 'st_checking' : shown.read === 'not_found' ? 'st_not_found' : known === null ? 'st_unknown' : known ? 'st_paused' : 'st_running';
+  useEffect(() => {
+    if (!rowId) return;
+    let stale = false;
+    adminApi<{ read: string; now: number; settings: Settings | null }>('/api/admin/contract-settings', { method: 'POST', body: JSON.stringify({ contractId: rowId }) })
+      .then((d) => { if (!stale) setCfg({ cid: rowId, read: d.read, now: d.now, settings: d.settings }); })
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else if (!stale) setCfg({ cid: rowId, read: 'unreachable', now: 0, settings: null }); });
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rowId]);
+  const shownCfg = cfg && cfg.cid === rowId ? cfg : null;
+  const notes = shownCfg && shownCfg.settings && row ? watchNotes(shownCfg.settings, { arbiters: row.arbiters, threshold: row.threshold }, shownCfg.now) : [];
   const tokenId = token.trim();
   const tokenOn = kind === 'deal' && needsToken(act) && isContractId(tokenId);
   const tokKey = tokenOn ? `${rowId}|${tokenId}` : '';
@@ -124,6 +138,16 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
         </label>
       </div>
       {!validAlias(alias) && <p className="mt-2 text-xs text-red-300">❌ {t('badAlias')}</p>}
+      <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs" role="status">
+        <p className="text-muted-foreground">{t('cfg_title')}</p>
+        {!shownCfg ? <p>{t('st_checking')}</p> : !shownCfg.settings ? <p>{t(shownCfg.read === 'not_found' ? 'st_not_found' : 'st_unknown')}</p> : (
+          <>
+            {shownCfg.settings.arbiters && shownCfg.settings.threshold !== null && <p>{t('cfg_live', { k: shownCfg.settings.threshold, n: shownCfg.settings.arbiters.length })}</p>}
+            {!shownCfg.settings.queued && <p className="text-muted-foreground">{t('w_none')}</p>}
+          </>
+        )}
+        {notes.map((n) => <p key={n.id} className="text-amber-300">⚠️ {t(`w_${n.id}` as Key, n.vars)}</p>)}
+      </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-input p-3 text-xs" role="status">
         <span className="text-muted-foreground">{t('state')}:</span>
         <Badge tone={known === null ? 'gold' : known ? 'red' : 'green'}>{t(stateKey)}</Badge>

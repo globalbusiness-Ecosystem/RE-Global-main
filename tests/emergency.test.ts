@@ -28,10 +28,11 @@ describe('the functions it calls are in the contracts, and need the quorum', () 
   it('set_paused, set_token_paused and lower_caps of the deal contract, and set_paused of the shares contract, all need the arbiter quorum', () => {
     for (const n of ['set_paused', 'set_token_paused', 'lower_caps']) { expect(deal[n].auth, n).toBe('quorum'); expect(deal[n].checkBeforeWrites, n).toBe(true); }
     expect(shares.set_paused.auth).toBe('quorum'); expect(shares.set_paused.checkBeforeWrites).toBe(true);
+    for (const c of [deal, shares]) { expect(c.cancel_arbiters.auth).toBe('quorum'); expect(c.cancel_arbiters.checkBeforeWrites).toBe(true); }
   });
   it('the shares contract has no per token pause and no caps to lower, so those actions are not offered for it', () => {
     expect(shares.set_token_paused).toBeUndefined(); expect(shares.lower_caps).toBeUndefined();
-    expect(actionsFor('shares')).toEqual(['pause', 'resume']);
+    expect(actionsFor('shares')).toEqual(['pause', 'resume', 'cancel_queue']);
     expect(actionsFor('deal')).toEqual([...ACTIONS]);
   });
   it('what the screen says a pause stops is what the contract comments say', () => {
@@ -57,10 +58,17 @@ describe('the commands', () => {
     expect(argsOf(emergencyCommands({ ...base, action: 'lower_caps', kind: 'deal', token: T, perDeal: '100', total: '1000' }))).toEqual([['address', T], ['i128', '100'], ['i128', '1000'], ['vec:address', '@signers']]);
   });
   it('the arguments are ones the signing script accepts, in the order of the contract', () => {
-    for (const [action, spec] of [['pause', 2], ['pause_token', 3], ['lower_caps', 4]] as const) {
+    for (const [action, spec] of [['pause', 2], ['pause_token', 3], ['lower_caps', 4], ['cancel_queue', 1]] as const) {
       const cmds = emergencyCommands({ ...base, action, kind: 'deal', token: T, perDeal: '5', total: '50' });
       const args = buildArgs(argsOf(cmds), [A1, A2]);
       expect(args.length, action).toBe(spec);
+    }
+  });
+  it('cancelling a waiting arbiter change calls cancel_arbiters with the signers only, for both contracts', () => {
+    for (const kind of ['deal', 'shares'] as const) {
+      const cmds = emergencyCommands({ ...base, action: 'cancel_queue', kind });
+      expect(argsOf(cmds)).toEqual([['vec:address', '@signers']]);
+      expect(cmds!.join('\n')).toContain(`prepare ${C} cancel_arbiters`);
     }
   });
   it('in the single mode it uses the invoke script with the signers variables', () => {
@@ -96,6 +104,6 @@ describe('the screen', () => {
   it('is a tab of the escrow section, builds text only and never sends', () => {
     expect(read('components/admin/escrow-tab.tsx')).toContain('<EmergencyPanel onUnauthorized={u} />');
     const p = read('components/admin/emergency-panel.tsx');
-    expect(p).toContain("'/api/admin/deployed-contracts'"); expect(p.match(/method:/g)?.length).toBe(2); expect(p).toContain("'/api/admin/token-state', { method: 'POST'"); expect(p).toContain("'/api/admin/contract-paused', { method: 'POST'"); expect(p).not.toMatch(/sendTransaction|signTransaction|Keypair/);
+    expect(p).toContain("'/api/admin/deployed-contracts'"); expect(p.match(/method:/g)?.length).toBe(3); expect(p).toContain("'/api/admin/contract-settings', { method: 'POST'"); expect(p).toContain("'/api/admin/token-state', { method: 'POST'"); expect(p).toContain("'/api/admin/contract-paused', { method: 'POST'"); expect(p).not.toMatch(/sendTransaction|signTransaction|Keypair/);
   });
 });

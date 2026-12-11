@@ -5,13 +5,13 @@ import { isContractId, signedCallCommands, validAlias, type EscrowConfig, type S
 // A pause stops only what is NEW (new deals, new deposits, new transfers): money already in a deal and every way out of it keeps working.
 // Pure: it builds text, holds no key and sends nothing.
 
-export const ACTIONS = ['pause', 'resume', 'pause_token', 'resume_token', 'lower_caps'] as const;
+export const ACTIONS = ['pause', 'resume', 'pause_token', 'resume_token', 'lower_caps', 'cancel_queue'] as const;
 export type Action = (typeof ACTIONS)[number];
 export type ContractKind = 'deal' | 'shares';
 
 export const needsToken = (a: Action): boolean => a === 'pause_token' || a === 'resume_token' || a === 'lower_caps';
-/** Which actions the contract has: the shares contract can only be paused and resumed. */
-export const actionsFor = (kind: ContractKind): Action[] => (kind === 'deal' ? [...ACTIONS] : ['pause', 'resume']);
+/** Which actions the contract has: the shares contract can be paused, resumed, and have a waiting arbiter change cancelled, but has no tokens to pause. */
+export const actionsFor = (kind: ContractKind): Action[] => (kind === 'deal' ? [...ACTIONS] : ['pause', 'resume', 'cancel_queue']);
 
 const AMOUNT = /^[1-9][0-9]{0,29}$/;
 
@@ -27,6 +27,7 @@ export function emergencyCommands(i: EmergencyInput): string[] | null {
   if (i.action === 'pause' || i.action === 'resume') {
     return signedCallCommands(i.cfg, i.contractId, 'set_paused', JSON.stringify([['bool', i.action === 'pause'], S]), i.alias, i.mode, i.aliases);
   }
+  if (i.action === 'cancel_queue') return signedCallCommands(i.cfg, i.contractId, 'cancel_arbiters', JSON.stringify([S]), i.alias, i.mode, i.aliases);
   if (!isContractId(i.token)) return null;
   if (i.action === 'pause_token' || i.action === 'resume_token') {
     return signedCallCommands(i.cfg, i.contractId, 'set_token_paused', JSON.stringify([['address', i.token], ['bool', i.action === 'pause_token'], S]), i.alias, i.mode, i.aliases);
