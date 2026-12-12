@@ -4,11 +4,13 @@ import type { AuditRecord, LabReport, Scenario } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { drillState, type DrillEntry } from '@/lib/drill';
 import { reviewArbiters } from '@/lib/arbiter-review';
+import { watchNotes } from '@/lib/queue-watch';
+import type { Settings } from '@/lib/instance-state';
 
 // One page that answers "can we go live?": it gathers what the lab, the contract list and the properties already say and shows what is still missing.
 // Pure: it reads facts the caller fetched and never touches the network, a key or the database.
 
-export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
+export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'chain_matches', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
 export type ItemId = (typeof ITEMS)[number];
 export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
 export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
@@ -17,7 +19,12 @@ export type ReadinessInput = {
   reportConfigured: boolean; report: LabReport | null; audit: AuditRecord | null; cat: Scenario[];
   contracts: DeployedContract[]; properties: PathProperty[]; links: Record<string, string>;
   drills: DrillEntry[] | null; now: number; // the drill log (null when it could not be read) and the clock in ms
+  chain: Record<string, Settings | null>; // what the network says about each contract of chainTargets (null or missing: it could not be read)
 };
+
+/** The contracts whose arbiters the network is compared with: public, live deal contracts that have arbiters in the registry. */
+export const chainTargets = (contracts: DeployedContract[]): DeployedContract[] =>
+  contracts.filter((c) => c.status !== 'retired' && c.kind === 'deal' && c.visibility === 'public' && c.arbiters.length > 0);
 
 export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } {
   const live = i.contracts.filter((c) => c.status !== 'retired');
@@ -30,10 +37,19 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   items.push({ id: 'contract_shares', state: !needShares ? 'na' : live.some((c) => c.kind === 'shares' && fit(c)) ? 'ok' : 'bad' });
   // The people who decide disputes and can pause the contract, for the contracts users can see: one or two arbiters is no real quorum (blocks); everyone having to sign,
   // a minority being enough, or one key on two contracts is a weakness to know about (warns).
-  const pub = live.filter((c) => c.kind === 'deal' && c.visibility === 'public' && c.arbiters.length > 0);
+  const pub = chainTargets(live);
   const found = reviewArbiters(pub);
   const weak = new Set(found.filter((f) => f.id === 'single' || f.id === 'few').map((f) => f.contractId));
   items.push({ id: 'arbiters_sound', state: pub.length === 0 ? 'na' : weak.size > 0 ? 'bad' : found.length > 0 ? 'warn' : 'ok', n: pub.length - weak.size, of: pub.length });
+  // Does the network agree with our registry, and is nothing waiting to change who controls the contract? A difference or a waiting change blocks (the commands of the emergency
+  // tab are built from the registry, and a change nobody expected applies by itself). A read that failed only warns: we can not tell.
+  const verdicts = pub.map((c) => {
+    const s = i.chain[c.contractId];
+    if (!s || s.arbiters === null || s.threshold === null) return 'unread';
+    return watchNotes(s, { arbiters: c.arbiters, threshold: c.threshold }, Math.floor(i.now / 1000)).some((n) => n.id === 'drift' || n.id === 'queued_waiting' || n.id === 'queued_ready') ? 'differs' : 'same';
+  });
+  const agree = verdicts.filter((v) => v === 'same').length;
+  items.push({ id: 'chain_matches', state: pub.length === 0 ? 'na' : verdicts.includes('differs') ? 'bad' : agree === pub.length ? 'ok' : 'warn', n: agree, of: pub.length });
   const tested = live.filter((c) => labKindOf(c.kind));
   const noHash = tested.filter((c) => !c.wasmHash).length;
   items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });

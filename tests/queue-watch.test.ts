@@ -78,7 +78,7 @@ describe('the route and the screen', () => {
   it('the route is owner only and reads only', () => {
     expect(groupOf('contract-settings')).toBe('owner');
     const r = read('app/api/admin/contract-settings/route.ts'); const s = read('lib/settings-server.ts');
-    expect(r).toContain('isAdminRequest'); expect(r).not.toMatch(/export async function (GET|PUT|DELETE)/);
+    expect(r).toContain('isAdminRequest'); expect(r).not.toMatch(/export async function (PUT|DELETE)/);
     expect(r + s).not.toMatch(/sendTransaction|signTransaction|Keypair|simulateTransaction/);
   });
   it('the screen reads it and has words for every answer in both languages', () => {

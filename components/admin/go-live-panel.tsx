@@ -6,7 +6,8 @@ import type { AuditRecord, LabReport } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import type { PathProperty } from '@/lib/property-path';
 import type { DrillEntry } from '@/lib/drill';
-import { readiness, type ItemState } from '@/lib/go-live';
+import { chainTargets, readiness, type ItemState } from '@/lib/go-live';
+import type { Settings } from '@/lib/instance-state';
 import { adminApi, UnauthorizedError, Badge, Card } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { GOLIVE } from '@/lib/admin-panels-i18n';
@@ -22,6 +23,7 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
   const [lab, setLab] = useState<{ report: LabReport | null; audit: AuditRecord | null; reportConfigured: boolean } | null>(null);
   const [facts, setFacts] = useState<{ properties: PathProperty[]; links: Record<string, string> } | null>(null);
   const [drills, setDrills] = useState<DrillEntry[] | null | undefined>(undefined); // undefined: still loading, null: could not be read
+  const [chain, setChain] = useState<Record<string, Settings | null> | undefined>(undefined); // what the network says; undefined: still loading
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -34,9 +36,23 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const r = useMemo(() => (contracts && lab && facts && drills !== undefined
-    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links, drills, now: Date.now() })
-    : null), [contracts, lab, facts, drills, cat]);
+  // Once the contract list is here, read each public deal contract from the network (read only; a contract that can not be read is simply missing from the answer).
+  useEffect(() => {
+    if (!contracts) return;
+    const targets = chainTargets(contracts);
+    if (targets.length === 0) { setChain({}); return; }
+    let stale = false;
+    Promise.all(targets.map((c) => adminApi<{ settings: Settings | null }>(`/api/admin/contract-settings?contractId=${c.contractId}`)
+      .then((d) => [c.contractId, d.settings] as const)
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); return [c.contractId, null] as const; })))
+      .then((rows) => { if (!stale) setChain(Object.fromEntries(rows)); });
+    return () => { stale = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contracts]);
+
+  const r = useMemo(() => (contracts && lab && facts && drills !== undefined && chain !== undefined
+    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links, drills, chain, now: Date.now() })
+    : null), [contracts, lab, facts, drills, chain, cat]);
 
   if (!r) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{err ? '❌ ' + err : '…'}</p></Card>;
   const missing = r.items.filter((x) => x.state === 'bad').length;
