@@ -8,7 +8,7 @@ import type { DeployedContract } from '@/lib/deployed-contracts';
 const read = (p: string) => readFileSync(p, 'utf8');
 const A = 'CCRENVNPQNRC434NRALED3KWIXFQ3XQXUPVCIGQQ2FB6VWGR4YE4YAJX';
 const deal = (o: Partial<DeployedContract> = {}): DeployedContract => ({ contractId: A, kind: 'deal', network: 'pi-testnet', status: 'test', visibility: 'public', arbiters: [], threshold: 0, wasmHash: '', label: '', note: '', ...o });
-const base = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, ...o });
+const base = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, drills: [], now: Date.parse('2030-01-01T00:00:00.000Z'), ...o });
 const state = (r: ReturnType<typeof readiness>, id: string) => r.items.find((x) => x.id === id)!.state;
 
 describe('go-live list', () => {
@@ -43,7 +43,7 @@ describe('go-live screen', () => {
     expect(read('components/admin/escrow-tab.tsx')).toContain('<GoLivePanel onUnauthorized={u} />');
     const s = read('components/admin/go-live-panel.tsx');
     expect(s).not.toMatch(/method:\s*'(POST|PUT|DELETE)'/);
-    for (const u of ['/api/admin/deployed-contracts', '/api/admin/security-lab', '/api/admin/property-path']) expect(s).toContain(u);
+    for (const u of ['/api/admin/deployed-contracts', '/api/admin/security-lab', '/api/admin/property-path', '/api/admin/emergency-drill']) expect(s).toContain(u);
   });
   it('every item has its name, state and a hint in both languages', () => {
     for (const id of ITEMS) for (const k of [`i_${id}`, `h_${id}`] as const) {

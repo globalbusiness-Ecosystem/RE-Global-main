@@ -5,6 +5,7 @@ import { catalog } from '@/lib/security-lab';
 import type { AuditRecord, LabReport } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import type { PathProperty } from '@/lib/property-path';
+import type { DrillEntry } from '@/lib/drill';
 import { readiness, type ItemState } from '@/lib/go-live';
 import { adminApi, UnauthorizedError, Badge, Card } from './admin-ui';
 import { useLabels } from './admin-lang';
@@ -20,6 +21,7 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
   const [contracts, setContracts] = useState<DeployedContract[] | null>(null);
   const [lab, setLab] = useState<{ report: LabReport | null; audit: AuditRecord | null; reportConfigured: boolean } | null>(null);
   const [facts, setFacts] = useState<{ properties: PathProperty[]; links: Record<string, string> } | null>(null);
+  const [drills, setDrills] = useState<DrillEntry[] | null | undefined>(undefined); // undefined: still loading, null: could not be read
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -28,12 +30,13 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
     adminApi<{ state: { report: LabReport | null; audit: AuditRecord | null }; reportConfigured: boolean }>('/api/admin/security-lab')
       .then((d) => setLab({ report: d.state.report, audit: d.state.audit, reportConfigured: d.reportConfigured })).catch(fail);
     adminApi<{ properties: PathProperty[]; links: Record<string, string> }>('/api/admin/property-path').then(setFacts).catch(fail);
+    adminApi<{ entries: DrillEntry[] }>('/api/admin/emergency-drill').then((d) => setDrills(d.entries)).catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setDrills(null); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const r = useMemo(() => (contracts && lab && facts
-    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links })
-    : null), [contracts, lab, facts, cat]);
+  const r = useMemo(() => (contracts && lab && facts && drills !== undefined
+    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links, drills, now: Date.now() })
+    : null), [contracts, lab, facts, drills, cat]);
 
   if (!r) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{err ? '❌ ' + err : '…'}</p></Card>;
   const missing = r.items.filter((x) => x.state === 'bad').length;

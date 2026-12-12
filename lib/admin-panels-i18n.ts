@@ -2065,6 +2065,8 @@ export const GOLIVE = {
   h_hash_recorded: { ar: 'في «العقود المفعّلة» اضغط «اقرأ بصمة الكود من الشبكة» على كل عقد ناقص.', en: 'Under "Active contracts" press "Read the code hash from the network" on each contract that lacks one.' },
   i_audit: { ar: 'مراجعة خارجية مسجّلة', en: 'An external audit is recorded' },
   h_audit: { ar: 'نصيحة قبل فلوس حقيقية: سجّل مراجعة خارجية في المعمل. مش بتمنع الإطلاق على الشبكة التجريبية.', en: 'Advice before real money: record an external audit in the lab. It does not block going live on the test network.' },
+  i_drill_done: { ar: 'تمرين الإيقاف الطارئ اتعمل مؤخراً', en: 'The emergency stop was practised recently' },
+  h_drill_done: { ar: 'نصيحة قبل فلوس حقيقية: اعمل إيقاف وتشغيل بتوقيع المحكّمين على كل عقد مفعّل، وسجّله في «الإيقاف الطارئ». التمرين بيبطل بعد 90 يوم.', en: 'Advice before real money: pause and resume each live contract with the arbiters signing, and record it under "Emergency stop". A drill stops counting after 90 days.' },
   i_properties_tied: { ar: 'كل عقار مربوط بعقد', en: 'Every property is tied to a contract' },
   h_properties_tied: { ar: 'افتح «مسار العقار» واربط كل عقار بالعقد المناسب.', en: 'Open "Property road" and tie each property to the right contract.' },
   i_properties_proven: { ar: 'عقود العقارات اجتازت المعمل', en: 'The contracts behind the properties passed the lab' },
@@ -2345,5 +2347,23 @@ export const EMRG = {
   a_cancel_token_queue: { ar: 'إلغاء تغيير التوكن المنتظر', en: 'Cancel the waiting token change' },
   x_cancel_token_queue_deal: { ar: 'بيمسح تغيير حدود التوكن (أو تسجيله) المنتظر قبل ما يتنفّذ. الحدود الحالية بتفضل زي ما هي.', en: 'Removes the waiting change of the token caps (or its listing) before it applies. The current caps stay as they are.' },
   drill: { ar: 'جرّب إيقاف وتشغيل على عقد التجارب الأول، وابقى عارف مين يوقّع وبسرعة قد إيه، قبل ما تحتاجه فعلاً.', en: 'Practise a pause and resume on the test contract first, and know who signs and how fast, before you really need it.' },
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+} as const satisfies Record<string, Bi>;
+
+// The emergency drill log (Phase 364): written by the owner when the arbiters really paused and resumed a contract.
+export const DRL = {
+  title: { ar: 'سجل تمرين الإيقاف', en: 'Drill log' },
+  intro: { ar: 'اعمل إيقاف وتشغيل بتوقيع المحكّمين على العقد ده قبل ما تحتاجه فعلاً، وسجّله هنا. التمرين بيتحسب {d} يوم.', en: 'Pause and resume this contract with the arbiters signing before you really need it, and record it here. A drill counts for {d} days.' },
+  st_never: { ar: 'لسه ما اتعملش تمرين', en: 'No drill yet' },
+  st_fresh: { ar: 'اتمرّن من {d} يوم', en: 'Practised {d} days ago' },
+  st_stale: { ar: 'آخر تمرين من {d} يوم: محتاج تمرين جديد', en: 'Last drill {d} days ago: needs a new one' },
+  last: { ar: 'آخر تمرين: {when} بواسطة {by}', en: 'Last drill: {when} by {by}' },
+  minutes: { ar: 'خد كام دقيقة (اختياري)', en: 'Minutes it took (optional)' },
+  note: { ar: 'ملاحظة (اختياري)', en: 'Note (optional)' },
+  honest: { ar: 'سجّل بس لو فعلاً نفّذت إيقاف وتشغيل بتوقيع المحكّمين على العقد ده. السجل كلمتك انت، مش دليل من الشبكة.', en: 'Record only if you really paused and resumed this contract with the arbiters signing. The log is your word, not proof from the network.' },
+  record: { ar: 'سجّلت تمرين إيقاف وتشغيل', en: 'I practised a pause and resume' },
+  done: { ar: 'اتسجّل ✅', en: 'Recorded ✅' },
+  history: { ar: 'آخر التمارين', en: 'Recent drills' },
+  none: { ar: 'لسه مفيش تمارين مسجّلة للعقد ده.', en: 'No drills recorded for this contract yet.' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;

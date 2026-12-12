@@ -11,6 +11,7 @@ import type { DeployedContract } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { EMRG } from '@/lib/admin-panels-i18n';
+import EmergencyDrill from './emergency-drill';
 
 type Key = keyof typeof EMRG & string;
 const short = (id: string) => `${id.slice(0, 6)}…${id.slice(-4)}`;
@@ -175,6 +176,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
         </div>
       ) : <p className="mt-3 text-xs text-muted-foreground">{t('fill')}</p>}
       <p className="mt-3 text-xs text-muted-foreground">{t('drill')}</p>
+      <EmergencyDrill contractId={rowId} onUnauthorized={onUnauthorized} />
     </Card>
   );
 }

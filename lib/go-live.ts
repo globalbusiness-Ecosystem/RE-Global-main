@@ -2,11 +2,12 @@ import { contractChecks, labKindOf, pageState } from '@/lib/contract-lab';
 import { expectedKind, isShareProperty, type PathProperty } from '@/lib/property-path';
 import type { AuditRecord, LabReport, Scenario } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
+import { drillState, type DrillEntry } from '@/lib/drill';
 
 // One page that answers "can we go live?": it gathers what the lab, the contract list and the properties already say and shows what is still missing.
 // Pure: it reads facts the caller fetched and never touches the network, a key or the database.
 
-export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'hash_recorded', 'audit', 'properties_tied', 'properties_proven'] as const;
+export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
 export type ItemId = (typeof ITEMS)[number];
 export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
 export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
@@ -14,6 +15,7 @@ export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
 export type ReadinessInput = {
   reportConfigured: boolean; report: LabReport | null; audit: AuditRecord | null; cat: Scenario[];
   contracts: DeployedContract[]; properties: PathProperty[]; links: Record<string, string>;
+  drills: DrillEntry[] | null; now: number; // the drill log (null when it could not be read) and the clock in ms
 };
 
 export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } {
@@ -29,6 +31,10 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   const noHash = tested.filter((c) => !c.wasmHash).length;
   items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });
   items.push({ id: 'audit', state: i.audit ? 'ok' : 'warn' }); // advice, not a blocker: the lab already gates the guarantee
+  // Advice, not a blocker: an emergency stop you never practised is a stop you will fumble. null (log unreadable) counts as not practised.
+  const drillable = live.filter((c) => c.kind === 'deal' || c.kind === 'shares');
+  const drilled = i.drills ? drillable.filter((c) => drillState(i.drills!, c.contractId, i.now) === 'fresh').length : 0;
+  items.push({ id: 'drill_done', state: drillable.length === 0 ? 'na' : drilled === drillable.length ? 'ok' : 'warn', n: drilled, of: drillable.length });
   const total = i.properties.length;
   const tied = i.properties.filter((p) => i.links[p.id]).length;
   items.push({ id: 'properties_tied', state: total === 0 ? 'na' : tied === total ? 'ok' : 'bad', n: tied, of: total });
