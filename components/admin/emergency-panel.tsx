@@ -5,7 +5,7 @@ import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Ac
 import { reviewArbiters } from '@/lib/arbiter-review';
 import { isContractId, validAlias, type SigningMode } from '@/lib/escrow-config';
 import { capsCheck } from '@/lib/token-state';
-import { fmtEta, watchNotes } from '@/lib/queue-watch';
+import { fmtEta, shortAddr, watchNotes } from '@/lib/queue-watch';
 import type { Settings } from '@/lib/instance-state';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
@@ -29,6 +29,7 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const [mode, setMode] = useState<SigningMode>('distributed');
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
+  const [picked, setPicked] = useState<{ cid: string; set: string[] } | null>(null);
   const [cfg, setCfg] = useState<{ cid: string; read: string; now: number; settings: Settings | null } | null>(null);
   const [tok, setTok] = useState<{ key: string; read: string; listed: boolean; perDeal: string | null; total: string | null; paused: boolean | null; now: number; queued: { perDeal: string; total: string; eta: number } | null } | null>(null);
   const [live, setLive] = useState<{ cid: string; read: string; paused: boolean | null } | 'checking' | null>(null);
@@ -43,7 +44,9 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
   const row = eligible.find((r) => r.contractId === cid) ?? eligible[0];
   const kind = row?.kind === 'shares' ? 'shares' : 'deal';
   const act: Action = actionsFor(kind).includes(action) ? action : 'pause';
-  const cmds = useMemo(() => (row ? emergencyCommands({ action: act, kind, cfg: { arbiters: row.arbiters, threshold: row.threshold }, contractId: row.contractId, token: token.trim(), perDeal: perDeal.trim(), total: total.trim(), alias, mode })?.join('\n') ?? '' : ''), [row, act, kind, token, perDeal, total, alias, mode]);
+  const signers = row ? (picked && picked.cid === row.contractId ? picked.set : row.arbiters.slice(0, row.threshold)) : [];
+  const toggle = (a: string) => { if (row) setPicked({ cid: row.contractId, set: signers.includes(a) ? signers.filter((x) => x !== a) : [...signers, a] }); };
+  const cmds = useMemo(() => (row ? emergencyCommands({ action: act, kind, cfg: { arbiters: row.arbiters, threshold: row.threshold }, signers, contractId: row.contractId, token: token.trim(), perDeal: perDeal.trim(), total: total.trim(), alias, mode })?.join('\n') ?? '' : ''), [row, act, kind, token, perDeal, total, alias, mode, signers]);
   const findings = useMemo(() => (row ? reviewArbiters([row]).filter((f) => f.id !== 'shared_signer') : []), [row]);
   const fx = effectKeys(act, kind);
   const rowId = row?.contractId ?? '';
@@ -139,6 +142,19 @@ export default function EmergencyPanel({ onUnauthorized }: { onUnauthorized: () 
         </label>
       </div>
       {!validAlias(alias) && <p className="mt-2 text-xs text-red-300">❌ {t('badAlias')}</p>}
+      <div className="mt-3 rounded-xl border border-border bg-input p-3 text-xs">
+        <p className="font-semibold">{t('sg_title')}</p>
+        <p className="text-muted-foreground">{t('sg_hint', { k: row.threshold })}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {row.arbiters.map((a) => (
+            <label key={a} className="flex items-center gap-1.5 rounded-lg border border-border px-2 py-1" dir="ltr">
+              <input type="checkbox" checked={signers.includes(a)} onChange={() => toggle(a)} />
+              <span className="font-mono">{shortAddr(a)}</span>
+            </label>
+          ))}
+        </div>
+        {signers.length !== row.threshold && <p className="mt-1 text-amber-300">⚠️ {t('sg_count', { k: row.threshold, n: signers.length })}</p>}
+      </div>
       <div className="mt-3 space-y-1 rounded-xl border border-border bg-input p-3 text-xs" role="status">
         <p className="text-muted-foreground">{t('cfg_title')}</p>
         {!shownCfg ? <p>{t('st_checking')}</p> : !shownCfg.settings ? <p>{t(shownCfg.read === 'not_found' ? 'st_not_found' : 'st_unknown')}</p> : (

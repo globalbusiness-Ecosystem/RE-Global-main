@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { StrKey } from '@stellar/stellar-sdk';
-import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, type Action, type ContractKind } from '@/lib/emergency';
+import { ACTIONS, actionsFor, effectKeys, emergencyCommands, needsToken, pickSigners, type Action, type ContractKind } from '@/lib/emergency';
 import { parseEntryPoints } from '../scripts/audit-surface-lib.mjs';
 import { buildArgs } from '../scripts/arbiter-lib.mjs';
 import { EMRG } from '@/lib/admin-panels-i18n';
@@ -13,6 +13,7 @@ const A1 = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 1));
 const A2 = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 2));
 const A3 = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 3));
 const cfg = { arbiters: [A1, A2, A3], threshold: 2 };
+const K4 = StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 4));
 const base = { cfg, contractId: C, alias: 'deployer', mode: 'distributed' as const };
 const eps = (f: string) => Object.fromEntries(parseEntryPoints(read(f)).map((e) => [e.name, e]));
 const deal = eps('contracts/deal/src/lib.rs');
@@ -77,6 +78,15 @@ describe('the commands', () => {
     expect(cmds!.join('\n')).toContain(`prepare ${C} cancel_token`);
     expect(emergencyCommands({ ...base, action: 'cancel_token_queue', kind: 'deal' })).toBeNull();
     expect(emergencyCommands({ ...base, action: 'cancel_token_queue', kind: 'shares', token: T })).toBeNull();
+  });
+  it('the signers can be chosen: exactly the quorum, members of the contract, in the order of its list', () => {
+    expect(pickSigners([A1, A2, A3], 2, [A3, A1])).toEqual([A1, A3]);
+    for (const bad of [[A1], [A1, A2, A3], [A1, A1], [A1, 'G' + 'X'], []]) expect(pickSigners([A1, A2, A3], 2, bad), bad.join()).toBeNull();
+    const cmds = emergencyCommands({ ...base, action: 'pause', kind: 'deal', signers: [A3, A2] })!.join('\n');
+    expect(cmds).toContain(`--signers ${A2},${A3} `); expect(cmds).not.toContain(A1);
+    expect(argsOf(emergencyCommands({ ...base, action: 'pause', kind: 'deal', signers: [A1, A3] }))).toEqual([['bool', true], ['vec:address', '@signers']]);
+    expect(emergencyCommands({ ...base, action: 'pause', kind: 'deal', signers: [A1] })).toBeNull();
+    expect(emergencyCommands({ ...base, action: 'pause', kind: 'deal', signers: [A1, K4] })).toBeNull();
   });
   it('in the single mode it uses the invoke script with the signers variables', () => {
     const cmds = emergencyCommands({ ...base, mode: 'single', action: 'pause', kind: 'deal' })!.join('\n');

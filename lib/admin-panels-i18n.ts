@@ -2348,6 +2348,9 @@ export const EMRG = {
   tq_ready: { ar: 'تغيير التوكن المنتظر (حد الصفقة {p} · الحد الكلي {t}) مدته خلصت: أي حد ممكن ينفّذه دلوقتي. لو مش متوقّعه الغيه فوراً.', en: 'The waiting token change (per deal cap {p} · total cap {t}) has run out its wait: anyone can apply it now. If you do not expect it, cancel it at once.' },
   a_cancel_token_queue: { ar: 'إلغاء تغيير التوكن المنتظر', en: 'Cancel the waiting token change' },
   x_cancel_token_queue_deal: { ar: 'بيمسح تغيير حدود التوكن (أو تسجيله) المنتظر قبل ما يتنفّذ. الحدود الحالية بتفضل زي ما هي.', en: 'Removes the waiting change of the token caps (or its listing) before it applies. The current caps stay as they are.' },
+  sg_title: { ar: 'مين هيوقّع', en: 'Who signs' },
+  sg_hint: { ar: 'اختار {k} محكّمين بالظبط. لو واحد منهم مش متاح دلوقتي اختار بدله، المهم يكونوا من محكّمين العقد.', en: 'Pick exactly {k} arbiters. If one is not reachable now, pick another: they must be arbiters of the contract.' },
+  sg_count: { ar: 'لازم تختار {k} محكّمين بالظبط واخترت {n}: الأوامر مش هتظهر لحد ما العدد يتظبط.', en: 'You must pick exactly {k} arbiters and picked {n}: the commands stay hidden until the count is right.' },
   drill: { ar: 'جرّب إيقاف وتشغيل على عقد التجارب الأول، وابقى عارف مين يوقّع وبسرعة قد إيه، قبل ما تحتاجه فعلاً.', en: 'Practise a pause and resume on the test contract first, and know who signs and how fast, before you really need it.' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;

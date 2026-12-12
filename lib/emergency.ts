@@ -15,26 +15,38 @@ export const actionsFor = (kind: ContractKind): Action[] => (kind === 'deal' ? [
 
 const AMOUNT = /^[1-9][0-9]{0,29}$/;
 
+/** The arbiters chosen to sign, kept in the order of the contract's list: exactly `threshold` distinct members of it, or null. */
+export function pickSigners(arbiters: string[], threshold: number, chosen: string[]): string[] | null {
+  const set = new Set(chosen);
+  if (set.size !== chosen.length || chosen.length !== threshold || !chosen.every((a) => arbiters.includes(a))) return null;
+  return arbiters.filter((a) => set.has(a));
+}
+
 export type EmergencyInput = {
   action: Action; kind: ContractKind; cfg: EscrowConfig; contractId: string; token?: string; perDeal?: string; total?: string;
   alias: string; mode: SigningMode; aliases?: string[];
+  /** Who signs, when it is not the first `threshold` arbiters of the list (one of them may not be reachable). */
+  signers?: string[];
 };
 
 /** The command lines for the action, or null when something is missing or not valid (a wrong action for the contract, a bad address, a cap that is not a whole number). */
 export function emergencyCommands(i: EmergencyInput): string[] | null {
   if (!actionsFor(i.kind).includes(i.action) || !isContractId(i.contractId) || !validAlias(i.alias)) return null;
+  const picked = i.signers ? pickSigners(i.cfg.arbiters, i.cfg.threshold, i.signers) : null;
+  if (i.signers && !picked) return null;
+  const cfg = picked ? { arbiters: picked, threshold: i.cfg.threshold } : i.cfg;
   const S = ['vec:address', '@signers'];
   if (i.action === 'pause' || i.action === 'resume') {
-    return signedCallCommands(i.cfg, i.contractId, 'set_paused', JSON.stringify([['bool', i.action === 'pause'], S]), i.alias, i.mode, i.aliases);
+    return signedCallCommands(cfg, i.contractId, 'set_paused', JSON.stringify([['bool', i.action === 'pause'], S]), i.alias, i.mode, i.aliases);
   }
-  if (i.action === 'cancel_queue') return signedCallCommands(i.cfg, i.contractId, 'cancel_arbiters', JSON.stringify([S]), i.alias, i.mode, i.aliases);
+  if (i.action === 'cancel_queue') return signedCallCommands(cfg, i.contractId, 'cancel_arbiters', JSON.stringify([S]), i.alias, i.mode, i.aliases);
   if (!isContractId(i.token)) return null;
-  if (i.action === 'cancel_token_queue') return signedCallCommands(i.cfg, i.contractId, 'cancel_token', JSON.stringify([['address', i.token], S]), i.alias, i.mode, i.aliases);
+  if (i.action === 'cancel_token_queue') return signedCallCommands(cfg, i.contractId, 'cancel_token', JSON.stringify([['address', i.token], S]), i.alias, i.mode, i.aliases);
   if (i.action === 'pause_token' || i.action === 'resume_token') {
-    return signedCallCommands(i.cfg, i.contractId, 'set_token_paused', JSON.stringify([['address', i.token], ['bool', i.action === 'pause_token'], S]), i.alias, i.mode, i.aliases);
+    return signedCallCommands(cfg, i.contractId, 'set_token_paused', JSON.stringify([['address', i.token], ['bool', i.action === 'pause_token'], S]), i.alias, i.mode, i.aliases);
   }
   if (!i.perDeal || !i.total || !AMOUNT.test(i.perDeal) || !AMOUNT.test(i.total) || BigInt(i.total) < BigInt(i.perDeal)) return null;
-  return signedCallCommands(i.cfg, i.contractId, 'lower_caps', JSON.stringify([['address', i.token], ['i128', i.perDeal], ['i128', i.total], S]), i.alias, i.mode, i.aliases);
+  return signedCallCommands(cfg, i.contractId, 'lower_caps', JSON.stringify([['address', i.token], ['i128', i.perDeal], ['i128', i.total], S]), i.alias, i.mode, i.aliases);
 }
 
 /** The words (keys of the screen dictionary) that say what the action does and what keeps working. */
