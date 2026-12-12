@@ -3,11 +3,12 @@ import { expectedKind, isShareProperty, type PathProperty } from '@/lib/property
 import type { AuditRecord, LabReport, Scenario } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { drillState, type DrillEntry } from '@/lib/drill';
+import { reviewArbiters } from '@/lib/arbiter-review';
 
 // One page that answers "can we go live?": it gathers what the lab, the contract list and the properties already say and shows what is still missing.
 // Pure: it reads facts the caller fetched and never touches the network, a key or the database.
 
-export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
+export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
 export type ItemId = (typeof ITEMS)[number];
 export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
 export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
@@ -27,6 +28,12 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   items.push({ id: 'contract_deal', state: live.some((c) => c.kind === 'deal' && fit(c)) ? 'ok' : 'bad' });
   const needShares = i.properties.some((p) => isShareProperty(p.type));
   items.push({ id: 'contract_shares', state: !needShares ? 'na' : live.some((c) => c.kind === 'shares' && fit(c)) ? 'ok' : 'bad' });
+  // The people who decide disputes and can pause the contract, for the contracts users can see: one or two arbiters is no real quorum (blocks); everyone having to sign,
+  // a minority being enough, or one key on two contracts is a weakness to know about (warns).
+  const pub = live.filter((c) => c.kind === 'deal' && c.visibility === 'public' && c.arbiters.length > 0);
+  const found = reviewArbiters(pub);
+  const weak = new Set(found.filter((f) => f.id === 'single' || f.id === 'few').map((f) => f.contractId));
+  items.push({ id: 'arbiters_sound', state: pub.length === 0 ? 'na' : weak.size > 0 ? 'bad' : found.length > 0 ? 'warn' : 'ok', n: pub.length - weak.size, of: pub.length });
   const tested = live.filter((c) => labKindOf(c.kind));
   const noHash = tested.filter((c) => !c.wasmHash).length;
   items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });

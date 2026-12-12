@@ -2061,6 +2061,8 @@ export const GOLIVE = {
   h_contract_deal: { ar: 'سجّل عقد الصفقات كـ «عام»، واقرأ بصمة كوده من الشبكة، وخلّي المعمل يعدّي كل شروطه.', en: 'List the deal contract as public, read its code hash from the network, and let the lab pass every check.' },
   i_contract_shares: { ar: 'عقد حصص جاهز ومنشور', en: 'A shares contract that is ready and public' },
   h_contract_shares: { ar: 'في عقارات استثمار أو توكنة ومفيش عقد حصص جاهز ومنشور.', en: 'There are investment or tokenized properties and no shares contract that is ready and public.' },
+  i_arbiters_sound: { ar: 'محكّمين العقد العام كفاية', en: 'The arbiters of the public contract are enough' },
+  h_arbiters_sound: { ar: 'عقد عام ليه محكّم واحد أو اتنين بس: مفيش نصاب حقيقي. لازم 3 محكّمين على الأقل بنصاب 2 من 3، بعقد جديد أو بتغيير المحكّمين (بيستنى 48 ساعة). ولو الأمر تنبيه برتقالي: النصاب كل المحكّمين (لو واحد غاب مفيش قرار ولا إيقاف)، أو أقل من النص، أو مفتاح واحد على عقدين.', en: 'A public contract has only one or two arbiters: there is no real quorum. You need at least 3 arbiters with a quorum of 2 of 3, by a new contract or by changing the arbiters (it waits 48 hours). If it is only an orange warning: everyone must sign (one absent means no decision and no pause), or the quorum is not above half, or one key sits on two contracts.' },
   i_hash_recorded: { ar: 'بصمة الكود مسجّلة لكل عقد', en: 'The code hash is recorded for every contract' },
   h_hash_recorded: { ar: 'في «العقود المفعّلة» اضغط «اقرأ بصمة الكود من الشبكة» على كل عقد ناقص.', en: 'Under "Active contracts" press "Read the code hash from the network" on each contract that lacks one.' },
   i_audit: { ar: 'مراجعة خارجية مسجّلة', en: 'An external audit is recorded' },
