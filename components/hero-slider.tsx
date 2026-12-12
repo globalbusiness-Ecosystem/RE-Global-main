@@ -1,5 +1,6 @@
 'use client';
 import type { NavLanguage } from '@/lib/nav-i18n';
+import { formatNumber } from '@/lib/format';
 
 import { useEffect, useMemo, useState } from 'react';
 import { useSiteContent } from '@/lib/useSiteContent';
@@ -11,7 +12,7 @@ interface HeroSliderProps {
   onTokenizedClick?: () => void;
 }
 
-function AnimatedCounter({ value, duration = 2000 }: { value: number; duration?: number }) {
+function AnimatedCounter({ value, duration = 2000, lang }: { value: number; duration?: number; lang?: string }) {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ function AnimatedCounter({ value, duration = 2000 }: { value: number; duration?:
 
   return (
     <span>
-      {count.toLocaleString()}
+      {formatNumber(count, lang, 0)}
     </span>
   );
 }
@@ -172,7 +173,7 @@ export default function HeroSlider({ language, onInvestClick, onTokenizedClick }
               {slide.stats.map((stat, idx) => (
                 <div key={idx} className="flex flex-col items-center">
                   <div className="text-4xl font-bold text-accent mb-2">
-                    <AnimatedCounter value={stat.value} duration={2000} />
+                    <AnimatedCounter value={stat.value} duration={2000} lang={language} />
                     {stat.value > 1000 && <span>K</span>}
                   </div>
                   <p className="text-sm text-gray-300">{tt(HERO_STAT_LABELS[stat.labelKey], language)}</p>

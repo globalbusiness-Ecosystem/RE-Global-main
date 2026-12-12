@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Eye, Pause, Play, Image as ImageIcon } from 'lucide-react';
 import { DEMO_PROPERTY } from '@/lib/vr-tour-config';
 import { VRPropertyTour } from '@/lib/vr-tour-types';
+import { formatNumber } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { PropertyImageGallery } from '@/components/property-image-gallery';
 
@@ -362,7 +363,7 @@ export const VRPropertyTourViewer = ({
           onClick={onBuyClick}
           className="bg-gold hover:bg-yellow-300 text-black font-bold px-8 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all text-lg"
         >
-          Buy • π {currentRoom.price?.toLocaleString() || 'Contact'}
+          Buy • π {currentRoom.price != null ? formatNumber(currentRoom.price, 'en', 3) : 'Contact'}
         </Button>
       </div>
 

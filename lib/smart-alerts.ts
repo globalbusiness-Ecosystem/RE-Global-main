@@ -1,6 +1,7 @@
 import type { Favorite, SmartContract } from './firebase-database';
 import type { Property } from './useProperties';
 import type { AlertI18n } from './alert-labels';
+import { formatNumber } from './format';
 
 export interface SmartAlert {
   id: string;
@@ -36,11 +37,11 @@ export function generateSmartAlerts(
       type: diff < 0 ? 'price-down' : 'price-up',
       titleEn: diff < 0 ? 'Price Drop' : 'Price Increase',
       titleAr: diff < 0 ? 'انخفاض في السعر' : 'ارتفاع في السعر',
-      descriptionEn: `${current.title}: ${fav.priceAtFavorite.toLocaleString()} → ${current.price.toLocaleString()} (${pct > 0 ? '+' : ''}${pct}%)`,
-      descriptionAr: `${current.titleAr || current.title}: ${fav.priceAtFavorite.toLocaleString()} ← ${current.price.toLocaleString()} (${pct > 0 ? '+' : ''}${pct}%)`,
+      descriptionEn: `${current.title}: ${formatNumber(fav.priceAtFavorite, 'en')} → ${formatNumber(current.price, 'en')} (${pct > 0 ? '+' : ''}${pct}%)`,
+      descriptionAr: `${current.titleAr || current.title}: ${formatNumber(fav.priceAtFavorite, 'en')} ← ${formatNumber(current.price, 'en')} (${pct > 0 ? '+' : ''}${pct}%)`,
       createdAt: new Date(),
       propertyId: current.id,
-      i18n: { title: diff < 0 ? 'priceDrop' : 'priceUp', description: 'priceChangeD', vars: { title: current.title, titleAr: current.titleAr, from: fav.priceAtFavorite.toLocaleString(), to: current.price.toLocaleString(), pct: `${pct > 0 ? '+' : ''}${pct}` } },
+      i18n: { title: diff < 0 ? 'priceDrop' : 'priceUp', description: 'priceChangeD', vars: { title: current.title, titleAr: current.titleAr, from: formatNumber(fav.priceAtFavorite, 'en'), to: formatNumber(current.price, 'en'), pct: `${pct > 0 ? '+' : ''}${pct}` } },
     });
   }
 
@@ -51,11 +52,11 @@ export function generateSmartAlerts(
       type: 'contract-status',
       titleEn: c.status === 'active' ? 'Contract Active' : 'Contract Completed',
       titleAr: c.status === 'active' ? 'العقد نشط' : 'العقد مكتمل',
-      descriptionEn: `${c.propertyTitle} — ${c.amount.toLocaleString()} ${c.currency}`,
-      descriptionAr: `${c.propertyTitle} — ${c.amount.toLocaleString()} ${c.currency}`,
+      descriptionEn: `${c.propertyTitle} — ${formatNumber(c.amount, 'en')} ${c.currency}`,
+      descriptionAr: `${c.propertyTitle} — ${formatNumber(c.amount, 'en')} ${c.currency}`,
       createdAt: c.updatedAt,
       propertyId: c.propertyId,
-      i18n: { title: c.status === 'active' ? 'contractActive' : 'contractDone', description: 'contractD', vars: { title: c.propertyTitle, amount: c.amount.toLocaleString(), currency: c.currency } },
+      i18n: { title: c.status === 'active' ? 'contractActive' : 'contractDone', description: 'contractD', vars: { title: c.propertyTitle, amount: formatNumber(c.amount, 'en'), currency: c.currency } },
     });
   }
 
@@ -79,11 +80,11 @@ export function generateSmartAlerts(
       type: 'recommendation',
       titleEn: 'Matches Your Interests',
       titleAr: 'يطابق اهتماماتك',
-      descriptionEn: `${rec.title} — ${rec.price.toLocaleString()} ${rec.currency || 'π'}`,
-      descriptionAr: `${rec.titleAr || rec.title} — ${rec.price.toLocaleString()} ${rec.currency || 'π'}`,
+      descriptionEn: `${rec.title} — ${formatNumber(rec.price, 'en')} ${rec.currency || 'π'}`,
+      descriptionAr: `${rec.titleAr || rec.title} — ${formatNumber(rec.price, 'en')} ${rec.currency || 'π'}`,
       createdAt: new Date(),
       propertyId: rec.id,
-      i18n: { title: 'recT', description: 'recD', vars: { title: rec.title, titleAr: rec.titleAr, price: rec.price.toLocaleString(), currency: rec.currency || 'π' } },
+      i18n: { title: 'recT', description: 'recD', vars: { title: rec.title, titleAr: rec.titleAr, price: formatNumber(rec.price, 'en'), currency: rec.currency || 'π' } },
     });
   }
 

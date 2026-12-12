@@ -1,4 +1,5 @@
 import { aladdinConfig } from './aladdin-system-config';
+import { formatNumber } from './format';
 import { aladdinKnowledgeBase } from './aladdin-knowledge-base';
 import { predictiveAnalytics } from './aladdin-predictive';
 import { aladdinAdvanced } from './aladdin-advanced';
@@ -88,8 +89,8 @@ class EnhancedAladdin {
 
     // Generate personalized message
     const message = language === 'ar'
-      ? `خطة استثمار شخصية لميزانية π${budget.toLocaleString('ar-EG')}`
-      : `Personalized Investment Plan for π${budget.toLocaleString('en-US')}`;
+      ? `خطة استثمار شخصية لميزانية π${formatNumber(budget, 'ar')}`
+      : `Personalized Investment Plan for π${formatNumber(budget, 'en')}`;
 
     return {
       message,
@@ -359,9 +360,9 @@ class EnhancedAladdin {
    */
   private generateInvestmentCTA(budget: number, language: 'en' | 'ar'): string {
     if (language === 'ar') {
-      return `جاهز للاستثمار π${budget.toLocaleString('ar-EG')}؟ اضغط على 'استثمر الآن' أو اتصل بنا على +201010810558`;
+      return `جاهز للاستثمار π${formatNumber(budget, 'ar')}؟ اضغط على 'استثمر الآن' أو اتصل بنا على +201010810558`;
     }
-    return `Ready to invest π${budget.toLocaleString('en-US')}? Click 'Invest Now' or call us +201010810558`;
+    return `Ready to invest π${formatNumber(budget, 'en')}? Click 'Invest Now' or call us +201010810558`;
   }
 
   /**

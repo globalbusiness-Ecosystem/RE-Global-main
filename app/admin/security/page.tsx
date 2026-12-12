@@ -146,7 +146,7 @@ export default function SecurityDashboard() {
     setTxns(genTxns());
     setAuthEvents(genAuthEvents());
     setChartData(genChartData());
-    setLastRefresh(new Date().toLocaleTimeString());
+    setLastRefresh(new Date().toLocaleTimeString('en-GB'));
   }, []);
 
   useEffect(() => { refresh(); }, []);

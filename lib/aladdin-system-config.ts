@@ -1,4 +1,5 @@
 // Aladdin AI System Configuration
+import { formatNumber } from './format';
 // Implements the System Instruction Protocol for Real Estate Advisor
 
 interface AladdinConfig {
@@ -158,8 +159,8 @@ export function generatePiComparisonText(
 
   if (language === 'ar') {
     return `
-السعر في السوق: ${marketPrice.toLocaleString()} ${currency}
-السعر بعملة Pi: ${piPrice.toLocaleString('ar-EG', { maximumFractionDigits: 0 })} π
+السعر في السوق: ${formatNumber(marketPrice, 'ar')} ${currency}
+السعر بعملة Pi: ${formatNumber(piPrice, 'ar', 0)} π
 
 ✨ مميزات الاستثمار بـ Pi:
 • تحويلات فورية بدون وسيط
@@ -171,8 +172,8 @@ export function generatePiComparisonText(
   }
 
   return `
-Market Price: ${marketPrice.toLocaleString()} ${currency}
-Pi Network Price: ${piPrice.toLocaleString('en-US', { maximumFractionDigits: 0 })} π
+Market Price: ${formatNumber(marketPrice, 'en')} ${currency}
+Pi Network Price: ${formatNumber(piPrice, 'en', 0)} π
 
 ✨ Pi Investment Benefits:
 • Instant peer-to-peer transfers
@@ -197,7 +198,7 @@ export function generateREComparison(market: string, language: 'en' | 'ar'): str
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 السوق المحلي (${marketData.city}):
 • العائد السنوي: ${(marketData.rentalYield * 100).toFixed(1)}%
-• الحد الأدنى للاستثمار: ${marketData.avgPrice.toLocaleString('ar-EG')} ${marketData.currency}
+• الحد الأدنى للاستثمار: ${formatNumber(marketData.avgPrice, 'ar')} ${marketData.currency}
 • وقت الاسترجاع: ~${(100 / (marketData.rentalYield * 100)).toFixed(1)} سنة
 
 منصة RE على شبكة Pi:
@@ -215,7 +216,7 @@ export function generateREComparison(market: string, language: 'en' | 'ar'): str
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Local Market (${marketData.city}):
 • Annual ROI: ${(marketData.rentalYield * 100).toFixed(1)}%
-• Minimum Investment: ${marketData.avgPrice.toLocaleString('en-US')} ${marketData.currency}
+• Minimum Investment: ${formatNumber(marketData.avgPrice, 'en')} ${marketData.currency}
 • Payback Period: ~${(100 / (marketData.rentalYield * 100)).toFixed(1)} years
 
 RE Platform on Pi Network:

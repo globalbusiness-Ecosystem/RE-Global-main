@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Field, inputCls, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { CONTENT } from '@/lib/admin-panels-i18n';
+import { formatNumber } from '@/lib/format';
 
 export default function PricingSettings({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(CONTENT);
@@ -39,7 +40,7 @@ export default function PricingSettings({ onUnauthorized }: { onUnauthorized: ()
       <Field label={t('pr_field')}>
         <input className={inputCls} type="number" step="any" min="0" dir="ltr" placeholder={t('pr_ph')} value={rate} onChange={(e) => setRate(e.target.value)} disabled={!loaded} />
       </Field>
-      {valid && <p className="mt-2 text-xs" style={{ color: GOLD }}>{t('pr_meaning', { n: (Math.ceil((1000 / n) * 100) / 100).toLocaleString() })}</p>}
+      {valid && <p className="mt-2 text-xs" style={{ color: GOLD }}>{t('pr_meaning', { n: formatNumber(Math.ceil((1000 / n) * 100) / 100, lang) })}</p>}
       <p className="mt-2 text-[11px] text-red-300">{t('pr_warn')}</p>
       <div className="mt-3"><Btn onClick={save} disabled={busy || !valid || !loaded}>{busy ? '...' : t('save')}</Btn></div>
       {msg && <p className="mt-2 text-xs text-foreground">{msg}</p>}
