@@ -16,7 +16,7 @@ const DAY = 86_400_000;
 const at = (daysAgo: number) => new Date(NOW - daysAgo * DAY).toISOString();
 const entry = (o: Partial<DrillEntry> = {}): DrillEntry => ({ contractId: A, by: 'owner', at: at(1), minutes: 12, note: '', ...o });
 const contract = (id: string, kind: 'deal' | 'shares' = 'deal', o: Partial<DeployedContract> = {}): DeployedContract => ({ contractId: id, kind, network: 'pi-testnet', status: 'test', visibility: 'public', arbiters: [], threshold: 0, wasmHash: '', label: '', note: '', ...o });
-const input = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, drills: [], chain: {}, now: NOW, ...o });
+const input = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, drills: [], chain: {}, ttl: {}, now: NOW, ...o });
 const item = (o: Partial<ReadinessInput>) => readiness(input(o)).items.find((x) => x.id === 'drill_done')!;
 
 describe('cleaning what is written and read', () => {

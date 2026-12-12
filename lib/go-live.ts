@@ -6,11 +6,12 @@ import { drillState, type DrillEntry } from '@/lib/drill';
 import { reviewArbiters } from '@/lib/arbiter-review';
 import { watchNotes } from '@/lib/queue-watch';
 import type { Settings } from '@/lib/instance-state';
+import { ttlVerdict, type TtlFact } from '@/lib/ttl';
 
 // One page that answers "can we go live?": it gathers what the lab, the contract list and the properties already say and shows what is still missing.
 // Pure: it reads facts the caller fetched and never touches the network, a key or the database.
 
-export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'chain_matches', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
+export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'chain_matches', 'storage_alive', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
 export type ItemId = (typeof ITEMS)[number];
 export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
 export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
@@ -20,6 +21,7 @@ export type ReadinessInput = {
   contracts: DeployedContract[]; properties: PathProperty[]; links: Record<string, string>;
   drills: DrillEntry[] | null; now: number; // the drill log (null when it could not be read) and the clock in ms
   chain: Record<string, Settings | null>; // what the network says about each contract of chainTargets (null or missing: it could not be read)
+  ttl: Record<string, TtlFact | null>; // what the network says about the storage of each live deal or shares contract (null or missing: it could not be read)
 };
 
 /** The contracts whose arbiters the network is compared with: public, live deal contracts that have arbiters in the registry. */
@@ -50,6 +52,11 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   });
   const agree = verdicts.filter((v) => v === 'same').length;
   items.push({ id: 'chain_matches', state: pub.length === 0 ? 'na' : verdicts.includes('differs') ? 'bad' : agree === pub.length ? 'ok' : 'warn', n: agree, of: pub.length });
+  // Does the storage of each live contract (its settings and its code) still have time? Nothing in the contract renews them: after the date they are archived and every call fails
+  // until someone restores them. Under a week (or already archived) blocks, under a month or not readable only warns.
+  const holders = live.filter((c) => c.kind === 'deal' || c.kind === 'shares');
+  const lives = holders.map((c) => ttlVerdict(i.ttl[c.contractId]));
+  items.push({ id: 'storage_alive', state: holders.length === 0 ? 'na' : lives.includes('bad') ? 'bad' : lives.every((v) => v === 'ok') ? 'ok' : 'warn', n: lives.filter((v) => v === 'ok').length, of: holders.length });
   const tested = live.filter((c) => labKindOf(c.kind));
   const noHash = tested.filter((c) => !c.wasmHash).length;
   items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });

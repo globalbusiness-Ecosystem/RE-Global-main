@@ -8,7 +8,7 @@ import type { DeployedContract } from '@/lib/deployed-contracts';
 const read = (p: string) => readFileSync(p, 'utf8');
 const A = 'CCRENVNPQNRC434NRALED3KWIXFQ3XQXUPVCIGQQ2FB6VWGR4YE4YAJX';
 const deal = (o: Partial<DeployedContract> = {}): DeployedContract => ({ contractId: A, kind: 'deal', network: 'pi-testnet', status: 'test', visibility: 'public', arbiters: [], threshold: 0, wasmHash: '', label: '', note: '', ...o });
-const base = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, drills: [], chain: {}, now: Date.parse('2030-01-01T00:00:00.000Z'), ...o });
+const base = (o: Partial<ReadinessInput> = {}): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts: [], properties: [], links: {}, drills: [], chain: {}, ttl: {}, now: Date.parse('2030-01-01T00:00:00.000Z'), ...o });
 const state = (r: ReturnType<typeof readiness>, id: string) => r.items.find((x) => x.id === id)!.state;
 
 describe('go-live list', () => {

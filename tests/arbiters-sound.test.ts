@@ -10,7 +10,7 @@ const K = (n: number) => StrKey.encodeEd25519PublicKey(Buffer.alloc(32, n));
 const deal = (id: number, arbiters: number[], threshold: number, o: Partial<DeployedContract> = {}): DeployedContract => ({
   contractId: C(id), kind: 'deal', network: 'pi-testnet', status: 'candidate', visibility: 'public', arbiters: arbiters.map(K), threshold, wasmHash: '', label: '', note: '', ...o,
 });
-const input = (contracts: DeployedContract[]): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts, properties: [], links: {}, drills: [], chain: {}, now: Date.parse('2030-01-01T00:00:00.000Z') });
+const input = (contracts: DeployedContract[]): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts, properties: [], links: {}, drills: [], chain: {}, ttl: {}, now: Date.parse('2030-01-01T00:00:00.000Z') });
 const item = (contracts: DeployedContract[]) => readiness(input(contracts)).items.find((x) => x.id === 'arbiters_sound')!;
 
 describe('are the people who decide disputes enough', () => {

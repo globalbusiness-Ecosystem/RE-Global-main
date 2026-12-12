@@ -15,7 +15,7 @@ const deal = (id: number, o: Partial<DeployedContract> = {}): DeployedContract =
   contractId: C(id), kind: 'deal', network: 'pi-testnet', status: 'candidate', visibility: 'public', arbiters: [K(1), K(2), K(3)], threshold: 2, wasmHash: '', label: '', note: '', ...o,
 });
 const same: Settings = { arbiters: [K(3), K(1), K(2)], threshold: 2, queued: null };
-const input = (contracts: DeployedContract[], chain: Record<string, Settings | null>): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts, properties: [], links: {}, drills: [], chain, now: NOW });
+const input = (contracts: DeployedContract[], chain: Record<string, Settings | null>): ReadinessInput => ({ reportConfigured: false, report: null, audit: null, cat: catalog(), contracts, properties: [], links: {}, drills: [], chain, ttl: {}, now: NOW });
 const item = (contracts: DeployedContract[], chain: Record<string, Settings | null>) => readiness(input(contracts, chain)).items.find((x) => x.id === 'chain_matches')!;
 
 describe('does the network agree with our registry', () => {

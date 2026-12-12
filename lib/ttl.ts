@@ -38,3 +38,21 @@ export function extendCommand(o: { contractId: string; wasmHash?: string | null;
   const wasm = o.wasmHash ? parseWasmHash(o.wasmHash) : null;
   return `DEPLOYER_SECRET=$(stellar keys secret ${o.alias}) node scripts/ttl-extend.mjs --contract ${o.contractId}${wasm ? ` --wasm ${wasm}` : ''} --days ${cleanDays(o.days)}${o.send ? ' --send' : ''}`;
 }
+
+/** What the network said about one contract's storage, as the ttl route answers it (days left and level of the settings and of the code). */
+export type TtlFact = {
+  read: 'ok' | 'not_found' | 'unreachable';
+  instance: { days: number; level: TtlLevel } | null;
+  code: { days: number; level: TtlLevel } | null;
+};
+
+/**
+ * Is the contract's storage going to be there? bad: archived already, or the settings or the code have under a week (or none). soon: under a month, plan the renewal.
+ * unread: we could not see it (no answer, or the network did not respond): that is not the same as fine. A code we could not find does not hide the settings.
+ */
+export function ttlVerdict(f: TtlFact | null | undefined): 'ok' | 'soon' | 'bad' | 'unread' {
+  if (!f || f.read === 'unreachable') return 'unread';
+  if (f.read === 'not_found' || !f.instance) return 'bad';
+  const w = worstLevel([f.instance.level, ...(f.code ? [f.code.level] : [])]);
+  return w === 'ok' ? 'ok' : w === 'soon' ? 'soon' : 'bad';
+}
