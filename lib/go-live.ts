@@ -31,10 +31,10 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   const noHash = tested.filter((c) => !c.wasmHash).length;
   items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });
   items.push({ id: 'audit', state: i.audit ? 'ok' : 'warn' }); // advice, not a blocker: the lab already gates the guarantee
-  // Advice, not a blocker: an emergency stop you never practised is a stop you will fumble. null (log unreadable) counts as not practised.
+  // A blocker: an emergency stop you never practised is a stop you will fumble, and the stop is the only safety net. null (log unreadable) counts as not practised.
   const drillable = live.filter((c) => c.kind === 'deal' || c.kind === 'shares');
   const drilled = i.drills ? drillable.filter((c) => drillState(i.drills!, c.contractId, i.now) === 'fresh').length : 0;
-  items.push({ id: 'drill_done', state: drillable.length === 0 ? 'na' : drilled === drillable.length ? 'ok' : 'warn', n: drilled, of: drillable.length });
+  items.push({ id: 'drill_done', state: drillable.length === 0 ? 'na' : drilled === drillable.length ? 'ok' : 'bad', n: drilled, of: drillable.length });
   const total = i.properties.length;
   const tied = i.properties.filter((p) => i.links[p.id]).length;
   items.push({ id: 'properties_tied', state: total === 0 ? 'na' : tied === total ? 'ok' : 'bad', n: tied, of: total });

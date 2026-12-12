@@ -49,10 +49,15 @@ describe('how old a drill is', () => {
 });
 
 describe('the go-live list', () => {
-  it('has the drill item, and it is advice (a warning), never a blocker', () => {
+  it('has the drill item, and it is a blocker: without a recent drill the list is not ready', () => {
     expect(ITEMS).toContain('drill_done');
-    expect(item({ contracts: [contract(A)], drills: [] }).state).toBe('warn');
-    expect(readiness(input({ contracts: [contract(A)], drills: [] })).items.some((x) => x.state === 'bad' && x.id === 'drill_done')).toBe(false);
+    expect(item({ contracts: [contract(A)], drills: [] }).state).toBe('bad');
+    expect(readiness(input({ contracts: [contract(A)], drills: [] })).ready).toBe(false);
+  });
+  it('the drill item alone does not block when there is nothing to drill or every contract was practised', () => {
+    const r = readiness(input({ contracts: [contract(A)], drills: [entry()] }));
+    expect(r.items.find((x) => x.id === 'drill_done')!.state).toBe('ok');
+    expect(r.items.filter((x) => x.state === 'bad').map((x) => x.id)).not.toContain('drill_done');
   });
   it('nothing to drill without a live deal or shares contract (a retired one does not count)', () => {
     expect(item({ contracts: [] }).state).toBe('na');
@@ -61,11 +66,11 @@ describe('the go-live list', () => {
   it('ok only when every live contract has a fresh drill, and it says how many', () => {
     const cs = [contract(A), contract(B, 'shares')];
     expect(item({ contracts: cs, drills: [entry(), entry({ contractId: B })] })).toMatchObject({ state: 'ok', n: 2, of: 2 });
-    expect(item({ contracts: cs, drills: [entry()] })).toMatchObject({ state: 'warn', n: 1, of: 2 });
-    expect(item({ contracts: cs, drills: [entry({ at: at(FRESH_DAYS + 5) }), entry({ contractId: B })] })).toMatchObject({ state: 'warn', n: 1, of: 2 });
+    expect(item({ contracts: cs, drills: [entry()] })).toMatchObject({ state: 'bad', n: 1, of: 2 });
+    expect(item({ contracts: cs, drills: [entry({ at: at(FRESH_DAYS + 5) }), entry({ contractId: B })] })).toMatchObject({ state: 'bad', n: 1, of: 2 });
   });
-  it('a log that could not be read is a warning, not a pass', () => {
-    expect(item({ contracts: [contract(A)], drills: null })).toMatchObject({ state: 'warn', n: 0, of: 1 });
+  it('a log that could not be read blocks, it is never a pass', () => {
+    expect(item({ contracts: [contract(A)], drills: null })).toMatchObject({ state: 'bad', n: 0, of: 1 });
   });
 });
 

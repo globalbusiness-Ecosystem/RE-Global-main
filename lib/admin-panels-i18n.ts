@@ -2066,7 +2066,7 @@ export const GOLIVE = {
   i_audit: { ar: 'مراجعة خارجية مسجّلة', en: 'An external audit is recorded' },
   h_audit: { ar: 'نصيحة قبل فلوس حقيقية: سجّل مراجعة خارجية في المعمل. مش بتمنع الإطلاق على الشبكة التجريبية.', en: 'Advice before real money: record an external audit in the lab. It does not block going live on the test network.' },
   i_drill_done: { ar: 'تمرين الإيقاف الطارئ اتعمل مؤخراً', en: 'The emergency stop was practised recently' },
-  h_drill_done: { ar: 'نصيحة قبل فلوس حقيقية: اعمل إيقاف وتشغيل بتوقيع المحكّمين على كل عقد مفعّل، وسجّله في «الإيقاف الطارئ». التمرين بيبطل بعد 90 يوم.', en: 'Advice before real money: pause and resume each live contract with the arbiters signing, and record it under "Emergency stop". A drill stops counting after 90 days.' },
+  h_drill_done: { ar: 'شرط قبل فلوس حقيقية: اعمل إيقاف وتشغيل بتوقيع المحكّمين على كل عقد مفعّل، وسجّله في «الإيقاف الطارئ». التمرين بيبطل بعد 90 يوم.', en: 'Required before real money: pause and resume each live contract with the arbiters signing, and record it under "Emergency stop". A drill stops counting after 90 days.' },
   i_properties_tied: { ar: 'كل عقار مربوط بعقد', en: 'Every property is tied to a contract' },
   h_properties_tied: { ar: 'افتح «مسار العقار» واربط كل عقار بالعقد المناسب.', en: 'Open "Property road" and tie each property to the right contract.' },
   i_properties_proven: { ar: 'عقود العقارات اجتازت المعمل', en: 'The contracts behind the properties passed the lab' },
