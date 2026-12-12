@@ -85,6 +85,7 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
               <span className="sr-only"> — {t(`s_${x.state}` as Key)}</span>
             </div>
             {(x.state === 'bad' || x.state === 'warn') && <p className="mt-1 text-muted-foreground">{t(`h_${x.id}` as Key)}</p>}
+            {(x.state === 'bad' || x.state === 'warn') && x.which && x.which.length > 0 && <p className="mt-1 break-all font-mono text-[11px] text-amber-300" dir="ltr">{t('which')} {x.which.join(' · ')}</p>}
           </li>
         ))}
       </ul>

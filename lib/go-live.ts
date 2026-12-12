@@ -4,7 +4,7 @@ import type { AuditRecord, LabReport, Scenario } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import { drillState, type DrillEntry } from '@/lib/drill';
 import { reviewArbiters } from '@/lib/arbiter-review';
-import { watchNotes } from '@/lib/queue-watch';
+import { shortAddr, watchNotes } from '@/lib/queue-watch';
 import type { Settings } from '@/lib/instance-state';
 import { ttlVerdict, type TtlFact } from '@/lib/ttl';
 
@@ -14,7 +14,7 @@ import { ttlVerdict, type TtlFact } from '@/lib/ttl';
 export const ITEMS = ['report_open', 'report_received', 'contract_deal', 'contract_shares', 'arbiters_sound', 'chain_matches', 'storage_alive', 'hash_recorded', 'audit', 'drill_done', 'properties_tied', 'properties_proven'] as const;
 export type ItemId = (typeof ITEMS)[number];
 export type ItemState = 'ok' | 'bad' | 'warn' | 'na';
-export type Item = { id: ItemId; state: ItemState; n?: number; of?: number };
+export type Item = { id: ItemId; state: ItemState; n?: number; of?: number; which?: string[] }; // which: the contracts that are not fine yet, short, so the page can name them
 
 export type ReadinessInput = {
   reportConfigured: boolean; report: LabReport | null; audit: AuditRecord | null; cat: Scenario[];
@@ -51,20 +51,21 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
     return watchNotes(s, { arbiters: c.arbiters, threshold: c.threshold }, Math.floor(i.now / 1000)).some((n) => n.id === 'drift' || n.id === 'queued_waiting' || n.id === 'queued_ready') ? 'differs' : 'same';
   });
   const agree = verdicts.filter((v) => v === 'same').length;
-  items.push({ id: 'chain_matches', state: pub.length === 0 ? 'na' : verdicts.includes('differs') ? 'bad' : agree === pub.length ? 'ok' : 'warn', n: agree, of: pub.length });
+  items.push({ id: 'chain_matches', state: pub.length === 0 ? 'na' : verdicts.includes('differs') ? 'bad' : agree === pub.length ? 'ok' : 'warn', n: agree, of: pub.length, which: pub.filter((_, k) => verdicts[k] !== 'same').map((c) => shortAddr(c.contractId)) });
   // Does the storage of each live contract (its settings and its code) still have time? Nothing in the contract renews them: after the date they are archived and every call fails
   // until someone restores them. Under a week (or already archived) blocks, under a month or not readable only warns.
   const holders = live.filter((c) => c.kind === 'deal' || c.kind === 'shares');
   const lives = holders.map((c) => ttlVerdict(i.ttl[c.contractId]));
-  items.push({ id: 'storage_alive', state: holders.length === 0 ? 'na' : lives.includes('bad') ? 'bad' : lives.every((v) => v === 'ok') ? 'ok' : 'warn', n: lives.filter((v) => v === 'ok').length, of: holders.length });
+  items.push({ id: 'storage_alive', state: holders.length === 0 ? 'na' : lives.includes('bad') ? 'bad' : lives.every((v) => v === 'ok') ? 'ok' : 'warn', n: lives.filter((v) => v === 'ok').length, of: holders.length,
+    which: holders.filter((_, k) => lives[k] !== 'ok').map((c) => { const f = i.ttl[c.contractId]; const d = f && f.read === 'ok' && f.instance ? Math.min(f.instance.days, f.code ? f.code.days : f.instance.days) : null; return `${shortAddr(c.contractId)} · ${f && f.read === 'not_found' ? 'archived' : d === null ? '?' : `${d}d`}`; }) });
   const tested = live.filter((c) => labKindOf(c.kind));
   const noHash = tested.filter((c) => !c.wasmHash).length;
-  items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length });
+  items.push({ id: 'hash_recorded', state: tested.length === 0 ? 'na' : noHash === 0 ? 'ok' : 'bad', n: tested.length - noHash, of: tested.length, which: tested.filter((c) => !c.wasmHash).map((c) => shortAddr(c.contractId)) });
   items.push({ id: 'audit', state: i.audit ? 'ok' : 'warn' }); // advice, not a blocker: the lab already gates the guarantee
   // A blocker: an emergency stop you never practised is a stop you will fumble, and the stop is the only safety net. null (log unreadable) counts as not practised.
   const drillable = live.filter((c) => c.kind === 'deal' || c.kind === 'shares');
   const drilled = i.drills ? drillable.filter((c) => drillState(i.drills!, c.contractId, i.now) === 'fresh').length : 0;
-  items.push({ id: 'drill_done', state: drillable.length === 0 ? 'na' : drilled === drillable.length ? 'ok' : 'bad', n: drilled, of: drillable.length });
+  items.push({ id: 'drill_done', state: drillable.length === 0 ? 'na' : drilled === drillable.length ? 'ok' : 'bad', n: drilled, of: drillable.length, which: drillable.filter((c) => !i.drills || drillState(i.drills, c.contractId, i.now) !== 'fresh').map((c) => shortAddr(c.contractId)) });
   const total = i.properties.length;
   const tied = i.properties.filter((p) => i.links[p.id]).length;
   items.push({ id: 'properties_tied', state: total === 0 ? 'na' : tied === total ? 'ok' : 'bad', n: tied, of: total });
