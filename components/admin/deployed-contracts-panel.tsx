@@ -75,6 +75,7 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
               <p className="mt-1 text-muted-foreground">{fmtDate(r.addedAt, lang)} · {r.addedBy}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'hash', contractId: r.contractId }, t('hashSaved'))}>{t('readHash')}</Btn>
+                {r.kind === 'deal' && <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'arbiters', contractId: r.contractId }, t('arbitersSaved'))}>{t('readArbiters')}</Btn>}
                 <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'visibility', contractId: r.contractId, visibility: r.visibility === 'public' ? 'private' : 'public' }, t('updated'))}>{r.visibility === 'public' ? t('unpublish') : t('publish')}</Btn>
                 {r.status === 'retired'
                   ? <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'status', contractId: r.contractId, status: 'test', note: '' }, t('updated'))}>{t('reopen')}</Btn>

@@ -67,3 +67,14 @@ export async function setDeployedHash(contractId: string, wasmHash: string, by: 
     return true;
   });
 }
+
+/** Records the arbiters and the quorum read from the chain. Returns false when the contract is not listed. */
+export async function setDeployedArbiters(contractId: string, arbiters: string[], threshold: number, by: string): Promise<boolean> {
+  const at = new Date().toISOString();
+  return adminDb.runTransaction(async (tx) => {
+    const r = col().doc(contractId);
+    if (!(await tx.get(r)).exists) return false;
+    tx.update(r, { arbiters, threshold, updatedAt: at, updatedBy: by });
+    return true;
+  });
+}

@@ -1,4 +1,5 @@
 import { isContractId, NETWORKS, validateEscrowConfig } from '@/lib/escrow-config';
+import type { Settings } from '@/lib/instance-state';
 
 // The list of contracts the owner deployed (on the test network). It only remembers where each contract lives and how it is set up;
 // it holds no key and sends nothing. `visibility` says whether users may see the contract (private until the owner publishes it). The deal contract carries its arbiters and threshold, the others do not.
@@ -48,4 +49,22 @@ export function validateEntry(x: unknown): EntryCheck {
   if (issues.length || !kind || !network || !status) return { ok: false, issues };
   warnings = [...new Set(warnings)];
   return { ok: true, value: { contractId, kind, network, status, visibility, arbiters, threshold, wasmHash, label: clean(o.label, 60), note: clean(o.note, 160) }, warnings };
+}
+
+export type ChainArbiters =
+  | { ok: true; arbiters: string[]; threshold: number; changed: boolean; waiting: boolean }
+  | { ok: false; reason: 'not_deal' | 'unread' | 'invalid' };
+
+/**
+ * What to record in the registry from what the network says. Only a deal contract holds arbiters in the registry. A read that did not give both the arbiters and the quorum,
+ * or settings the contract rules would refuse, are not recorded. `changed` ignores the order of the arbiters. A change that is still waiting its 48 hours is not recorded
+ * (the registry says what is live now); `waiting` tells the caller so it can say it.
+ */
+export function arbitersFromChain(kind: Kind, current: { arbiters: string[]; threshold: number }, s: Settings | null): ChainArbiters {
+  if (kind !== 'deal') return { ok: false, reason: 'not_deal' };
+  if (!s || s.arbiters === null || s.threshold === null) return { ok: false, reason: 'unread' };
+  const c = validateEscrowConfig(s.arbiters, s.threshold);
+  if (!c.ok) return { ok: false, reason: 'invalid' };
+  const same = c.value.threshold === current.threshold && c.value.arbiters.length === current.arbiters.length && c.value.arbiters.every((a) => current.arbiters.includes(a));
+  return { ok: true, arbiters: c.value.arbiters, threshold: c.value.threshold, changed: !same, waiting: s.queued !== null };
 }

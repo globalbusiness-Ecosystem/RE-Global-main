@@ -3,9 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminWho, isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { isContractId } from '@/lib/escrow-config';
-import { STATUSES, validateEntry, type Status } from '@/lib/deployed-contracts';
-import { setDeployedHash, addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
+import { STATUSES, arbitersFromChain, validateEntry, type Status } from '@/lib/deployed-contracts';
+import { setDeployedArbiters, setDeployedHash, addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
 import { readWasmHash } from '@/lib/chain-wasm-server';
+import { readSettings } from '@/lib/settings-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,23 @@ export async function POST(req: NextRequest) {
       await setDeployedHash(id, r.hash, who.name);
       await logAdmin('deployedcontracts.hash', { contractId: id, from: row.wasmHash, to: r.hash, by: who.name });
       return NextResponse.json({ ok: true, contracts: await listDeployed() }, { headers: HEADERS });
+    }
+    if (body.action === 'arbiters') {
+      // Reads who the network says the arbiters are (read only) and records them, so the registry (and the commands of the emergency tab) match what is live.
+      const id = typeof body.contractId === 'string' ? body.contractId.trim() : '';
+      if (!isContractId(id)) return bad('Invalid contract id');
+      const row = (await listDeployed()).find((x) => x.contractId === id);
+      if (!row) return bad('Not found', 404);
+      const live = await readSettings(id);
+      if (live.read === 'unreachable') return bad('The network did not answer, try again', 502);
+      if (live.read === 'not_found') return bad('The contract was not found on the network', 422);
+      const got = arbitersFromChain(row.kind, { arbiters: row.arbiters, threshold: row.threshold }, live.settings);
+      if (!got.ok) return bad(got.reason === 'not_deal' ? 'Only a deal contract holds arbiters here' : got.reason === 'unread' ? 'The network did not give the arbiters and the quorum' : 'The settings on the network are not valid', 422);
+      if (got.changed) {
+        await setDeployedArbiters(id, got.arbiters, got.threshold, who.name);
+        await logAdmin('deployedcontracts.arbiters', { contractId: id, from: { arbiters: row.arbiters, threshold: row.threshold }, to: { arbiters: got.arbiters, threshold: got.threshold }, by: who.name });
+      }
+      return NextResponse.json({ ok: true, changed: got.changed, waiting: got.waiting, contracts: await listDeployed() }, { headers: HEADERS });
     }
     return bad('Invalid request');
   } catch (err) {
