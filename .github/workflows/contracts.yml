@@ -69,6 +69,10 @@ jobs:
           curl -fsS -X POST "$LAB_REPORT_URL" -H "content-type: application/json" -H "x-lab-timestamp: $TS" -H "x-lab-signature: $SIG" --data-binary @target/lab-report.final.json
       - uses: actions/upload-artifact@v4
         with:
+          name: wasm
+          path: contracts/target/wasm32v1-none/release/re_*.wasm
+      - uses: actions/upload-artifact@v4
+        with:
           name: lab-report
           path: contracts/target/lab-report.final.json
           retention-days: 90
