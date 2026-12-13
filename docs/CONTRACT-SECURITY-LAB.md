@@ -50,7 +50,7 @@ Rule: every time a bug is found by any other way (a review, an audit, a user), f
 - The persistent storage of a deal can expire if nobody touches it for a year (Soroban state archival). The contracts extend the life on every touch (30 to 365 days). A long idle deal needs a renewal job; planned for the admin phase.
 
 ## 5. Where it runs
-- `.github/workflows/contracts.yml` on every change to `contracts/`: `cargo test --workspace` (unit tests + the lab), lint, build of the wasm files, and the report with the SHA-256 of each wasm, kept as an artifact for 90 days. A weekly `cargo audit` of the libraries is informational.
+- `.github/workflows/contracts.yml` on every change to `contracts/`: `cargo test --workspace` (unit tests + the lab), lint, build of the wasm files, and the report with the SHA-256 of each wasm, kept as an artifact for 90 days. It also runs by hand (`workflow_dispatch`: Actions > Contracts > Run workflow, on main) and every Monday, so the admin screen can get a report without a change to `contracts/`. A weekly `cargo audit` of the libraries is informational.
 - On the owner's machine: `cd contracts && cargo test -p re-lab`. The report is `contracts/target/lab-report.json`.
 - It does not run on the web server: no Rust toolchain there, and no keys on the server.
 

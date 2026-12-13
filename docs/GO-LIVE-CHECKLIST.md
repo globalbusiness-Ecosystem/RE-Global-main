@@ -10,7 +10,7 @@
 ضيف LAB_REPORT_SECRET (32 حرف أو أكتر) في Vercel وفي أسرار GitHub، ومعاه LAB_REPORT_URL في GitHub، وبعدين Redeploy.
 
 ### المعمل استلم تقرير
-شغّل workflow «contracts» في GitHub Actions بعد ضبط الأسرار.
+شغّل workflow «contracts» من تاب Actions في GitHub (زرار Run workflow على فرع main) بعد ضبط الأسرار.
 
 ### عقد ضمان صفقات جاهز ومنشور
 سجّل عقد الصفقات كـ «عام» في «العقود المفعّلة»، واقرأ بصمة كوده من الشبكة، وخلّي المعمل يعدّي كل شروطه.

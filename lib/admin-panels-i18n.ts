@@ -2058,7 +2058,7 @@ export const GOLIVE = {
   i_report_open: { ar: 'استقبال تقرير الـ CI مفتوح', en: 'Receiving the CI report is on' },
   h_report_open: { ar: 'ضيف LAB_REPORT_SECRET (32 حرف أو أكتر) في Vercel وفي أسرار GitHub، ومعاه LAB_REPORT_URL في GitHub، وبعدين Redeploy.', en: 'Add LAB_REPORT_SECRET (32 characters or more) in Vercel and in the GitHub secrets, with LAB_REPORT_URL in GitHub, then redeploy.' },
   i_report_received: { ar: 'المعمل استلم تقرير', en: 'The lab received a report' },
-  h_report_received: { ar: 'شغّل workflow «contracts» في GitHub Actions بعد ضبط الأسرار.', en: 'Run the "contracts" workflow in GitHub Actions once the secrets are set.' },
+  h_report_received: { ar: 'شغّل workflow «contracts» من تاب Actions في GitHub (زرار Run workflow على فرع main) بعد ضبط الأسرار.', en: 'Run the "contracts" workflow from the Actions tab in GitHub (the Run workflow button, on the main branch) once the secrets are set.' },
   i_contract_deal: { ar: 'عقد ضمان صفقات جاهز ومنشور', en: 'A deal contract that is ready and public' },
   h_contract_deal: { ar: 'سجّل عقد الصفقات كـ «عام»، واقرأ بصمة كوده من الشبكة، وخلّي المعمل يعدّي كل شروطه.', en: 'List the deal contract as public, read its code hash from the network, and let the lab pass every check.' },
   i_contract_shares: { ar: 'عقد حصص جاهز ومنشور', en: 'A shares contract that is ready and public' },

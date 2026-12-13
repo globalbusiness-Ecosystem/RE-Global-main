@@ -3,12 +3,16 @@ name: Contracts
 # Tests the Soroban contracts (contracts/escrow, contracts/shares) and runs the security lab: every attack and safety scenario
 # in contracts/scenarios/*.json against both contracts. The result of the lab is kept as an artifact, together with the hash of the
 # exact wasm files that were tested, so a result always belongs to one version of the code.
+# It runs on a push that touches contracts/, by hand (Actions > Contracts > Run workflow, only on main sends the report to the admin screen), and every Monday.
 on:
   push:
     branches: [main]
     paths: ['contracts/**', '.github/workflows/contracts.yml']
   pull_request:
     paths: ['contracts/**', '.github/workflows/contracts.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
 
 permissions:
   contents: read
@@ -53,7 +57,7 @@ jobs:
           jq --arg e "$E" --arg s "$S" --arg d "$D" --arg c "$GITHUB_SHA" '. + {commit: $c, wasm: {escrow: $e, shares: $s, deal: $d}}' target/lab-report.json > target/lab-report.final.json
           cat target/lab-report.final.json | jq '{passed, failed, commit, wasm}'
       - name: Send the report to the admin screen (main branch only, skipped when not configured)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           LAB_REPORT_SECRET: ${{ secrets.LAB_REPORT_SECRET }}
