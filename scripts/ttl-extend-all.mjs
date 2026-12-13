@@ -2,11 +2,12 @@
 //   DEPLOYER_SECRET=S... node scripts/ttl-extend-all.mjs --contracts C...,C... [--days 90] [--send]
 // For each contract it reads the wasm hash from the network, then extends the contract settings and its code. One transaction per contract, one after the other.
 // Without --send it only simulates and prints each fee (nothing is sent). A contract that is already archived cannot be extended: it is reported, restore it first.
-import { BASE_FEE, Contract, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
+import { Contract, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from '@stellar/stellar-sdk';
 import { NETWORK } from './arbiter-lib.mjs';
 import { ledgersFor, parseAllArgs, wasmHashOfData } from './ttl-lib.mjs';
 
 const H = 'https://api.testnet.minepi.com';
+const FEE = process.env.INCLUSION_FEE || '200000'; // the network asks for an inclusion fee of 100000 stroops or more (the SDK default of 100 is refused as txInsufficientFee), the other scripts use the same default
 const fail = (m) => { console.error('error: ' + m); process.exit(1); };
 const wait = (ms) => new Promise((x) => setTimeout(x, ms));
 const short = (e) => `code=${e.code || '-'} status=${e.response?.status ?? '-'} msg=${String(e.message).slice(0, 100)}`;
@@ -36,7 +37,7 @@ async function one(contract) {
   const keys = [new Contract(contract).getFootprint()];
   if (wasm) keys.push(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(wasm, 'hex') })));
   const acct = await retry('getAccount', () => server.getAccount(payer.publicKey()));
-  const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
+  const tx = new TransactionBuilder(acct, { fee: FEE, networkPassphrase: NETWORK.passphrase })
     .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
     .addOperation(Operation.extendFootprintTtl({ extendTo }))
     .setTimeout(300).build();

@@ -2,11 +2,12 @@
 //   DEPLOYER_SECRET=S... node scripts/ttl-extend.mjs --contract C... [--wasm <hash>] [--deal <number>] [--days 90] [--send]
 // Without --send it only simulates and prints the fee (nothing is sent). Anyone can extend an entry; the account only pays the fee.
 // Pi's RPC drops requests, so every call is retried and the status of the transaction comes from Horizon, like scripts/arbiter-invoke.mjs.
-import { BASE_FEE, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc } from '@stellar/stellar-sdk';
+import { Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc } from '@stellar/stellar-sdk';
 import { NETWORK } from './arbiter-lib.mjs';
 import { footprintKeys, ledgersFor, parseArgs } from './ttl-lib.mjs';
 
 const H = 'https://api.testnet.minepi.com';
+const FEE = process.env.INCLUSION_FEE || '200000'; // the network asks for an inclusion fee of 100000 stroops or more (the SDK default of 100 is refused as txInsufficientFee), the other scripts use the same default
 const fail = (m) => { console.error('error: ' + m); process.exit(1); };
 const wait = (ms) => new Promise((x) => setTimeout(x, ms));
 const short = (e) => `code=${e.code || '-'} status=${e.response?.status ?? '-'} msg=${String(e.message).slice(0, 100)}`;
@@ -30,7 +31,7 @@ const retry = async (label, f, n = 5) => {
 };
 const server = new rpc.Server(NETWORK.rpc, { timeout: 90000 });
 const acct = await retry('getAccount', () => server.getAccount(payer.publicKey()));
-const tx = new TransactionBuilder(acct, { fee: BASE_FEE, networkPassphrase: NETWORK.passphrase })
+const tx = new TransactionBuilder(acct, { fee: FEE, networkPassphrase: NETWORK.passphrase })
   .setSorobanData(new SorobanDataBuilder().setReadOnly(keys).build())
   .addOperation(Operation.extendFootprintTtl({ extendTo }))
   .setTimeout(300).build();
@@ -45,7 +46,13 @@ const hash = prepared.hash().toString('hex');
 console.log('tx hash', hash);
 let sent = null;
 for (let i = 1; i <= 5 && !sent; i++) { try { sent = await server.sendTransaction(prepared); console.log('send', sent.status); } catch (e) { console.log('send try', i, 'failed', short(e)); await wait(4000); } }
-if (sent && sent.status === 'ERROR') fail('the network refused the transaction');
+if (sent && sent.status === 'ERROR') {
+  const name = (f) => { try { return f(); } catch { return '-'; } };
+  const er = sent.errorResult;
+  console.log('why: transaction =', name(() => er.result().switch().name), '| operation =', name(() => er.result().results()[0].tr().switch().name), '| extend =', name(() => er.result().results()[0].tr().extendFootprintTtlResult().switch().name));
+  console.log('raw:', name(() => er.toXDR('base64')));
+  fail('the network refused the transaction');
+}
 for (let i = 0; i < 60; i++) {
   try {
     const r = await fetch(H + '/transactions/' + hash, { signal: AbortSignal.timeout(15000) });
