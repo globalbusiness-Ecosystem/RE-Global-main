@@ -37,3 +37,31 @@ export function footprintKeys({ contract, wasm, deal }) {
 
 /** How many ledgers from now the entries should live. */
 export const ledgersFor = (days) => days * LEDGERS_PER_DAY;
+
+// ---- all contracts at once (scripts/ttl-extend-all.mjs) ----
+export const MAX_CONTRACTS = 20;
+
+/** Reads the command line of the all-at-once script. Throws a plain message. Nothing is sent unless --send is given. */
+export function parseAllArgs(argv) {
+  const get = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1] ?? null; };
+  const list = get('--contracts');
+  if (!list) throw new Error('--contracts C...,C... is needed (the contract addresses, separated by commas)');
+  const contracts = [...new Set(list.split(',').map((x) => x.trim()).filter(Boolean))];
+  if (contracts.length === 0) throw new Error('--contracts has no address');
+  if (contracts.length > MAX_CONTRACTS) throw new Error(`at most ${MAX_CONTRACTS} contracts in one run`);
+  for (const c of contracts) if (!StrKey.isValidContract(c)) throw new Error('not a contract address (C...): ' + c.slice(0, 12));
+  const daysText = get('--days');
+  const days = daysText === null ? DEFAULT_DAYS : Number(daysText);
+  if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) throw new Error(`--days must be a whole number from 1 to ${MAX_DAYS}`);
+  return { contracts, days, send: argv.includes('--send') };
+}
+
+/** The wasm hash a contract instance entry (the data of a ledger entry) points to, or null. */
+export function wasmHashOfData(data) {
+  if (data.switch().name !== 'contractData') return null;
+  const val = data.contractData().val();
+  if (val.switch().name !== 'scvContractInstance') return null;
+  const exec = val.instance().executable();
+  if (exec.switch().name !== 'contractExecutableWasm') return null;
+  return Buffer.from(exec.wasmHash()).toString('hex');
+}

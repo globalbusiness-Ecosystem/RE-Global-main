@@ -56,3 +56,10 @@ export function ttlVerdict(f: TtlFact | null | undefined): 'ok' | 'soon' | 'bad'
   const w = worstLevel([f.instance.level, ...(f.code ? [f.code.level] : [])]);
   return w === 'ok' ? 'ok' : w === 'soon' ? 'soon' : 'bad';
 }
+
+/** The command that extends several contracts in one run (the script reads each wasm hash from the network). Null when something is not valid or there is none or too many. */
+export function extendAllCommand(o: { contractIds: string[]; days: number; alias: string; send: boolean }): string | null {
+  const ids = [...new Set(o.contractIds)];
+  if (ids.length === 0 || ids.length > 20 || !ids.every(isContractId) || !validAlias(o.alias)) return null;
+  return `DEPLOYER_SECRET=$(stellar keys secret ${o.alias}) node scripts/ttl-extend-all.mjs --contracts ${ids.join(',')} --days ${cleanDays(o.days)}${o.send ? ' --send' : ''}`;
+}

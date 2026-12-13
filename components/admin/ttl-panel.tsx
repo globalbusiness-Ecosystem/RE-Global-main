@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DEFAULT_DAYS, WARN_DAYS, URGENT_DAYS, extendCommand, worstLevel, type TtlLevel } from '@/lib/ttl';
+import { DEFAULT_DAYS, WARN_DAYS, URGENT_DAYS, extendAllCommand, extendCommand, worstLevel, type TtlLevel } from '@/lib/ttl';
 import { validAlias } from '@/lib/escrow-config';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
@@ -42,6 +42,9 @@ export default function TtlPanel({ onUnauthorized }: { onUnauthorized: () => voi
   if (!rows) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{msg || '…'}</p></Card>;
   const levels = Object.values(seen).flatMap((c) => [c.instance?.level, c.code?.level, c.read === 'not_found' ? 'expired' : undefined].filter((x): x is TtlLevel => !!x));
   const worst = worstLevel(levels);
+  // every contract that is not checked yet or that needs it (an archived one cannot be extended, it must be restored first), in one command
+  const allIds = rows.filter((r) => { const c = seen[r.contractId]; return !c || (c.read !== 'not_found' && (c.read === 'unreachable' || [c.instance?.level, c.code?.level].some((l) => l && l !== 'ok'))); }).map((r) => r.contractId);
+  const allCmd = extendAllCommand({ contractIds: allIds, days: DEFAULT_DAYS, alias, send: false });
   const partView = (label: string, p: Part) => (p ? <span className="inline-flex items-center gap-1">{label}: <Badge tone={TONE[p.level]}>{t('daysLeft', { n: p.days })}</Badge></span> : null);
   return (
     <Card title={t('title')} right={levels.length ? <Badge tone={TONE[worst]}>{t(`l_${worst}` as Key)}</Badge> : undefined}>
@@ -55,6 +58,13 @@ export default function TtlPanel({ onUnauthorized }: { onUnauthorized: () => voi
         </label>
       </div>
       {!validAlias(alias) && <p className="mb-2 text-xs text-red-300">❌ {t('badAlias')}</p>}
+      {allCmd && (
+        <div className="mb-3 rounded-xl border border-border bg-input p-3 text-xs text-foreground">
+          <p className="mb-1 font-bold">{t('runAll', { n: allIds.length })}</p>
+          <code className="block overflow-x-auto rounded-lg bg-background p-2 font-mono text-[11px]" dir="ltr">{allCmd}</code>
+          <p className="mt-1 text-muted-foreground">{t('runAllHint')}</p>
+        </div>
+      )}
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t('empty')}</p> : (
         <ul className="space-y-2">
           {rows.map((r) => {

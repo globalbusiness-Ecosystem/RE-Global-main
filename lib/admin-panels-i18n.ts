@@ -2257,6 +2257,8 @@ export const TTLP = {
   l_expired: { ar: 'خلص', en: 'Expired' },
   runIt: { ar: 'شغّل ده على جهازك (محاكاة بس، بيطبع التكلفة):', en: 'Run this on your computer (simulation only, prints the cost):' },
   thenSend: { ar: 'ولما التكلفة تعجبك، زوّد --send في آخر الأمر عشان يمدّد فعلاً.', en: 'When the cost is fine, add --send at the end to really extend.' },
+  runAll: { ar: 'مدّد {n} عقد مرة واحدة (محاكاة بس، بيطبع تكلفة كل واحد):', en: 'Extend {n} contracts in one run (simulation only, prints each cost):' },
+  runAllHint: { ar: 'بيقرأ كود كل عقد من الشبكة بنفسه ويمدّد الإعدادات والكود، عقد ورا عقد. العقد المؤرشف بيتبلّغ عنه ولازم يتسترجع الأول. ولما التكاليف تعجبك زوّد --send في آخر الأمر.', en: 'It reads each contract\'s code from the network by itself and extends the settings and the code, one contract after the other. An archived contract is reported and must be restored first. When the costs are fine, add --send at the end.' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 
