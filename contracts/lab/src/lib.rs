@@ -152,6 +152,7 @@ fn run_escrow(s: &Scenario) -> Result<(), String> {
             "pause" => { let sg = ac.list(&names(a, "signers")); let p = a.get("paused").and_then(|x| x.as_bool()).unwrap_or(true); step(res(c.try_set_paused(&p, &sg)))?; }
             "queue_arbiters" => { let n = ac.list(&names(a, "arbiters")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_arbiters(&n, &(num(a, "threshold").unwrap_or(1) as u32), &sg)))?; }
             "apply_arbiters" => step(res(c.try_apply_arbiters()))?,
+            "cancel_arbiters" => { let sg = ac.list(&names(a, "signers")); step(res(c.try_cancel_arbiters(&sg)))?; }
             "time" => set_time(&env, a),
             "assert_balance" => {
                 let holder = text(a, "holder", "contract");
@@ -227,6 +228,7 @@ fn run_shares(s: &Scenario) -> Result<(), String> {
             "pause" => { let sg = ac.list(&names(a, "signers")); let p = a.get("paused").and_then(|x| x.as_bool()).unwrap_or(true); step(res(c.try_set_paused(&p, &sg)))?; }
             "queue_arbiters" => { let n = ac.list(&names(a, "arbiters")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_arbiters(&n, &(num(a, "threshold").unwrap_or(1) as u32), &sg)))?; }
             "apply_arbiters" => step(res(c.try_apply_arbiters()))?,
+            "cancel_arbiters" => { let sg = ac.list(&names(a, "signers")); step(res(c.try_cancel_arbiters(&sg)))?; }
             "time" => set_time(&env, a),
             "assert_balance" => { let w = ac.get(&text(a, "who", "alice")); check_eq(&format!("shares of {}", text(a, "who", "alice")), c.balance(&w), a).map_err(|e| format!("step {} ({}): {}", i + 1, st.act, e))?; }
             "assert_claimable" => {
@@ -366,8 +368,10 @@ fn run_deal(s: &Scenario) -> Result<(), String> {
             "lower_caps" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); step(res(c.try_lower_caps(&tk, &num(a, "per_deal").unwrap_or(1), &num(a, "total").unwrap_or(1), &sg)))?; }
             "queue_token" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_token(&tk, &num(a, "per_deal").unwrap_or(1), &num(a, "total").unwrap_or(1), &sg)))?; }
             "apply_token" => { let tk = taddr(&mut ac, &text(a, "token", "main")); step(res(c.try_apply_token(&tk)))?; }
+            "cancel_token" => { let tk = taddr(&mut ac, &text(a, "token", "main")); let sg = ac.list(&names(a, "signers")); step(res(c.try_cancel_token(&tk, &sg)))?; }
             "queue_arbiters" => { let n = ac.list(&names(a, "arbiters")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_arbiters(&n, &(num(a, "threshold").unwrap_or(1) as u32), &sg)))?; }
             "apply_arbiters" => step(res(c.try_apply_arbiters()))?,
+            "cancel_arbiters" => { let sg = ac.list(&names(a, "signers")); step(res(c.try_cancel_arbiters(&sg)))?; }
             "time" => set_time(&env, a),
             "assert_balance" => {
                 let holder = text(a, "holder", "contract");

@@ -24,7 +24,7 @@ A lab that never fails proves nothing, so the lab is tested by breaking the cont
 - the pause blocks `claim`;
 - a transfer with no signature;
 - the rounding leftover counted twice. The first version of the catalog did NOT catch this one, which was a real bug found earlier by hand; that is why the `fuzz` step exists. It now fails at round 10.
-In Phase 333 the same was done for the deal contract: seventeen bugs injected one at a time, each caught by a scenario of `contracts/scenarios/deal.json` (38 scenarios, all seventeen caught):
+In Phase 333 the same was done for the deal contract: seventeen bugs injected one at a time, each caught by a scenario of `contracts/scenarios/deal.json` (38 scenarios at the time, all seventeen caught; Phase 376 added `contracts/scenarios/cancel.json`, 8 scenarios for cancelling a queued arbiter change or token):
 - the rounding leftover goes to the platform instead of the remainder payee;
 - shares that add up to 10,001 are accepted;
 - the pause blocks a release (trapped money);

@@ -27,8 +27,8 @@ fn the_catalog_is_deep_enough() {
     assert!(count("escrow", "critical") >= 6, "escrow needs at least 6 critical scenarios");
     assert!(count("shares", "critical") >= 5, "shares needs at least 5 critical scenarios");
     assert!(count("deal", "critical") >= 10, "deal needs at least 10 critical scenarios");
-    for c in ["escrow", "shares"] { assert!(all.iter().filter(|s| s.contract == c).count() >= 12, "{c} needs at least 12 scenarios"); }
-    assert!(all.iter().filter(|s| s.contract == "deal").count() >= 25, "deal needs at least 25 scenarios");
+    for c in ["escrow", "shares"] { assert!(all.iter().filter(|s| s.contract == c).count() >= 14, "{c} needs at least 14 scenarios"); }
+    assert!(all.iter().filter(|s| s.contract == "deal").count() >= 29, "deal needs at least 29 scenarios");
     for s in &all { assert!(!s.title.is_empty() && s.title.len() < 200, "{}: the title must be short", s.id); }
 }
 
@@ -77,4 +77,22 @@ fn a_broken_scenario_file_is_refused() {
     write("a.json", "not json");
     assert!(load(&tmp).is_err());
     let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn every_cancel_step_has_a_scenario_that_uses_it() {
+    let all = load(&dir()).unwrap();
+    let uses = |c: &str, act: &str| all.iter().any(|s| s.contract == c && s.steps.iter().any(|x| x.act == act));
+    for c in ["escrow", "shares", "deal"] { assert!(uses(c, "cancel_arbiters"), "{c}: no scenario cancels a queued arbiter change"); }
+    assert!(uses("deal", "cancel_token"), "deal: no scenario cancels a queued token");
+}
+
+#[test]
+fn the_cancel_steps_can_fail() {
+    // a cancelled change cannot be applied: claiming it can must be caught
+    let wrong = sc(r#"{"id":"neg-c1","contract":"escrow","title":"t","severity":"low","steps":[{"do":"queue_arbiters","args":{"arbiters":["n1"],"threshold":1,"signers":["arb1","arb2"]}},{"do":"cancel_arbiters","args":{"signers":["arb1","arb2"]}},{"do":"time","args":{"add":172800}},{"do":"apply_arbiters"}]}"#);
+    assert!(!run(&wrong).ok);
+    // one signer is not a quorum: claiming the cancel works must be caught
+    let wrong2 = sc(r#"{"id":"neg-c2","contract":"deal","title":"t","severity":"low","steps":[{"do":"cancel_token","args":{"token":"b","signers":["arb1"]}}]}"#);
+    assert!(!run(&wrong2).ok);
 }

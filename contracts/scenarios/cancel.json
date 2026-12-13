@@ -1,0 +1,116 @@
+[
+  {
+    "id": "esc-cancel-arbiter-change", "contract": "escrow", "severity": "critical", "title": "A queued change of arbiters can be cancelled only by the quorum, and after that it can never be applied",
+    "steps": [
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "cancel_arbiters", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "apply_arbiters", "expect": "error:NothingQueued"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}}
+    ]
+  },
+  {
+    "id": "esc-cancel-then-requeue-restarts-the-clock", "contract": "escrow", "severity": "high", "title": "Cancelling with nothing queued is harmless, and a new change after a cancel waits a full 48 hours again",
+    "steps": [
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "apply_arbiters", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 72800}},
+      {"do": "apply_arbiters"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}}
+    ]
+  },
+  {
+    "id": "sh-cancel-arbiter-change", "contract": "shares", "severity": "critical", "title": "A queued change of arbiters can be cancelled only by the quorum, and after that it can never be applied",
+    "steps": [
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "cancel_arbiters", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "apply_arbiters", "expect": "error:NothingQueued"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}}
+    ]
+  },
+  {
+    "id": "sh-cancel-then-requeue-restarts-the-clock", "contract": "shares", "severity": "high", "title": "Cancelling with nothing queued is harmless, and a new change after a cancel waits a full 48 hours again",
+    "steps": [
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "apply_arbiters", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 72800}},
+      {"do": "apply_arbiters"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}}
+    ]
+  },
+  {
+    "id": "deal-cancel-arbiter-change", "contract": "deal", "severity": "critical", "title": "A queued change of arbiters can be cancelled only by the quorum, and after that it can never be applied",
+    "steps": [
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "cancel_arbiters", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "apply_arbiters", "expect": "error:NothingQueued"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}}
+    ]
+  },
+  {
+    "id": "deal-cancel-then-requeue-restarts-the-clock", "contract": "deal", "severity": "high", "title": "Cancelling with nothing queued is harmless, and a new change after a cancel waits a full 48 hours again",
+    "steps": [
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "cancel_arbiters", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "queue_arbiters", "args": {"arbiters": ["n1", "n2"], "threshold": 2, "signers": ["arb1", "arb2"]}},
+      {"do": "time", "args": {"add": 100000}},
+      {"do": "apply_arbiters", "expect": "error:TooEarly"},
+      {"do": "time", "args": {"add": 72800}},
+      {"do": "apply_arbiters"},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}, "expect": "error:BadSigners"},
+      {"do": "pause", "args": {"signers": ["n1", "n2"]}}
+    ]
+  },
+  {
+    "id": "deal-cancel-queued-token", "contract": "deal", "severity": "critical", "title": "A queued token can be cancelled only by the quorum, and a cancelled token never becomes usable",
+    "steps": [
+      {"do": "queue_token", "args": {"token": "b", "per_deal": 10000, "total": 100000, "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_token", "args": {"token": "b", "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "cancel_token", "args": {"token": "b", "signers": ["n1", "n2"]}, "expect": "error:BadSigners"},
+      {"do": "time", "args": {"add": 172800}},
+      {"do": "cancel_token", "args": {"token": "b", "signers": ["arb1", "arb2"]}},
+      {"do": "apply_token", "args": {"token": "b"}, "expect": "error:NothingQueued"},
+      {"do": "create", "args": {"token": "b"}, "expect": "error:TokenNotAllowed"},
+      {"do": "assert_solvent"}
+    ]
+  },
+  {
+    "id": "deal-cancel-token-does-not-touch-the-live-one", "contract": "deal", "severity": "high", "title": "Cancelling a queued token leaves the already approved token and its deals working",
+    "steps": [
+      {"do": "create"},
+      {"do": "fund"},
+      {"do": "queue_token", "args": {"token": "b", "per_deal": 10, "total": 10, "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_token", "args": {"token": "b", "signers": ["arb1", "arb2"]}},
+      {"do": "cancel_token", "args": {"token": "b", "signers": ["arb1", "arb2"]}},
+      {"do": "approve", "args": {"who": "buyer"}},
+      {"do": "approve", "args": {"who": "seller"}},
+      {"do": "release"},
+      {"do": "assert_solvent"}
+    ]
+  }
+]

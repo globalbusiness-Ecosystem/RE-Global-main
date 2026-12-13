@@ -1,6 +1,7 @@
 import escrowFile from '@/contracts/scenarios/escrow.json';
 import sharesFile from '@/contracts/scenarios/shares.json';
 import dealFile from '@/contracts/scenarios/deal.json';
+import cancelFile from '@/contracts/scenarios/cancel.json';
 
 // The security lab, as the admin screen and the readiness list see it. Pure: no server code, safe to import in the browser.
 // The scenarios are the JSON files the Rust runner (contracts/lab) executes; the runner itself only runs in CI or on the owner's machine.
@@ -13,9 +14,9 @@ export type Severity = (typeof SEVERITIES)[number];
 
 /** The steps the Rust runner knows, per contract. A test keeps this list equal to the runner. */
 export const STEPS: Record<LabContract, readonly string[]> = {
-  escrow: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'assert_balance', 'assert_state', 'assert_solvent'],
-  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent'],
-  shares: ['transfer', 'deposit', 'claim', 'allow', 'disallow', 'pause', 'queue_arbiters', 'apply_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_claimable', 'assert_token_balance', 'assert_solvent'],
+  escrow: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'pause', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'assert_balance', 'assert_state', 'assert_solvent'],
+  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'cancel_token', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent'],
+  shares: ['transfer', 'deposit', 'claim', 'allow', 'disallow', 'pause', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_claimable', 'assert_token_balance', 'assert_solvent'],
 };
 
 export type Step = { do: string; args?: Record<string, unknown>; expect?: string };
@@ -24,7 +25,7 @@ export type Scenario = { id: string; contract: LabContract; title: string; sever
 export const MAX_STEPS = 80;
 export const MAX_SCENARIO_CHARS = 10_000;
 
-export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[]), ...(dealFile as unknown as Scenario[])];
+export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[]), ...(dealFile as unknown as Scenario[]), ...(cancelFile as unknown as Scenario[])];
 
 export type Issue = { code: string; n?: number };
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
