@@ -76,3 +76,17 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   items.push({ id: 'properties_proven', state: total === 0 ? 'na' : proven === total ? 'ok' : 'warn', n: proven, of: total });
   return { items, ready: items.every((x) => x.state !== 'bad') };
 }
+
+export type Summary = { total: number; ok: number; bad: ItemId[]; warn: ItemId[]; next: Item | null };
+
+/** The short version for the top of the page: how many of the items that apply are done, which are red and orange, and the one to do next (the first red, else the first orange). */
+export function summarize(items: Item[]): Summary {
+  const counted = items.filter((x) => x.state !== 'na');
+  return {
+    total: counted.length,
+    ok: counted.filter((x) => x.state === 'ok').length,
+    bad: counted.filter((x) => x.state === 'bad').map((x) => x.id),
+    warn: counted.filter((x) => x.state === 'warn').map((x) => x.id),
+    next: counted.find((x) => x.state === 'bad') ?? counted.find((x) => x.state === 'warn') ?? null,
+  };
+}

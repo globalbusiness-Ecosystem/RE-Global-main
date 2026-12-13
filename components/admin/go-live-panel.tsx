@@ -6,7 +6,8 @@ import type { AuditRecord, LabReport } from '@/lib/security-lab';
 import type { DeployedContract } from '@/lib/deployed-contracts';
 import type { PathProperty } from '@/lib/property-path';
 import type { DrillEntry } from '@/lib/drill';
-import { chainTargets, readiness, type ItemState } from '@/lib/go-live';
+import { chainTargets, readiness, summarize, type ItemState } from '@/lib/go-live';
+import { formatNumber } from '@/lib/format';
 import type { Settings } from '@/lib/instance-state';
 import type { TtlFact } from '@/lib/ttl';
 import { adminApi, UnauthorizedError, Badge, Card } from './admin-ui';
@@ -18,7 +19,7 @@ const ICON: Record<ItemState, string> = { ok: '✅', bad: '❌', warn: '⚠️',
 
 // "Can we go live?": every condition in one list, each with what to do when it is not met. It only reads (contracts, lab, properties).
 export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
-  const { t } = useLabels(GOLIVE);
+  const { lang, t } = useLabels(GOLIVE);
   const cat = useMemo(() => catalog(), []);
   const [contracts, setContracts] = useState<DeployedContract[] | null>(null);
   const [lab, setLab] = useState<{ report: LabReport | null; audit: AuditRecord | null; reportConfigured: boolean } | null>(null);
@@ -72,8 +73,26 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
 
   if (!r) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{err ? '❌ ' + err : '…'}</p></Card>;
   const missing = r.items.filter((x) => x.state === 'bad').length;
+  const sm = summarize(r.items);
+  const pct = sm.total ? Math.round((sm.ok / sm.total) * 100) : 0;
   return (
     <Card title={t('title')} right={<Badge tone={r.ready ? 'green' : 'red'}>{r.ready ? t('verdictOk') : t('verdictNo', { n: missing })}</Badge>}>
+      <div className="mb-4 rounded-xl border border-border bg-input p-3" aria-live="polite">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold">{t('sum_progress', { n: formatNumber(sm.ok, lang, 0), of: formatNumber(sm.total, lang, 0) })}</span>
+          <span dir="ltr">{formatNumber(pct, lang, 0)}%</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-background" role="progressbar" aria-valuemin={0} aria-valuemax={sm.total} aria-valuenow={sm.ok}>
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+        </div>
+        {sm.next ? (
+          <div className="mt-3 text-xs">
+            <p className="font-bold text-amber-300">{t('sum_next')}: {t(`i_${sm.next.id}` as Key)}</p>
+            <p className="mt-1 text-muted-foreground">{t(`h_${sm.next.id}` as Key)}</p>
+            {sm.next.which && sm.next.which.length > 0 && <p className="mt-1 break-all font-mono text-[11px] text-amber-300" dir="ltr">{t('which')} {sm.next.which.join(' · ')}</p>}
+          </div>
+        ) : <p className="mt-3 text-xs text-emerald-300">{t('sum_done')}</p>}
+      </div>
       <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
       <ul className="space-y-2">
         {r.items.map((x) => (
