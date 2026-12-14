@@ -3,7 +3,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { getPiUsdRate } from '@/lib/pricing';
 import { ordersWithoutContract } from '@/lib/card-contract';
 import { isUsdPegged } from '@/lib/payment-rules';
-import { buildAttention, type AttentionInput } from '@/lib/attention-rules';
+import { buildAttention, latePayoutsOf, type AttentionInput } from '@/lib/attention-rules';
 import { shareMismatches } from '@/lib/share-rules';
 import { isStrongPin } from '@/lib/pin-strength';
 import { countIncomplete } from '@/lib/listing-quality';
@@ -49,6 +49,7 @@ export async function gatherAttention() {
     // Pi payouts only: a refund owed in a card currency is a different thing (the admin returns it from the payment company's dashboard).
     pendingPayouts: { count: payouts.docs.filter((d) => !d.data().currency).length, amount: payouts.docs.filter((d) => !d.data().currency).reduce((n, d) => n + (Number(d.data().amount) || 0), 0) },
     cardRefunds: payouts.docs.filter((d) => !!d.data().currency).length,
+    latePayouts: latePayoutsOf(payouts.docs.filter((d) => !d.data().currency).map((d) => d.data()), Date.now()),
     cardOrdersToHandOver: cardOrders.docs.filter((d) => !d.data().handedOverAt && !d.data().booking).length,
     kycPending,
     complianceLate: comp.late,

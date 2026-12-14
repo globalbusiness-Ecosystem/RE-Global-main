@@ -624,6 +624,7 @@ export const ALERTS = {
   'a_review-bookings': { ar: '{n} حجز محتاج مراجعة (الضيف دفع والأيام اتاخدت): الغيه عشان يتعمله استرداد.', en: '{n} bookings need review (the guest paid and the days were taken): cancel them so they get refunded.' },
   'a_review-holdings': { ar: '{n} شراء حصص محتاج مراجعة (المشتري دفع والحصص خلصت): الغيه عشان يتعمله استرداد.', en: '{n} share purchases need review (the buyer paid and the shares ran out): cancel them so they get refunded.' },
   'a_review-transfers': { ar: '{n} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.', en: '{n} shares-market trades need review: they have a pending refund.' },
+  'a_payouts-late': { ar: '{n} مستحقات متأخرة أكتر من {d} أيام ({amount} π): دي فلوس ناس مستنية، حوّلها النهارده: المدفوعات ← التحويلات والاستردادات.', en: '{n} payouts have waited more than {d} days ({amount} π): this is people\'s money, send it today: Payments → Payouts and refunds.' },
   a_payouts: { ar: '{n} مستحقات معلّقة ({amount} π) محتاجة تحويل منك.', en: '{n} pending payouts ({amount} π) need a transfer from you.' },
   'a_card-handover': { ar: '{n} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.', en: '{n} orders were paid by card and wait for the property to be handed to the buyer: Payments → Card orders.' },
   'a_card-refunds': { ar: '{n} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.', en: '{n} card refunds must be returned from the payment company dashboard (not in Pi): Payments → Payouts and refunds.' },

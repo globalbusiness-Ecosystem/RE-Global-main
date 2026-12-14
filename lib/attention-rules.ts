@@ -36,15 +36,26 @@ export type AttentionInput = {
   kycOldestHours?: number;
   /** The test payment provider is switched on (CARD_SANDBOX_SECRET is set). */
   cardSandboxOn?: boolean;
+  /** Pi payouts (refunds, resale proceeds) that have waited for the admin longer than LATE_PAYOUT_HOURS: money people are owed. */
+  latePayouts?: { count: number; amount: number };
 };
 
 /** `text` is the Arabic sentence (it goes into e-mails too). `vars` are the numbers inside it, so a screen can say the same thing in another language. */
 export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'users' | 'content'; vars?: Record<string, string | number> };
 
+/** A pending payout older than this counts as late (it is somebody's money). */
+export const LATE_PAYOUT_HOURS = 72;
+
 /** A person waiting this long to be verified counts as late. */
 const KYC_LATE_HOURS = 48;
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Of the pending Pi payouts, those that have waited LATE_PAYOUT_HOURS or more. A payout with no known creation time is not counted. */
+export function latePayoutsOf(rows: { amount?: unknown; createdAt?: { toMillis?: () => number } | null }[], nowMs: number): { count: number; amount: number } {
+  const late = rows.filter((r) => { const t = r.createdAt?.toMillis?.(); return typeof t === 'number' && nowMs - t >= LATE_PAYOUT_HOURS * 3_600_000; });
+  return { count: late.length, amount: late.reduce((n, r) => n + (Number(r.amount) || 0), 0) };
+}
 
 // Items that stop money or contracts come first ("bad"), then things waiting on a person ("warn").
 export function buildAttention(i: AttentionInput): AttentionItem[] {
@@ -58,6 +69,7 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   if (r.bookings > 0) out.push({ id: 'review-bookings', level: 'bad', text: `${r.bookings} حجز محتاج مراجعة (الضيف دفع والأيام اتاخدت): الغيه عشان يتعمله استرداد.`, vars: { n: r.bookings }, tab: 'payments' });
   if (r.holdings > 0) out.push({ id: 'review-holdings', level: 'bad', text: `${r.holdings} شراء حصص محتاج مراجعة (المشتري دفع والحصص خلصت): الغيه عشان يتعمله استرداد.`, vars: { n: r.holdings }, tab: 'payments' });
   if (r.transfers > 0) out.push({ id: 'review-transfers', level: 'bad', text: `${r.transfers} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.`, vars: { n: r.transfers }, tab: 'payments' });
+  if ((i.latePayouts?.count ?? 0) > 0) out.push({ id: 'payouts-late', level: 'bad', text: `${i.latePayouts?.count} مستحقات متأخرة أكتر من ${LATE_PAYOUT_HOURS / 24} أيام (${round2(i.latePayouts?.amount ?? 0)} π): دي فلوس ناس مستنية، حوّلها النهارده: المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.latePayouts?.count ?? 0, amount: round2(i.latePayouts?.amount ?? 0), d: LATE_PAYOUT_HOURS / 24 }, tab: 'payments' });
   if (i.pendingPayouts.count > 0) out.push({ id: 'payouts', level: 'warn', text: `${i.pendingPayouts.count} مستحقات معلّقة (${round2(i.pendingPayouts.amount)} π) محتاجة تحويل منك.`, vars: { n: i.pendingPayouts.count, amount: round2(i.pendingPayouts.amount) }, tab: 'payments' });
   if ((i.cardOrdersToHandOver ?? 0) > 0) out.push({ id: 'card-handover', level: 'warn', text: `${i.cardOrdersToHandOver} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.`, vars: { n: i.cardOrdersToHandOver ?? 0 }, tab: 'payments' });
   if ((i.cardRefunds ?? 0) > 0) out.push({ id: 'card-refunds', level: 'warn', text: `${i.cardRefunds} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.cardRefunds ?? 0 }, tab: 'payments' });
