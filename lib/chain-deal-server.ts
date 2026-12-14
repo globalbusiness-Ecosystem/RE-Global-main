@@ -1,7 +1,8 @@
 import 'server-only';
-import { rpc } from '@stellar/stellar-sdk';
+import { rpc, scValToNative } from '@stellar/stellar-sdk';
 import { dealLedgerKey } from '@/lib/deal-id';
 import { NETWORKS } from '@/lib/escrow-config';
+import { viewDeal, type DealView } from '@/lib/chain-deal-view';
 
 export type DealRead = 'found' | 'not_found' | 'unreachable';
 
@@ -16,4 +17,21 @@ export async function dealOnChain(contractId: string, dealId: string, rpcUrl: st
     }
   }
   return 'unreachable';
+}
+
+export type DealDetail = { read: 'found'; deal: DealView } | { read: 'not_found' | 'unreachable' | 'unreadable' };
+
+/** Reads one deal from the chain for the public page. Read only: it signs nothing and sends nothing. Same three tries as dealOnChain. */
+export async function readDeal(contractId: string, dealId: string, rpcUrl: string = NETWORKS['pi-testnet'].rpc): Promise<DealDetail> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await new rpc.Server(rpcUrl).getLedgerEntries(dealLedgerKey(contractId, dealId));
+      if (res.entries.length === 0) return { read: 'not_found' };
+      const deal = viewDeal(scValToNative(res.entries[0].val.contractData().val()));
+      return deal ? { read: 'found', deal } : { read: 'unreadable' };
+    } catch {
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 600 * attempt));
+    }
+  }
+  return { read: 'unreachable' };
 }

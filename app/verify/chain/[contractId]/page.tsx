@@ -6,6 +6,9 @@ import { verifyChainPath } from '@/lib/onchain-link';
 import { cv } from '@/lib/contract-view-labels';
 import { ProtectionList } from '@/components/protection-list';
 import { dirOf, languageLinks, pageRows, pickPageLanguage } from '@/lib/onchain-page';
+import { readDeal } from '@/lib/chain-deal-server';
+import { dealRows } from '@/lib/chain-deal-view';
+import { dl } from '@/lib/chain-deal-labels';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +35,7 @@ export default async function VerifyChainPage(props: { params: Promise<{ contrac
   const proto = h.get('x-forwarded-proto') ?? 'https';
   const qr = await QRCode.toDataURL(`${proto}://${host}${verifyChainPath(info.contractId, dealId)}`, { width: 180, margin: 1, color: { dark: '#0e0e11', light: '#f5f1e8' } });
   const rows = pageRows(info, lang, dealId);
+  const detail = dealId ? await readDeal(info.contractId, dealId) : null;
   return (
     <main dir={dir} lang={lang} className="min-h-screen bg-[#08080a] py-10 px-4" style={{ backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(201,162,39,0.06), transparent 60%)' }}>
       <div className="w-full max-w-[560px] mx-auto">
@@ -52,6 +56,23 @@ export default async function VerifyChainPage(props: { params: Promise<{ contrac
               </div>
             ))}
           </dl>
+          {detail && (
+            <section className="mt-4" aria-label={dl('dealSection', lang)}>
+              <h2 className="text-[13px] font-semibold text-amber-300/90">{dl('dealSection', lang)}</h2>
+              {detail.read === 'found' ? (
+                <dl className="mt-2 space-y-1.5 text-[12.5px]">
+                  {dealRows(detail.deal, lang).map((r, i) => (
+                    <div key={i} className="flex items-start justify-between gap-4 border-b border-white/[0.06] py-1.5">
+                      <dt className="shrink-0 text-stone-500">{r.label}</dt>
+                      <dd className={`min-w-0 break-all text-end text-stone-200 ${r.ltr ? 'font-mono' : ''}`}>{r.ltr ? <bdi dir="ltr">{r.value}</bdi> : r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="mt-2 text-[12px] text-stone-400">{detail.read === 'not_found' ? dl('dealMissing', lang) : dl('dealUnreadable', lang)}</p>
+              )}
+            </section>
+          )}
           <p className="mt-3 text-[12px] text-stone-300">{cv('chainSigners', lang, { k: info.required, n: info.total })}</p>
           <div className="mt-3 text-[12px] text-stone-300"><ProtectionList info={info} language={lang} /></div>
           <div className="mt-5 flex items-center gap-3">
