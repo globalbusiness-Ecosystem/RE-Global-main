@@ -12,6 +12,7 @@ import { saveOfflineBookings, loadOfflineBookings, browserStore } from '@/lib/of
 import { saveOfflineAssets, loadOfflineAssets, OFFLINE_COPY_I18N } from '@/lib/offline-assets';
 import type { NavLanguage } from '@/lib/nav-i18n';
 import { al } from '@/lib/asset-labels';
+import { cancelDaysLeft } from '@/lib/share-cancel-rules';
 
 type Owned = { id: string; propertyTitle: string; location?: string | null; amount: number; currency: string; status: string; createdAt: string | null; paymentId: string };
 
@@ -19,7 +20,7 @@ type Owned = { id: string; propertyTitle: string; location?: string | null; amou
 
 type Payout = { id: string; kind: string; amount: number; status: string };
 
-type Holding = { id: string; propertyTitle: string; shares: number; totalShares: number; amount: number; status: string };
+type Holding = { id: string; propertyTitle: string; shares: number; totalShares: number; amount: number; status: string; createdAt?: string | null };
 
 // `section` picks what to show: one section, nothing (null, only loads and reports counts), or everything (undefined).
 export function MyProperties({ language, section, onCounts }: { language: string; section?: AssetSection | null; onCounts?: (c: AssetCounts) => void }) {
@@ -30,6 +31,8 @@ export function MyProperties({ language, section, onCounts }: { language: string
   const [bookings, setBookings] = useState<Booked[]>([]);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [asking, setAsking] = useState<string | null>(null); // the purchase the investor is about to cancel
+  const [cancelMsg, setCancelMsg] = useState('');
   const show = (s: AssetSection) => section === undefined || section === s;
 
   useEffect(() => {
@@ -54,6 +57,19 @@ export function MyProperties({ language, section, onCounts }: { language: string
   useEffect(() => {
     onCounts?.({ bookings: bookings.length, properties: items?.length ?? 0, shares: holdings.length, owed: payouts.length });
   }, [items, bookings, holdings, payouts, onCounts]);
+
+  // The investor cancels their own purchase: the server puts the shares back and queues the refund. The list is refreshed from the server's answer.
+  const cancelPurchase = async (id: string) => {
+    setCancelMsg('');
+    try {
+      const r = await fetch('/api/shares/cancel', { method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentId: id }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setCancelMsg(al('cancelFail', language) + String(d.error ?? r.status)); return; }
+      setHoldings((hs) => hs.map((x) => (x.id === id ? { ...x, status: 'cancelled' } : x)));
+      setPayouts((ps) => [{ id: `refund-${id}`, kind: 'refund', amount: Number(d.refund) || 0, status: 'pending' }, ...ps.filter((p) => p.id !== `refund-${id}`)]);
+      setCancelMsg(al('cancelDone', language));
+    } catch { setCancelMsg(al('cancelFail', language)); } finally { setAsking(null); }
+  };
 
   if (section === null) return null;
   if (!items || (items.length === 0 && bookings.length === 0 && holdings.length === 0 && payouts.length === 0)) return null;
@@ -94,7 +110,7 @@ export function MyProperties({ language, section, onCounts }: { language: string
           <a href="/market" className="text-xs underline">{al('sharesMarket', language)}</a>
         </h2>
         {holdings.map((h) => (
-          <div key={h.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 p-3">
+          <div key={h.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-white/10 p-3">
             <div className="min-w-0">
               <p className="text-white text-sm font-semibold truncate">{h.propertyTitle}</p>
               <p className="text-xs text-gray-400">{h.shares} / {h.totalShares} {al('sharesWord', language)} ({Math.round((h.shares / h.totalShares) * 10000) / 100}%)</p>
@@ -105,8 +121,27 @@ export function MyProperties({ language, section, onCounts }: { language: string
                 {h.status === 'review' ? al('underReview', language) : h.status === 'cancelled' ? al('cancelledRefund', language) : al('confirmed', language)}
               </p>
             </div>
+            {h.status === 'confirmed' && cancelDaysLeft(Date.parse(h.createdAt ?? ''), Date.now()) > 0 && (
+              <div className="basis-full text-xs">
+                {asking === h.id ? (
+                  <div className="space-y-2 rounded-md border border-yellow-500/40 p-2">
+                    <p className="text-yellow-300">{al('cancelAsk', language).replace('{n}', String(h.amount))}</p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => cancelPurchase(h.id)} className="rounded bg-red-600 px-3 py-1 text-white">{al('cancelYes', language)}</button>
+                      <button type="button" onClick={() => setAsking(null)} className="rounded border border-white/20 px-3 py-1 text-gray-300">{al('cancelKeep', language)}</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-gray-500">{al('cancelDays', language).replace('{n}', String(cancelDaysLeft(Date.parse(h.createdAt ?? ''), Date.now())))}</span>
+                    <button type="button" onClick={() => { setCancelMsg(''); setAsking(h.id); }} className="underline text-red-300">{al('cancelBuy', language)}</button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ))}
+        {cancelMsg && <p role="status" className="text-xs text-yellow-300">{cancelMsg}</p>}
       </section>
     )}
     {show('owed') && payouts.length > 0 && (

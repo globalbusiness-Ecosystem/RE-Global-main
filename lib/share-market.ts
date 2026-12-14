@@ -13,7 +13,7 @@ const sum = (docs: { data(): Record<string, unknown> }[], key: string, pred: (d:
   docs.reduce((a, d) => { const x = d.data(); return pred(x) ? a + num(x[key]) : a; }, 0);
 
 // Owned and already-listed shares of one user in one property (read inside a transaction).
-async function readPosition(tx: Transaction, uid: string, propertyId: string) {
+export async function readPosition(tx: Transaction, uid: string, propertyId: string) {
   const db = adminDb;
   const [h, tin, tout, lst] = await Promise.all([
     tx.get(db.collection('share_holdings').where('uid', '==', uid).where('propertyId', '==', propertyId)),
