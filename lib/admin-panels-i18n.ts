@@ -1842,6 +1842,27 @@ export const LABC = {
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 
+export const ESCH = {
+  title: { ar: 'مركز قيادة الضمان', en: 'Escrow control center' },
+  testnet: { ar: 'شبكة تجربة · Pi Testnet', en: 'Test network · Pi Testnet' },
+  realNetwork: { ar: 'شبكة حقيقية', en: 'Real network' },
+  testnetNote: { ar: 'كل العقود هنا على شبكة التجربة: مفيش فلوس حقيقية، وأي تجربة بتتعمل من غير خطر.', en: 'Every contract here is on the test network: no real money, and any trial is risk free.' },
+  live: { ar: '{n} عقد شغّال', en: '{n} live contracts' },
+  visible: { ar: 'ظاهر للمستخدمين {n}', en: 'visible to users {n}' },
+  hidden: { ar: 'مخفي {n}', en: 'hidden {n}' },
+  retired: { ar: 'متوقف {n}', en: 'retired {n}' },
+  concern_noLive: { ar: 'مفيش عقد شغّال دلوقتي. سجّل عقد من «العقود المفعّلة» أو انشر واحد.', en: 'No contract is live right now. Register one in the contract list or deploy one.' },
+  concern_allMustSign: { ar: 'فيه عقد صفقات لازم كل محكّميه يوقّعوا: لو مفتاح ضاع الفلوس تتقفل. الأفضل 2 من 3.', en: 'A deal contract needs every arbiter to sign: one lost key locks the money. 2 of 3 is safer.' },
+  concern_noHash: { ar: 'فيه عقد من غير بصمة كود مسجّلة. اقرأها من الشبكة في «العقود المفعّلة».', en: 'A contract has no recorded code hash. Read it from the network in the contract list.' },
+  concern_hiddenOnly: { ar: 'كل العقود مخفية عن المستخدمين. انشر العقد الجاهز لما تخلّص تجاربك.', en: 'Every contract is hidden from users. Publish the ready one when your trials are done.' },
+  quick: { ar: 'روابط سريعة', en: 'Quick links' },
+  go_ready: { ar: 'الجاهزية', en: 'Readiness' },
+  go_registry: { ar: 'العقود', en: 'Contracts' },
+  go_ttl: { ar: 'صلاحية التخزين', en: 'Storage life' },
+  go_emergency: { ar: 'الإيقاف الطارئ', en: 'Emergency stop' },
+  go_lab: { ar: 'المعمل', en: 'Lab' },
+} as const satisfies Record<string, Bi>;
+
 export const LABP = {
   title: { ar: 'معمل أمان العقود', en: 'Contract security lab' },
   intro: { ar: 'كل عقد ليه سيناريوهات هجوم وأمان مكتوبة كبيانات. الـ CI بيشغّلها كلها على العقود قبل أي نشر وبيبعت النتيجة هنا مربوطة ببصمة ملفات wasm. الشاشة دي بتعرض النتيجة وبتكتب سيناريو جديد بنفس الصيغة، لكن مبتشغّلش حاجة بنفسها.', en: 'Every contract has attack and safety scenarios written as data. The CI runs all of them against the contracts before any deploy and sends the result here, tied to the hash of the wasm files. This screen shows the result and drafts a new scenario in the same format; it never runs anything itself.' },

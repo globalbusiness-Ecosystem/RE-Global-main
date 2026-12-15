@@ -17,11 +17,12 @@ import AuditSurfacePanel from './audit-surface-panel';
 import EmergencyPanel from './emergency-panel';
 import { ContractLabPage } from './lab-contract-pages';
 import SubTabs from './sub-tabs';
+import EscrowHeader from './escrow-header';
 import { adminApi, UnauthorizedError } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
 
-type Entry = { contractId: string; kind: string; label?: string; status: string };
+type Entry = { contractId: string; kind: string; label?: string; status: string; network?: string; visibility?: string; arbiters?: string[]; threshold?: number; wasmHash?: string; note?: string };
 type Key = keyof typeof LABC & string;
 
 const KIND_ICON: Record<string, string> = { deal: '🤝', escrow: '🔏', shares: '🧩', registry: '📒' };
@@ -46,6 +47,8 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
 
   const live = rows.filter((r) => r.status !== 'retired');
   return (
+    <>
+    <EscrowHeader rows={rows.map((r) => ({ ...r, label: r.label ?? '', note: r.note ?? '', visibility: r.visibility === 'public' ? 'public' : 'private', arbiters: r.arbiters ?? [], threshold: r.threshold ?? 0, wasmHash: r.wasmHash ?? '' })) as Parameters<typeof EscrowHeader>[0]['rows']} />
     <SubTabs
       storeKey="escrow"
       tabs={[
@@ -72,5 +75,6 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
         { id: 'audit', icon: '🧾', label: 'خريطة المدقّق', group: 'lab', render: () => <AuditSurfacePanel /> },
       ]}
     />
+    </>
   );
 }
