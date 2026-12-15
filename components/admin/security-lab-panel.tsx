@@ -6,6 +6,8 @@ import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from
 import { useLabels } from './admin-lang';
 import { LABP } from '@/lib/admin-panels-i18n';
 import LabContractPages from './lab-contract-pages';
+import LabOverview from './lab-overview';
+import { filterScenarios, fmtNum, shortHash } from '@/lib/lab-overview';
 
 type Data = { state: { report: LabReport | null; receivedAt: string | null; audit: AuditRecord | null }; history: { at: string; kind: string; detail: string }[]; reportConfigured: boolean };
 type Key = keyof typeof LABP & string;
@@ -22,6 +24,9 @@ export default function SecurityLabPanel({ onUnauthorized }: { onUnauthorized: (
   const { lang, t } = useLabels(LABP);
   const [data, setData] = useState<Data | null>(null);
   const [contract, setContract] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [sevF, setSevF] = useState('all');
+  const [q, setQ] = useState('');
   const [draft, setDraft] = useState('');
   const [copied, setCopied] = useState(false);
   const [aud, setAud] = useState({ auditor: '', reference: '', auditedAt: '', escrow: '', shares: '', deal: '', note: '' });
@@ -36,7 +41,7 @@ export default function SecurityLabPanel({ onUnauthorized }: { onUnauthorized: (
   const report = data?.state.report ?? null;
   const st = useMemo(() => statuses(cat, report), [cat, report]);
   const v = useMemo(() => verdict(cat, report), [cat, report]);
-  const shown = cat.filter((s) => contract === 'all' || s.contract === contract);
+  const shown = useMemo(() => filterScenarios(cat, st, { contract, status, severity: sevF, q }), [cat, st, contract, status, sevF, q]);
 
   const parsed = useMemo(() => {
     if (!draft.trim()) return null;
@@ -70,12 +75,13 @@ export default function SecurityLabPanel({ onUnauthorized }: { onUnauthorized: (
         <div className="mb-3 space-y-0.5 text-xs text-muted-foreground" dir="ltr">
           <p>{t('lastReport', { when: data.state.receivedAt ? fmtDate(data.state.receivedAt, lang) : '-' })}</p>
           <p>{t('commit')}: <span className="font-mono">{report.commit.slice(0, 12)}</span></p>
-          <p>{t('wasmEscrow')}: <span className="break-all font-mono">{report.wasm.escrow}</span></p>
-          <p>{t('wasmShares')}: <span className="break-all font-mono">{report.wasm.shares}</span></p>
-          <p>{t('wasmDeal')}: <span className="break-all font-mono">{report.wasm.deal}</span></p>
+          <p>{t('wasmEscrow')}: <span className="font-mono" title={report.wasm.escrow}>{shortHash(report.wasm.escrow)}</span></p>
+          <p>{t('wasmShares')}: <span className="font-mono" title={report.wasm.shares}>{shortHash(report.wasm.shares)}</span></p>
+          <p>{t('wasmDeal')}: <span className="font-mono" title={report.wasm.deal}>{shortHash(report.wasm.deal)}</span></p>
         </div>
       )}
 
+      <LabOverview cat={cat} st={st} />
       <LabContractPages report={report} audit={data.state.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} />
 
       <div className="mb-2 flex flex-wrap gap-1.5">
@@ -83,6 +89,21 @@ export default function SecurityLabPanel({ onUnauthorized }: { onUnauthorized: (
           <Btn key={c} kind={contract === c ? 'gold' : 'ghost'} onClick={() => setContract(c)}>{c === 'all' ? t('all') : t(`contract_${c}` as Key)}</Btn>
         ))}
       </div>
+      <div className="mb-2 grid gap-2 sm:grid-cols-3">
+        <label className="text-xs text-muted-foreground">{t('filterStatus')}
+          <select className={inputCls + ' mt-1'} value={status} onChange={(e) => setStatus(e.target.value)}>
+            {['all', 'pass', 'fail', 'missing'].map((k) => <option key={k} value={k}>{k === 'all' ? t('all') : t(`st_${k}` as Key)}</option>)}
+          </select>
+        </label>
+        <label className="text-xs text-muted-foreground">{t('filterSeverity')}
+          <select className={inputCls + ' mt-1'} value={sevF} onChange={(e) => setSevF(e.target.value)}>
+            {['all', 'critical', 'high', 'medium', 'low'].map((k) => <option key={k} value={k}>{k === 'all' ? t('all') : t(`sev_${k}` as Key)}</option>)}
+          </select>
+        </label>
+        <input className={inputCls + ' self-end'} dir="ltr" maxLength={80} placeholder={t('searchPlaceholder')} aria-label={t('searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
+      </div>
+      <p className="mb-2 text-xs text-muted-foreground tabular-nums" role="status">{t('shownCount', { n: fmtNum(shown.length, lang), t: fmtNum(cat.length, lang) })}</p>
+      {shown.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{t('noMatch')}</p>}
       <ul className="space-y-1.5">
         {shown.map((s: Scenario) => (
           <li key={s.id} className="rounded-xl border border-border bg-input p-2.5 text-xs text-foreground">

@@ -1911,6 +1911,16 @@ export const LABP = {
   noHistory: { ar: 'لسه مفيش حاجة', en: 'Nothing yet' },
   kind_report: { ar: 'تقرير', en: 'report' },
   kind_audit: { ar: 'مراجعة', en: 'audit' },
+  ovTitle: { ar: 'نظرة عامة على المعمل', en: 'Lab overview' },
+  ovPass: { ar: '{p} من {t} سيناريو ناجح', en: '{p} of {t} scenarios pass' },
+  ovCritical: { ar: 'الحرجة: {p} من {t}', en: 'Critical: {p} of {t}' },
+  ovBugs: { ar: '{n} خطأ محقون', en: '{n} injected bugs' },
+  ovMutations: { ar: 'اختبار الأخطاء المحقونة الشهري بيتأكد إن المعمل بيمسك كل خطأ من {n}', en: 'The monthly mutation test checks that the lab catches each of {n} known bugs' },
+  filterStatus: { ar: 'الحالة', en: 'Status' },
+  filterSeverity: { ar: 'الخطورة', en: 'Severity' },
+  searchPlaceholder: { ar: 'ابحث بالاسم أو العنوان', en: 'Search by id or title' },
+  shownCount: { ar: 'المعروض {n} من {t}', en: 'Showing {n} of {t}' },
+  noMatch: { ar: 'مفيش سيناريو بالفلتر ده', en: 'No scenario matches this filter' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 
