@@ -5,6 +5,8 @@ import { KINDS, STATUSES, validateEntry, type DeployedContract, type EntryIssue,
 import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { DEPC } from '@/lib/admin-panels-i18n';
+import { filterRows, registryStats } from '@/lib/registry-overview';
+import { fmtNum } from '@/lib/lab-overview';
 
 type Row = DeployedContract & { addedAt: string; addedBy: string };
 type Key = keyof typeof DEPC & string;
@@ -26,6 +28,11 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
   const [status, setStatus] = useState<Status>('test');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [fKind, setFKind] = useState('all');
+  const [fStatus, setFStatus] = useState('all');
+  const [fVis, setFVis] = useState('all');
+  const [fQ, setFQ] = useState('');
+  const [copiedId, setCopiedId] = useState('');
 
   const fail = (e: unknown) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setMsg('❌ ' + (e instanceof Error ? e.message : t('error'))); };
   const load = () => adminApi<{ contracts: Row[] }>('/api/admin/deployed-contracts').then((d) => setRows(d.contracts)).catch(fail);
@@ -54,13 +61,47 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
   };
 
   const issueText = (i: EntryIssue) => t(`issue_${i}` as Key);
+  const stats = useMemo(() => registryStats(rows ?? []), [rows]);
+  const shownRows = useMemo(() => filterRows(rows ?? [], { kind: fKind, status: fStatus, visibility: fVis, q: fQ }), [rows, fKind, fStatus, fVis, fQ]);
+  const copyId = async (id: string) => { try { await navigator.clipboard.writeText(id); setCopiedId(id); setTimeout(() => setCopiedId(''), 2000); } catch { /* clipboard blocked */ } };
 
   return (
     <Card title={t('title')}>
       <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
+      {/* The result of any button shows here, at the top next to the list, so it is seen without scrolling to the form. */}
+      {(msg || busy) && <p className="sticky top-2 z-10 mb-3 rounded-xl border border-border bg-card p-2.5 text-xs text-foreground shadow" role="status">{busy ? t('working') : msg}</p>}
+      {rows !== null && rows.length > 0 && (
+        <>
+          <div className="mb-2 flex flex-wrap items-center gap-1.5 tabular-nums">
+            <Badge tone="blue">{t('sumTotal', { n: fmtNum(stats.total, lang) })}</Badge>
+            <Badge tone="green">{t('sumVisible', { n: fmtNum(stats.visible, lang) })}</Badge>
+            <Badge>{t('sumHidden', { n: fmtNum(stats.hidden, lang) })}</Badge>
+            {stats.noHash > 0 && <Badge tone="gold">{t('sumNoHash', { n: fmtNum(stats.noHash, lang) })}</Badge>}
+            {stats.allMustSign > 0 && <Badge tone="red">{t('sumAllSign', { n: fmtNum(stats.allMustSign, lang) })}</Badge>}
+          </div>
+          <div className="mb-2 grid gap-2 sm:grid-cols-4">
+            <select className={inputCls} aria-label={t('fKind')} value={fKind} onChange={(e) => setFKind(e.target.value)}>
+              <option value="all">{t('fKind')}: {t('allOpt')}</option>
+              {KINDS.map((k) => <option key={k} value={k}>{t(`kind_${k}` as Key)}</option>)}
+            </select>
+            <select className={inputCls} aria-label={t('fStatus')} value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
+              <option value="all">{t('fStatus')}: {t('allOpt')}</option>
+              {STATUSES.map((s) => <option key={s} value={s}>{t(`status_${s}` as Key)}</option>)}
+            </select>
+            <select className={inputCls} aria-label={t('fVisibility')} value={fVis} onChange={(e) => setFVis(e.target.value)}>
+              <option value="all">{t('fVisibility')}: {t('allOpt')}</option>
+              <option value="public">{t('visibility_public')}</option>
+              <option value="private">{t('visibility_private')}</option>
+            </select>
+            <input className={inputCls} dir="ltr" maxLength={80} placeholder={t('fSearch')} aria-label={t('fSearch')} value={fQ} onChange={(e) => setFQ(e.target.value)} />
+          </div>
+          <p className="mb-2 text-xs text-muted-foreground tabular-nums">{t('shownOf', { n: fmtNum(shownRows.length, lang), t: fmtNum(rows.length, lang) })}</p>
+          {shownRows.length === 0 && <p className="mb-3 py-3 text-center text-sm text-muted-foreground">{t('noMatch')}</p>}
+        </>
+      )}
       {rows === null ? null : rows.length === 0 ? <p className="mb-3 text-sm text-muted-foreground">{t('empty')}</p> : (
         <ul className="mb-4 space-y-2">
-          {rows.map((r) => (
+          {shownRows.map((r) => (
             <li key={r.contractId} className="rounded-xl border border-border bg-input p-3 text-xs text-foreground">
               <div className="mb-1 flex flex-wrap items-center gap-2">
                 <Badge tone={tone(r.status)}>{t(`status_${r.status}` as Key)}</Badge>
@@ -74,6 +115,7 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
               {r.note && <p className="mt-1 text-muted-foreground">{r.note}</p>}
               <p className="mt-1 text-muted-foreground">{fmtDate(r.addedAt, lang)} · {r.addedBy}</p>
               <div className="mt-2 flex flex-wrap gap-2">
+                <Btn kind="ghost" small onClick={() => copyId(r.contractId)}>{copiedId === r.contractId ? t('idCopied') : t('copyId')}</Btn>
                 <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'hash', contractId: r.contractId }, t('hashSaved'))}>{t('readHash')}</Btn>
                 {r.kind === 'deal' && <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'arbiters', contractId: r.contractId }, t('arbitersSaved'))}>{t('readArbiters')}</Btn>}
                 <Btn kind="ghost" small disabled={busy} onClick={() => post({ action: 'visibility', contractId: r.contractId, visibility: r.visibility === 'public' ? 'private' : 'public' }, t('updated'))}>{r.visibility === 'public' ? t('unpublish') : t('publish')}</Btn>
@@ -109,7 +151,6 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
       {cid !== '' && !check.ok && <ul className="mb-2 space-y-1 text-xs text-red-300">{check.issues.map((i) => <li key={i}>{issueText(i)}</li>)}</ul>}
       {check.ok && check.warnings.length > 0 && <ul className="mb-2 space-y-1 text-xs text-yellow-200" role="status">{check.warnings.map((w) => <li key={w}>{t(`warn_${w}` as Key)}</li>)}</ul>}
       <Btn onClick={() => post({ action: 'add', entry }, t('added')).then((ok) => { if (ok) setCid(''); })} disabled={busy || !check.ok}>{t('add')}</Btn>
-      {msg && <p className="mt-2 text-xs text-foreground" role="status">{msg}</p>}
     </Card>
   );
 }

@@ -2010,6 +2010,21 @@ export const DEPC = {
   warn_few_arbiters: { ar: 'تحذير: أقل من 3 محكّمين.', en: 'Warning: fewer than 3 arbiters.' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
   exists: { ar: 'العقد ده موجود في القائمة', en: 'This contract is already in the list' },
+  sumTotal: { ar: '{n} عقد', en: '{n} contracts' },
+  sumVisible: { ar: 'ظاهر للمستخدمين {n}', en: 'visible to users {n}' },
+  sumHidden: { ar: 'مخفي {n}', en: 'hidden {n}' },
+  sumNoHash: { ar: 'بدون بصمة كود {n}', en: 'no code hash {n}' },
+  sumAllSign: { ar: 'كل المحكّمين لازم يوقّعوا {n}', en: 'every arbiter must sign {n}' },
+  allOpt: { ar: 'الكل', en: 'All' },
+  fKind: { ar: 'النوع', en: 'Type' },
+  fStatus: { ar: 'الحالة', en: 'Status' },
+  fVisibility: { ar: 'الظهور', en: 'Visibility' },
+  fSearch: { ar: 'ابحث بالعنوان أو الاسم أو الملاحظة', en: 'Search by address, name or note' },
+  shownOf: { ar: 'المعروض {n} من {t}', en: 'Showing {n} of {t}' },
+  noMatch: { ar: 'مفيش عقد بالفلتر ده', en: 'No contract matches this filter' },
+  copyId: { ar: 'انسخ العنوان', en: 'Copy address' },
+  idCopied: { ar: 'اتنسخ', en: 'Copied' },
+  working: { ar: 'جاري التنفيذ…', en: 'Working…' },
 } as const satisfies Record<string, Bi>;
 
 // The road of a property: from "the host added it" to "people use it" (Phase 345). Read by the escrow tab's "Property road" section.
