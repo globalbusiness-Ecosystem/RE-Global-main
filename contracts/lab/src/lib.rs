@@ -340,6 +340,8 @@ fn run_deal(s: &Scenario) -> Result<(), String> {
     };
     for (i, st) in s.steps.iter().enumerate() {
         let a = &st.args;
+        // a step may say "auths": "none" to run with no signature at all (the setup may say it for the whole scenario); the next step is signed again
+        if text(a, "auths", "all") == "none" || text(su, "auths", "all") == "none" { env.set_auths(&[]); } else { env.mock_all_auths(); }
         let who = |ac: &mut Actors, d: &str| ac.get(&text(a, "who", d));
         let id = num(a, "id").map(|x| x as u64).unwrap_or(last);
         let ms = num(a, "milestone").unwrap_or(0) as u32;

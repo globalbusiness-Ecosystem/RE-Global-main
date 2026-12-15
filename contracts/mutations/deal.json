@@ -1,0 +1,210 @@
+[
+ {
+  "id": "fee-cap-600",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the fee cap is raised from 5 to 6 percent",
+  "find": "pub const MAX_FEE_BPS: u32 = 500;",
+  "replace": "pub const MAX_FEE_BPS: u32 = 600;"
+ },
+ {
+  "id": "fee-cap-unchecked",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a deal may carry any fee",
+  "find": "if fee_bps > MAX_FEE_BPS {",
+  "replace": "if false {"
+ },
+ {
+  "id": "timelock-zero",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the 48 hour delay is set to zero",
+  "find": "pub const TIMELOCK_SECS: u64 = 48 * 60 * 60;",
+  "replace": "pub const TIMELOCK_SECS: u64 = 0;"
+ },
+ {
+  "id": "dispute-expiry-early",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "a frozen dispute can be split a day too early",
+  "find": "pub const DISPUTE_EXPIRY_SECS: u64 = 60 * 24 * 60 * 60;",
+  "replace": "pub const DISPUTE_EXPIRY_SECS: u64 = 59 * 24 * 60 * 60;"
+ },
+ {
+  "id": "release-one-approval",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a milestone is released with one approval instead of two",
+  "find": "if !(m.buyer_ok && m.lead_ok) {",
+  "replace": "if !(m.buyer_ok || m.lead_ok) {"
+ },
+ {
+  "id": "shares-sum-10001",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "shares that add up to 10,001 are accepted",
+  "find": "if sum != 10_000 {",
+  "replace": "if sum != 10_000 && sum != 10_001 {"
+ },
+ {
+  "id": "zero-share-payee",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "a payee with a zero share is accepted",
+  "find": "if p.bps == 0 || p.bps > 10_000 {",
+  "replace": "if p.bps > 10_000 {"
+ },
+ {
+  "id": "buyer-is-payee",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "the buyer may also be a payee",
+  "find": "if p.addr == *buyer {",
+  "replace": "if false {"
+ },
+ {
+  "id": "duplicate-payee",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "the same payee may be listed twice",
+  "find": "if payees.get(j).unwrap().addr == p.addr {",
+  "replace": "if false {"
+ },
+ {
+  "id": "fee-rounds-up",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "the fee is rounded up instead of down",
+  "find": ".map(|x| x / 10_000)",
+  "replace": ".map(|x| (x + 9_999) / 10_000)"
+ },
+ {
+  "id": "refund-before-deadline",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the buyer can take the money back before the deadline",
+  "find": "            if env.ledger().timestamp() < d.deadline {\n                return Err(Error::TooEarly);\n            }\n            for i in 0..d.milestones.len() {",
+  "replace": "            for i in 0..d.milestones.len() {"
+ },
+ {
+  "id": "stranger-opens-dispute",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a stranger can open a dispute",
+  "find": "if who != d.buyer && who != lead(&d) {",
+  "replace": "if who != d.buyer && who != lead(&d) && false {"
+ },
+ {
+  "id": "stranger-approves",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a stranger can approve as the lead",
+  "find": "            m.lead_ok = true;\n        } else {\n            return Err(Error::NotParty);",
+  "replace": "            m.lead_ok = true;\n        } else {\n            m.lead_ok = true;"
+ },
+ {
+  "id": "milestone-not-marked",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a released milestone is not marked as released (it can be paid again)",
+  "find": "        m.state = MState::Released;\n        d.milestones.set(milestone, m);",
+  "replace": "        d.milestones.set(milestone, m);"
+ },
+ {
+  "id": "stranger-cancels",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "anyone can drop a deal before its deadline",
+  "find": "        if env.ledger().timestamp() < d.deadline {\n            d.buyer.require_auth();\n        }",
+  "replace": "        if false {\n            d.buyer.require_auth();\n        }"
+ },
+ {
+  "id": "create-ignores-pause",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a paused contract still opens new deals",
+  "find": "        if is_paused(&env) {\n            return Err(Error::Paused);\n        }\n        let info = token_info",
+  "replace": "        let info = token_info"
+ },
+ {
+  "id": "fund-ignores-pause",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a paused contract still takes funding",
+  "find": "if is_paused(&env) || token_info(&env, &d.token).map(|i| i.paused).unwrap_or(true) {",
+  "replace": "if false {"
+ },
+ {
+  "id": "pause-needs-no-signature",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the pause needs no arbiter signature",
+  "find": "        check_signers(&env, &signers)?;\n        env.storage().instance().set(&Key::Paused, &paused);",
+  "replace": "        env.storage().instance().set(&Key::Paused, &paused);"
+ },
+ {
+  "id": "quorum-of-one",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the quorum is ignored, one signer is enough",
+  "find": "if signers.len() < threshold {",
+  "replace": "if signers.len() < 1 {"
+ },
+ {
+  "id": "quorum-duplicate-signer",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the same arbiter may sign twice to fill the quorum",
+  "find": "if signers.get(j).unwrap() == s {",
+  "replace": "if false && signers.get(j).unwrap() == s {"
+ },
+ {
+  "id": "quorum-stranger",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a signer who is not an arbiter is accepted",
+  "find": "if !arbiters.contains(&s) {",
+  "replace": "if false {"
+ },
+ {
+  "id": "quorum-no-auth",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "the listed signers are not asked to authorize",
+  "find": "        signers.get(i).unwrap().require_auth();",
+  "replace": "        let _ = signers.get(i).unwrap();"
+ },
+ {
+  "id": "lower-caps-raises",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "lower_caps may raise a cap",
+  "find": "|| per_deal > info.per_deal || total > info.total {",
+  "replace": "{"
+ },
+ {
+  "id": "apply-token-early",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a queued token is applied before its delay",
+  "find": "let p: PendingToken = env.storage().persistent().get(&k).ok_or(Error::NothingQueued)?;\n        if env.ledger().timestamp() < p.eta {",
+  "replace": "let p: PendingToken = env.storage().persistent().get(&k).ok_or(Error::NothingQueued)?;\n        if false {"
+ },
+ {
+  "id": "apply-arbiters-early",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a queued arbiter change is applied before its delay",
+  "find": "let p: Pending = env.storage().instance().get(&Key::Queued).ok_or(Error::NothingQueued)?;\n        if env.ledger().timestamp() < p.eta {",
+  "replace": "let p: Pending = env.storage().instance().get(&Key::Queued).ok_or(Error::NothingQueued)?;\n        if false {"
+ },
+ {
+  "id": "fund-no-auth",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can fund a deal in the name of the buyer",
+  "find": "        d.buyer.require_auth();\n        if is_paused(&env) || token_info",
+  "replace": "        if is_paused(&env) || token_info"
+ }
+]

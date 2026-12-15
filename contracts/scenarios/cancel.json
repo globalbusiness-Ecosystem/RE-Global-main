@@ -112,5 +112,32 @@
       {"do": "release"},
       {"do": "assert_solvent"}
     ]
+  },
+  {
+    "id": "deal-cancel-before-the-deadline-needs-the-buyer", "contract": "deal", "severity": "high", "title": "Before its deadline only the buyer can drop an unfunded deal (no signature, no cancel); after the deadline anyone can",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "cancel", "args": {"id": 1, "auths": "none"}, "expect": "error"},
+      {"do": "assert_state", "args": {"id": 1, "equals": "Created"}},
+      {"do": "assert_locked", "args": {"equals": 100}},
+      {"do": "time", "args": {"add": 604801}},
+      {"do": "cancel", "args": {"id": 1, "auths": "none"}},
+      {"do": "assert_state", "args": {"id": 1, "equals": "Cancelled"}},
+      {"do": "assert_locked", "args": {"equals": 0}}
+    ]
+  },
+  {
+    "id": "deal-funding-and-approval-need-a-signature", "contract": "deal", "severity": "critical", "title": "Funding needs the buyer's signature and an approval needs the signature of the one who gives it: nobody can fund or approve for someone else",
+    "steps": [
+      {"do": "create", "args": {"milestones": [100]}},
+      {"do": "fund", "args": {"id": 1, "auths": "none"}, "expect": "error"},
+      {"do": "assert_state", "args": {"id": 1, "equals": "Created"}},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "fund", "args": {"id": 1}},
+      {"do": "approve", "args": {"id": 1, "who": "buyer", "milestone": 0, "auths": "none"}, "expect": "error"},
+      {"do": "approve", "args": {"id": 1, "who": "seller", "milestone": 0}},
+      {"do": "release", "args": {"id": 1, "milestone": 0}, "expect": "error:NotAgreed"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 100}}
+    ]
   }
 ]
