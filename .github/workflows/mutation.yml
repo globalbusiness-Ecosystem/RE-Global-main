@@ -1,0 +1,57 @@
+name: Mutation test
+
+# Puts the known bugs into the contracts one by one and checks that the security lab catches every one (scripts/lab-mutate.mjs).
+# The three contracts run side by side. A bug that is NOT caught fails the run, so a weakened lab is seen at once.
+# It only reads and compiles: it holds no key, sends nothing and uses no secret. It runs by hand and on the 1st of every month.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 1 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: deal, pick: "grep -v -E '^(sh|esc)-'" }
+          - { name: shares, pick: "grep '^sh-'" }
+          - { name: escrow, pick: "grep '^esc-'" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contracts/target
+          key: mutation-${{ matrix.name }}-${{ hashFiles('contracts/Cargo.lock') }}
+          restore-keys: mutation-
+      - name: Run the bugs of ${{ matrix.name }}
+        run: |
+          IDS=$(node scripts/lab-mutate.mjs --list | awk '{print $1}' | ${{ matrix.pick }} | paste -sd, -)
+          test -n "$IDS" || { echo "no mutations found for ${{ matrix.name }}"; exit 1; }
+          node scripts/lab-mutate.mjs --only "$IDS" 2>&1 | tee mutation-${{ matrix.name }}.log
+          exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-${{ matrix.name }}
+          path: mutation-${{ matrix.name }}.log
+          retention-days: 90
