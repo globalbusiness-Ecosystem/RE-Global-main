@@ -58,6 +58,8 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
         { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
         { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
         { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },
+        { id: 'ttl', icon: '⏳', label: 'صلاحية التخزين', group: 'contracts', render: () => <TtlPanel onUnauthorized={u} /> },
+        { id: 'emergency', icon: '🛑', label: 'الإيقاف الطارئ', group: 'contracts', render: () => <EmergencyPanel onUnauthorized={u} /> },
         ...live.map((r) => ({
           id: `c-${r.contractId}`,
           icon: KIND_ICON[r.kind] ?? '📄',
@@ -65,8 +67,6 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
           group: 'live',
           render: () => <ContractLabPage key={r.contractId} contractId={r.contractId} onUnauthorized={u} />,
         })),
-        { id: 'ttl', icon: '⏳', label: 'صلاحية التخزين', group: 'contracts', render: () => <TtlPanel onUnauthorized={u} /> },
-        { id: 'emergency', icon: '🛑', label: 'الإيقاف الطارئ', group: 'contracts', render: () => <EmergencyPanel onUnauthorized={u} /> },
         { id: 'lab', icon: '🧪', label: 'المعمل', group: 'lab', render: () => <SecurityLabPanel onUnauthorized={u} /> },
         { id: 'perms', icon: '🛡️', label: 'الصلاحيات والمحكّمين', group: 'lab', render: () => <PermissionsPanel onUnauthorized={u} /> },
         { id: 'audit', icon: '🧾', label: 'خريطة المدقّق', group: 'lab', render: () => <AuditSurfacePanel /> },

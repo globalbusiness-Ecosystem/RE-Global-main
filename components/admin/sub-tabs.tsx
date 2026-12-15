@@ -68,12 +68,12 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
         role="tablist"
         aria-orientation="horizontal"
         onKeyDown={onKey}
-        className="sticky top-[52px] z-[9] -mx-1 flex gap-3 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur md:static md:flex-wrap md:overflow-visible md:gap-x-5 md:gap-y-3"
+        className="sticky top-[52px] z-[9] -mx-1 flex gap-3 overflow-x-auto bg-background/95 px-1 py-2 backdrop-blur md:static md:flex-col md:overflow-visible md:gap-0 md:rounded-2xl md:border md:border-border md:bg-card/60 md:p-2"
       >
         {sections.map((sec, si) => (
-          <div key={sec.group ?? `g${si}`} role="presentation" className="flex shrink-0 flex-col gap-1 md:shrink">
-            {sec.group && <span className="px-1 text-[11px] font-semibold text-muted-foreground">{groupLabel(sec.group, lang)}</span>}
-            <div role="presentation" className="flex gap-1.5 md:flex-wrap">
+          <div key={sec.group ?? `g${si}`} role="presentation" className={`flex shrink-0 flex-col gap-1 md:shrink md:flex-row md:items-start md:gap-3 md:px-2 md:py-2 ${si > 0 ? 'md:border-t md:border-border/60' : ''}`}>
+            {sec.group && <span className="px-1 text-[11px] font-semibold text-muted-foreground md:w-28 md:shrink-0 md:pt-2 md:text-xs md:uppercase md:tracking-wide">{groupLabel(sec.group, lang)}</span>}
+            <div role="presentation" className="flex gap-1.5 md:min-w-0 md:flex-1 md:flex-wrap">
         {sec.tabs.map((t) => {
           const on = t.id === current.id;
           return (
@@ -87,7 +87,7 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
               aria-controls={`sp-${storeKey}`}
               tabIndex={on ? 0 : -1}
               onClick={() => open(t.id)}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-bold transition"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-bold transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:py-1.5 md:text-[13px]"
               style={on ? { background: GOLD, color: 'var(--accent-foreground)', borderColor: GOLD } : { background: 'var(--card)', color: 'var(--foreground)', borderColor: 'var(--border)' }}
             >
               <span aria-hidden>{t.icon}</span>

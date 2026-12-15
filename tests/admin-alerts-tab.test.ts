@@ -50,7 +50,8 @@ describe('payments sections are grouped and ordered', () => {
   it('the bar draws the group name and wraps without clipping on a laptop', () => {
     const s = read('components/admin/sub-tabs.tsx');
     expect(s).toContain('groupLabel(sec.group, lang)');
-    expect(s).toContain('md:static md:flex-wrap md:overflow-visible');
+    expect(s).toContain('md:static md:flex-col md:overflow-visible');
+    expect(s).toContain('md:flex-1 md:flex-wrap');
   });
 });
 
