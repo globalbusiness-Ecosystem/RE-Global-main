@@ -1,0 +1,226 @@
+[
+ {
+  "id": "sh-quorum-of-one",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the quorum is ignored, one signer is enough",
+  "find": "if signers.len() < threshold {",
+  "replace": "if signers.len() < 1 {"
+ },
+ {
+  "id": "sh-quorum-duplicate-signer",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the same arbiter may sign twice to fill the quorum",
+  "find": "if signers.get(j).unwrap() == s {",
+  "replace": "if false && signers.get(j).unwrap() == s {"
+ },
+ {
+  "id": "sh-quorum-stranger",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a signer who is not an arbiter is accepted",
+  "find": "if !arbiters.contains(&s) {",
+  "replace": "if false {"
+ },
+ {
+  "id": "sh-quorum-no-auth",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the listed signers are not asked to authorize",
+  "find": "        signers.get(i).unwrap().require_auth();",
+  "replace": "        let _ = signers.get(i).unwrap();"
+ },
+ {
+  "id": "sh-apply-arbiters-early",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a queued arbiter change is applied before its delay",
+  "find": "        if env.ledger().timestamp() < p.eta {",
+  "replace": "        if false {"
+ },
+ {
+  "id": "sh-pause-needs-no-signature",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the pause needs no arbiter signature",
+  "find": "        check_signers(&env, &signers)?;\n        env.storage().instance().set(&Key::Paused, &paused);",
+  "replace": "        env.storage().instance().set(&Key::Paused, &paused);"
+ },
+ {
+  "id": "sh-timelock-zero",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the 48 hour delay is set to zero",
+  "find": "pub const TIMELOCK_SECS: u64 = 48 * 60 * 60;",
+  "replace": "pub const TIMELOCK_SECS: u64 = 0;"
+ },
+ {
+  "id": "sh-fee-cap-600",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the fee cap is raised from 5 to 6 percent",
+  "find": "pub const MAX_FEE_BPS: u32 = 500;",
+  "replace": "pub const MAX_FEE_BPS: u32 = 600;"
+ },
+ {
+  "id": "sh-fee-cap-unchecked",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a contract may be created with any fee",
+  "find": "|| p.fee_bps > MAX_FEE_BPS",
+  "replace": "|| false"
+ },
+ {
+  "id": "sh-supply-uncapped",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "the total supply may exceed the maximum",
+  "find": "|| p.total_supply > MAX_SUPPLY",
+  "replace": "|| false"
+ },
+ {
+  "id": "sh-transfer-no-auth",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can move shares out of any holder",
+  "find": "pub fn transfer(env: Env, from: Address, to: Address, amount: i128) -> Result<(), Error> {\n        from.require_auth();",
+  "replace": "pub fn transfer(env: Env, from: Address, to: Address, amount: i128) -> Result<(), Error> {"
+ },
+ {
+  "id": "sh-deposit-no-auth",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "anyone can deposit income in the name of another account",
+  "find": "pub fn deposit_income(env: Env, from: Address, token: Address, amount: i128) -> Result<(), Error> {\n        from.require_auth();",
+  "replace": "pub fn deposit_income(env: Env, from: Address, token: Address, amount: i128) -> Result<(), Error> {"
+ },
+ {
+  "id": "sh-claim-no-auth",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can claim the income of any holder",
+  "find": "        who.require_auth();\n        let p = params(&env);\n        if !p.income_tokens.contains(&token) {\n            return Err(Error::UnknownToken);\n        }\n        settle",
+  "replace": "        let p = params(&env);\n        if !p.income_tokens.contains(&token) {\n            return Err(Error::UnknownToken);\n        }\n        settle"
+ },
+ {
+  "id": "sh-transfer-ignores-pause",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a paused contract still moves shares",
+  "find": "        if is_paused(&env) {\n            return Err(Error::Paused);\n        }\n        if amount <= 0 {\n            return Err(Error::BadAmount);\n        }\n        if from == to {",
+  "replace": "        if amount <= 0 {\n            return Err(Error::BadAmount);\n        }\n        if from == to {"
+ },
+ {
+  "id": "sh-deposit-ignores-pause",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "a paused contract still takes income deposits",
+  "find": "        if is_paused(&env) {\n            return Err(Error::Paused);\n        }\n        if amount <= 0 {\n            return Err(Error::BadAmount);\n        }\n        if !p.income_tokens",
+  "replace": "        if amount <= 0 {\n            return Err(Error::BadAmount);\n        }\n        if !p.income_tokens"
+ },
+ {
+  "id": "sh-claim-stopped-by-pause",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a pause traps the income of the holders (claiming must always work)",
+  "find": "        who.require_auth();\n        let p = params(&env);\n        if !p.income_tokens.contains(&token) {\n            return Err(Error::UnknownToken);\n        }\n        settle",
+  "replace": "        who.require_auth();\n        let p = params(&env);\n        if is_paused(&env) {\n            return Err(Error::Paused);\n        }\n        if !p.income_tokens.contains(&token) {\n            return Err(Error::UnknownToken);\n        }\n        settle"
+ },
+ {
+  "id": "sh-transfer-to-self",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "medium",
+  "why": "a holder may send shares to themselves",
+  "find": "if from == to {",
+  "replace": "if false {"
+ },
+ {
+  "id": "sh-trading-opens-ignored",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "shares move before the trading start time",
+  "find": "if from != p.issuer && env.ledger().timestamp() < p.trading_opens_at {",
+  "replace": "if false {"
+ },
+ {
+  "id": "sh-allowlist-ignored",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a receiver who is not on the allow list gets shares",
+  "find": "if p.mode == Mode::Allowlist &&",
+  "replace": "if false && p.mode == Mode::Allowlist &&"
+ },
+ {
+  "id": "sh-holder-cap-doubled",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "a holder may own twice the cap",
+  "find": "if after > limit {",
+  "replace": "if after > limit * 2 {"
+ },
+ {
+  "id": "sh-sender-not-settled",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the sender is not brought up to date before shares leave (income can be lost or taken twice)",
+  "find": "        settle(&env, &from, &p)?;\n        settle(&env, &to, &p)?;",
+  "replace": "        settle(&env, &to, &p)?;"
+ },
+ {
+  "id": "sh-receiver-not-settled",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the receiver is not brought up to date before shares arrive (they could claim past income)",
+  "find": "        settle(&env, &from, &p)?;\n        settle(&env, &to, &p)?;",
+  "replace": "        settle(&env, &from, &p)?;"
+ },
+ {
+  "id": "sh-owed-not-cleared",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "a claim does not clear what is owed (it can be claimed again)",
+  "find": "            set_i128(&env, &k, 0);\n",
+  "replace": "            let _ = &k;\n"
+ },
+ {
+  "id": "sh-fee-not-taken-from-pool",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the whole deposit is shared out although the fee was paid away (the contract owes more than it holds)",
+  "find": "let pool = (amount - fee)",
+  "replace": "let pool = (amount)"
+ },
+ {
+  "id": "sh-dust-counted-twice",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the remainder is carried over together with what was already shared (the contract owes more than it holds)",
+  "find": "let dust = pool - per_share * p.total_supply;",
+  "replace": "let dust = pool;"
+ },
+ {
+  "id": "sh-dust-dropped",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "medium",
+  "why": "the remainder of a deposit is thrown away instead of being carried to the next one",
+  "find": "set_i128(&env, &Key::Dust(token), dust);",
+  "replace": "set_i128(&env, &Key::Dust(token), 0);"
+ },
+ {
+  "id": "sh-allow-no-signature",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "critical",
+  "why": "the allow list can be changed without the arbiters",
+  "find": "        check_signers(&env, &signers)?;\n        for i in 0..addresses.len() {\n            let k = Key::Allowed",
+  "replace": "        for i in 0..addresses.len() {\n            let k = Key::Allowed"
+ },
+ {
+  "id": "sh-disallow-no-signature",
+  "file": "contracts/shares/src/lib.rs",
+  "severity": "high",
+  "why": "an address can be removed from the allow list without the arbiters",
+  "find": "        check_signers(&env, &signers)?;\n        for i in 0..addresses.len() {\n            env.storage().persistent().remove",
+  "replace": "        for i in 0..addresses.len() {\n            env.storage().persistent().remove"
+ }
+]

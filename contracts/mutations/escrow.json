@@ -1,0 +1,202 @@
+[
+ {
+  "id": "esc-quorum-of-one",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the quorum is ignored, one signer is enough",
+  "find": "if signers.len() < threshold {",
+  "replace": "if signers.len() < 1 {"
+ },
+ {
+  "id": "esc-quorum-duplicate-signer",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the same arbiter may sign twice to fill the quorum",
+  "find": "if signers.get(j).unwrap() == s {",
+  "replace": "if false && signers.get(j).unwrap() == s {"
+ },
+ {
+  "id": "esc-quorum-stranger",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a signer who is not an arbiter is accepted",
+  "find": "if !arbiters.contains(&s) {",
+  "replace": "if false {"
+ },
+ {
+  "id": "esc-quorum-no-auth",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the listed signers are not asked to authorize",
+  "find": "        signers.get(i).unwrap().require_auth();",
+  "replace": "        let _ = signers.get(i).unwrap();"
+ },
+ {
+  "id": "esc-apply-arbiters-early",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a queued arbiter change is applied before its delay",
+  "find": "        if env.ledger().timestamp() < p.eta {",
+  "replace": "        if false {"
+ },
+ {
+  "id": "esc-pause-needs-no-signature",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the pause needs no arbiter signature",
+  "find": "        check_signers(&env, &signers)?;\n        env.storage().instance().set(&Key::Paused, &paused);",
+  "replace": "        env.storage().instance().set(&Key::Paused, &paused);"
+ },
+ {
+  "id": "esc-timelock-zero",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the 48 hour delay is set to zero",
+  "find": "pub const TIMELOCK_SECS: u64 = 48 * 60 * 60;",
+  "replace": "pub const TIMELOCK_SECS: u64 = 0;"
+ },
+ {
+  "id": "esc-fee-cap-600",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the fee cap is raised from 5 to 6 percent",
+  "find": "pub const MAX_FEE_BPS: u32 = 500;",
+  "replace": "pub const MAX_FEE_BPS: u32 = 600;"
+ },
+ {
+  "id": "esc-fee-cap-unchecked",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a deal may carry any fee",
+  "find": "if fee_bps > MAX_FEE_BPS {",
+  "replace": "if false {"
+ },
+ {
+  "id": "esc-seller-gets-full-price",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the seller is paid the full price and the fee on top (the contract pays out more than it holds)",
+  "find": "let net = d.price - fee;",
+  "replace": "let net = d.price;"
+ },
+ {
+  "id": "esc-fee-rounds-up",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "high",
+  "why": "the fee is rounded up instead of down",
+  "find": ".map(|x| x / 10_000)",
+  "replace": ".map(|x| (x + 9_999) / 10_000)"
+ },
+ {
+  "id": "esc-release-one-approval",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the money is released with one approval instead of two",
+  "find": "if !(d.buyer_ok && d.seller_ok) {",
+  "replace": "if !(d.buyer_ok || d.seller_ok) {"
+ },
+ {
+  "id": "esc-refund-before-deadline",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the buyer can take the money back before the deadline",
+  "find": "            if env.ledger().timestamp() < d.deadline {\n                return Err(Error::TooEarly);\n            }\n            if d.buyer_ok && d.seller_ok {",
+  "replace": "            if d.buyer_ok && d.seller_ok {"
+ },
+ {
+  "id": "esc-refund-after-both-agreed",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the buyer can take the money back after both already agreed to release",
+  "find": "            if d.buyer_ok && d.seller_ok {\n                return Err(Error::WrongState);\n            }",
+  "replace": "            if false {\n                return Err(Error::WrongState);\n            }"
+ },
+ {
+  "id": "esc-fund-no-auth",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can fund a deal in the name of the buyer",
+  "find": "        d.buyer.require_auth();\n        if is_paused(&env) {",
+  "replace": "        if is_paused(&env) {"
+ },
+ {
+  "id": "esc-approve-no-auth",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can approve in the name of another party",
+  "find": "        who.require_auth();\n        if d.state != State::Funded {\n            return Err(Error::WrongState);\n        }\n        if env.ledger().timestamp() >= d.deadline {\n            return Err(Error::TooLate);\n        }\n        if who == d.buyer {",
+  "replace": "        if d.state != State::Funded {\n            return Err(Error::WrongState);\n        }\n        if env.ledger().timestamp() >= d.deadline {\n            return Err(Error::TooLate);\n        }\n        if who == d.buyer {"
+ },
+ {
+  "id": "esc-stranger-approves",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a stranger can approve as the seller",
+  "find": "        } else if who == d.seller {\n            d.seller_ok = true;\n        } else {\n            return Err(Error::NotParty);",
+  "replace": "        } else if who == d.seller {\n            d.seller_ok = true;\n        } else {\n            d.seller_ok = true;"
+ },
+ {
+  "id": "esc-create-ignores-pause",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a paused contract still opens new deals",
+  "find": "        buyer.require_auth();\n        if is_paused(&env) {\n            return Err(Error::Paused);\n        }\n        if price <= 0 {",
+  "replace": "        buyer.require_auth();\n        if price <= 0 {"
+ },
+ {
+  "id": "esc-fund-ignores-pause",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a paused contract still takes funding",
+  "find": "        d.buyer.require_auth();\n        if is_paused(&env) {\n            return Err(Error::Paused);\n        }",
+  "replace": "        d.buyer.require_auth();"
+ },
+ {
+  "id": "esc-deadline-limit-doubled",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "high",
+  "why": "a deal may run for up to a year instead of 180 days",
+  "find": "deadline - now > MAX_DEADLINE_SECS",
+  "replace": "deadline - now > MAX_DEADLINE_SECS * 2"
+ },
+ {
+  "id": "esc-buyer-is-seller",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "high",
+  "why": "a buyer may sell to themselves",
+  "find": "if buyer == seller {",
+  "replace": "if false {"
+ },
+ {
+  "id": "esc-fund-after-deadline",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "high",
+  "why": "a deal can be funded after its deadline",
+  "find": "        if env.ledger().timestamp() >= d.deadline {\n            return Err(Error::TooLate);\n        }\n        token::Client::new(&env, &d.token).transfer(&d.buyer",
+  "replace": "        token::Client::new(&env, &d.token).transfer(&d.buyer"
+ },
+ {
+  "id": "esc-release-state-not-set",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "the state is not set before paying out (the same deal can be released twice)",
+  "find": "        d.state = State::Released;\n        save(&env, id, &d);\n        pay_out(&env, &d, true)?;",
+  "replace": "        save(&env, id, &d);\n        pay_out(&env, &d, true)?;"
+ },
+ {
+  "id": "esc-resolve-no-quorum",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a dispute is decided without the arbiters",
+  "find": "        check_signers(&env, &signers)?;\n        d.state = if to_seller",
+  "replace": "        d.state = if to_seller"
+ },
+ {
+  "id": "esc-stranger-opens-dispute",
+  "file": "contracts/escrow/src/lib.rs",
+  "severity": "critical",
+  "why": "a stranger can freeze a deal by opening a dispute",
+  "find": "if who != d.buyer && who != d.seller {",
+  "replace": "if who != d.buyer && who != d.seller && false {"
+ }
+]

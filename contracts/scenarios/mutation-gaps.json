@@ -1,0 +1,67 @@
+[
+  {
+    "id": "esc-refund-never-after-both-agreed", "contract": "escrow", "severity": "critical", "title": "Once the buyer and the seller both agreed to release, the buyer can not take the money back after the deadline: the money goes to the seller",
+    "steps": [
+      {"do": "create"},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer"}},
+      {"do": "approve", "args": {"who": "seller"}},
+      {"do": "time", "args": {"add": 604801}},
+      {"do": "refund", "args": {"who": "buyer"}, "expect": "error:WrongState"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 1000000}},
+      {"do": "release"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 0}},
+      {"do": "assert_balance", "args": {"holder": "seller", "equals": 985000}}
+    ]
+  },
+  {
+    "id": "esc-approval-needs-the-signature", "contract": "escrow", "severity": "critical", "title": "An approval needs the signature of the one who gives it: nobody can approve in the name of the buyer or the seller",
+    "steps": [
+      {"do": "create"},
+      {"do": "fund"},
+      {"do": "approve", "args": {"who": "buyer", "auths": "none"}, "expect": "error"},
+      {"do": "approve", "args": {"who": "seller", "auths": "none"}, "expect": "error"},
+      {"do": "approve", "args": {"who": "seller"}},
+      {"do": "release", "expect": "error:NotAgreed"},
+      {"do": "assert_balance", "args": {"holder": "contract", "equals": 1000000}}
+    ]
+  },
+  {
+    "id": "esc-buyer-can-not-be-the-seller", "contract": "escrow", "severity": "high", "title": "A deal where the buyer and the seller are the same person is refused",
+    "steps": [
+      {"do": "create", "args": {"seller": "buyer"}, "expect": "error:SamePerson"},
+      {"do": "create"}
+    ]
+  },
+  {
+    "id": "sh-the-same-arbiter-can-not-sign-twice", "contract": "shares", "severity": "critical", "title": "The same arbiter listed twice does not make a quorum of two",
+    "steps": [
+      {"do": "pause", "args": {"signers": ["arb1", "arb1"]}, "expect": "error:BadSigners"},
+      {"do": "transfer", "args": {"from": "issuer", "to": "alice", "amount": 10}},
+      {"do": "pause", "args": {"signers": ["arb1", "arb2"]}},
+      {"do": "transfer", "args": {"from": "issuer", "to": "alice", "amount": 10}, "expect": "error:Paused"}
+    ]
+  },
+  {
+    "id": "sh-fee-above-the-cap-is-refused-at-creation", "contract": "shares", "severity": "critical", "title": "A property contract can not be created with a service fee above 5 percent, not even 5.01 percent",
+    "setup": {"fee_bps": 501, "expect_deploy": "error"},
+    "steps": [ {"do": "time", "args": {"add": 0}} ]
+  },
+  {
+    "id": "sh-supply-above-the-maximum-is-refused-at-creation", "contract": "shares", "severity": "high", "title": "A property contract can not be created with a supply above the maximum",
+    "setup": {"supply": "2000000000000000000", "expect_deploy": "error"},
+    "steps": [ {"do": "time", "args": {"add": 0}} ]
+  },
+  {
+    "id": "sh-allow-list-needs-the-arbiters-to-remove-too", "contract": "shares", "severity": "high", "title": "Removing someone from the allow list needs the arbiters, like adding them: too few signers, or signers who are not arbiters, change nothing",
+    "setup": {"mode": "allowlist"},
+    "steps": [
+      {"do": "allow", "args": {"addresses": ["alice"], "signers": ["arb1", "arb2"]}},
+      {"do": "disallow", "args": {"addresses": ["alice"], "signers": ["arb1"]}, "expect": "error:BadSigners"},
+      {"do": "disallow", "args": {"addresses": ["alice"], "signers": ["alice", "bob"]}, "expect": "error:BadSigners"},
+      {"do": "transfer", "args": {"from": "issuer", "to": "alice", "amount": 10}},
+      {"do": "disallow", "args": {"addresses": ["alice"], "signers": ["arb1", "arb2"]}},
+      {"do": "transfer", "args": {"from": "issuer", "to": "alice", "amount": 10}, "expect": "error:NotAllowed"}
+    ]
+  }
+]

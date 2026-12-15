@@ -2,6 +2,7 @@ import escrowFile from '@/contracts/scenarios/escrow.json';
 import sharesFile from '@/contracts/scenarios/shares.json';
 import dealFile from '@/contracts/scenarios/deal.json';
 import cancelFile from '@/contracts/scenarios/cancel.json';
+import gapsFile from '@/contracts/scenarios/mutation-gaps.json';
 
 // The security lab, as the admin screen and the readiness list see it. Pure: no server code, safe to import in the browser.
 // The scenarios are the JSON files the Rust runner (contracts/lab) executes; the runner itself only runs in CI or on the owner's machine.
@@ -25,7 +26,7 @@ export type Scenario = { id: string; contract: LabContract; title: string; sever
 export const MAX_STEPS = 80;
 export const MAX_SCENARIO_CHARS = 10_000;
 
-export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[]), ...(dealFile as unknown as Scenario[]), ...(cancelFile as unknown as Scenario[])];
+export const catalog = (): Scenario[] => [...(escrowFile as unknown as Scenario[]), ...(sharesFile as unknown as Scenario[]), ...(dealFile as unknown as Scenario[]), ...(cancelFile as unknown as Scenario[]), ...(gapsFile as unknown as Scenario[])];
 
 export type Issue = { code: string; n?: number };
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);

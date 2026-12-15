@@ -130,6 +130,8 @@ fn run_escrow(s: &Scenario) -> Result<(), String> {
     let mut last: u64 = 0;
     for (i, st) in s.steps.iter().enumerate() {
         let a = &st.args;
+        // a step may say "auths": "none" to run with no signature at all; the next step is signed again
+        if text(a, "auths", "all") == "none" || text(&s.setup, "auths", "all") == "none" { env.set_auths(&[]); } else { env.mock_all_auths(); }
         let who = |ac: &mut Actors, d: &str| ac.get(&text(a, "who", d));
         let id = num(a, "id").map(|x| x as u64).unwrap_or(last);
         let step = |r: Result<(), String>| judge(&st.expect, r).map_err(|e| format!("step {} ({}): {}", i + 1, st.act, e));
@@ -211,6 +213,11 @@ fn run_shares(s: &Scenario) -> Result<(), String> {
         max_holder_bps: num(su, "max_holder_bps").unwrap_or(0) as u32,
         trading_opens_at: num(su, "opens_in").map(|x| T0 + x as u64).unwrap_or(0),
     };
+    // setup "expect_deploy": "error" proves that the contract refuses to be created with settings that are not allowed
+    if text(su, "expect_deploy", "ok") == "error" {
+        let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| env.register(Shares, (p.clone(), vec![&env, arbs[0].clone(), arbs[1].clone(), arbs[2].clone()], 2u32)))).is_err();
+        return if refused { Ok(()) } else { fail("the contract was created although its settings are not allowed") };
+    }
     let c = SharesClient::new(&env, &env.register(Shares, (p, vec![&env, arbs[0].clone(), arbs[1].clone(), arbs[2].clone()], 2u32)));
     if text(su, "auths", "all") == "none" { env.set_auths(&[]); }
     let tk = |n: &str| match n { "b" => (&tb, sb.address()), "x" => (&ta, Address::generate(&env)), _ => (&ta, sa.address()) };

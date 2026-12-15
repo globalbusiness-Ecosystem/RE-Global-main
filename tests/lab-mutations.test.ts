@@ -10,7 +10,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('the list of bugs injected into the contracts', () => {
   it('has a good number of them, with unique ids', () => {
-    expect(all.length).toBeGreaterThanOrEqual(25);
+    expect(all.length).toBeGreaterThanOrEqual(75);
     expect(new Set(all.map((m) => m.id)).size).toBe(all.length);
   });
   it('every entry is complete and points to a contract source that exists', () => {
@@ -71,5 +71,28 @@ describe('what the mutation test found', () => {
     expect(unsigned.length).toBeGreaterThanOrEqual(4);
     expect(read('contracts/lab/src/lib.rs')).toContain('a step may say "auths": "none"');
     expect(all.map((m) => m.id)).toEqual(expect.arrayContaining(['stranger-cancels', 'fund-no-auth']));
+  });
+});
+
+describe('every contract of the lab is under the mutation test (Phase 383)', () => {
+  const of = (c: string) => all.filter((m) => m.file === `contracts/${c}/src/lib.rs`);
+  it('has bugs for the deal, the shares and the escrow contracts', () => {
+    expect(of('deal').length).toBeGreaterThanOrEqual(26); expect(of('shares').length).toBeGreaterThanOrEqual(28); expect(of('escrow').length).toBeGreaterThanOrEqual(25);
+  });
+  it('covers the money rules of the shares contract: income is never owed twice, never more than held, a claim always works', () => {
+    const ids = of('shares').map((m) => m.id);
+    for (const k of ['sh-owed-not-cleared', 'sh-fee-not-taken-from-pool', 'sh-dust-counted-twice', 'sh-sender-not-settled', 'sh-receiver-not-settled', 'sh-claim-stopped-by-pause', 'sh-transfer-no-auth', 'sh-claim-no-auth']) expect(ids).toContain(k);
+  });
+  it('covers the money rules of the escrow contract: the seller is paid once, the fee is capped, nobody acts for another party', () => {
+    const ids = of('escrow').map((m) => m.id);
+    for (const k of ['esc-seller-gets-full-price', 'esc-release-state-not-set', 'esc-fee-cap-unchecked', 'esc-approve-no-auth', 'esc-fund-no-auth', 'esc-resolve-no-quorum', 'esc-refund-before-deadline']) expect(ids).toContain(k);
+  });
+  it('the gaps found by the first run on shares and escrow are closed by scenarios, and the lab can check creation and signatures', () => {
+    const f = JSON.parse(read('contracts/scenarios/mutation-gaps.json')) as { id: string; contract: string; setup?: Record<string, unknown> }[];
+    expect(f.length).toBeGreaterThanOrEqual(7);
+    for (const k of ['esc-refund-never-after-both-agreed', 'esc-approval-needs-the-signature', 'esc-buyer-can-not-be-the-seller', 'sh-the-same-arbiter-can-not-sign-twice', 'sh-fee-above-the-cap-is-refused-at-creation', 'sh-supply-above-the-maximum-is-refused-at-creation', 'sh-allow-list-needs-the-arbiters-to-remove-too']) expect(f.map((s) => s.id)).toContain(k);
+    expect(f.filter((s) => s.setup?.expect_deploy === 'error').length).toBeGreaterThanOrEqual(2);
+    expect(read('contracts/lab/src/lib.rs')).toContain('setup "expect_deploy": "error"');
+    expect(read('lib/security-lab.ts')).toContain('mutation-gaps.json');
   });
 });
