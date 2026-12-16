@@ -41,7 +41,7 @@ export type AttentionInput = {
 };
 
 /** `text` is the Arabic sentence (it goes into e-mails too). `vars` are the numbers inside it, so a screen can say the same thing in another language. */
-export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'users' | 'content'; vars?: Record<string, string | number> };
+export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'trust' | 'users' | 'content'; vars?: Record<string, string | number> };
 
 /** A pending payout older than this counts as late (it is somebody's money). */
 export const LATE_PAYOUT_HOURS = 72;
@@ -79,10 +79,10 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   if ((i.kycPending ?? 0) > 0) {
     const h = Math.floor(i.kycOldestHours ?? 0);
     const late = h >= KYC_LATE_HOURS;
-    out.push({ id: 'kyc-pending', level: late ? 'bad' : 'warn', text: `${i.kycPending} طلب تحقق هوية مستني مراجعتك${h >= 1 ? ` (أقدم واحد مستني من ${h >= 48 ? `${Math.floor(h / 24)} يوم` : `${h} ساعة`})` : ''}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة${late ? ': اتأخر، راجعه النهاردة' : ''}: المدفوعات ← التحقق من الهوية.`, vars: { n: i.kycPending ?? 0, h, late: late ? 1 : 0 }, tab: 'payments' });
+    out.push({ id: 'kyc-pending', level: late ? 'bad' : 'warn', text: `${i.kycPending} طلب تحقق هوية مستني مراجعتك${h >= 1 ? ` (أقدم واحد مستني من ${h >= 48 ? `${Math.floor(h / 24)} يوم` : `${h} ساعة`})` : ''}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة${late ? ': اتأخر، راجعه النهاردة' : ''}: الهوية والامتثال ← التحقق من الهوية.`, vars: { n: i.kycPending ?? 0, h, late: late ? 1 : 0 }, tab: 'trust' });
   }
-  if ((i.complianceLate ?? 0) > 0) out.push({ id: 'compliance-late', level: 'bad', text: `${i.complianceLate} بند في سجل الامتثال عدّى موعده (إخطار حادثة أمنية أو رد على طلب بيانات): المدفوعات ← سجل الامتثال.`, vars: { n: i.complianceLate ?? 0 }, tab: 'payments' });
-  else if ((i.complianceSoon ?? 0) > 0) out.push({ id: 'compliance-soon', level: 'warn', text: `${i.complianceSoon} بند في سجل الامتثال موعده قرّب: المدفوعات ← سجل الامتثال.`, vars: { n: i.complianceSoon ?? 0 }, tab: 'payments' });
+  if ((i.complianceLate ?? 0) > 0) out.push({ id: 'compliance-late', level: 'bad', text: `${i.complianceLate} بند في سجل الامتثال عدّى موعده (إخطار حادثة أمنية أو رد على طلب بيانات): الهوية والامتثال ← سجل الامتثال.`, vars: { n: i.complianceLate ?? 0 }, tab: 'trust' });
+  else if ((i.complianceSoon ?? 0) > 0) out.push({ id: 'compliance-soon', level: 'warn', text: `${i.complianceSoon} بند في سجل الامتثال موعده قرّب: الهوية والامتثال ← سجل الامتثال.`, vars: { n: i.complianceSoon ?? 0 }, tab: 'trust' });
   const m = i.shareMismatches ?? [];
   if (m.length > 0) out.push({ id: 'share-mismatch', level: 'warn', text: `${m.length} عقار عدّاد الحصص المباعة فيه مش مطابق لمشتريات المستثمرين (${m.slice(0, 3).join('، ')}${m.length > 3 ? '...' : ''}): راجعهم قبل ما تعدّل في الحصص.`, vars: { n: m.length, titles: m.slice(0, 3).join(', ') + (m.length > 3 ? '...' : '') }, tab: 'payments' });
   if ((i.openReports ?? 0) > 0) out.push({ id: 'reports', level: 'warn', text: `${i.openReports} بلاغ على عقارات مستني مراجعتك (من صفحة العقار العامة): افتح لوحة التحكم ← بلاغات العقارات.`, vars: { n: i.openReports ?? 0 }, tab: 'dashboard' });

@@ -52,7 +52,8 @@ describe('card payments and identity checks', () => {
   it('flags paid card sales to hand over, card refunds to return, and identity requests waiting', () => {
     const items = buildAttention({ ...ok, cardOrdersToHandOver: 2, cardRefunds: 1, kycPending: 3 });
     expect(items.map((x) => x.id)).toEqual(['card-handover', 'card-refunds', 'kyc-pending']);
-    expect(items.every((x) => x.level === 'warn' && x.tab === 'payments')).toBe(true);
+    expect(items.every((x) => x.level === 'warn')).toBe(true);
+    expect(items.map((x) => x.tab)).toEqual(['payments', 'payments', 'trust']);
     expect(items[1].text).not.toContain('π)');
   });
   it('says nothing when there are none', () => {

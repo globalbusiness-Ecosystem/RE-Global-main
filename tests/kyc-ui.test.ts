@@ -32,8 +32,9 @@ describe('wiring', () => {
     expect(s).toContain("'kyc_required'");
     expect(s).toContain('href="/kyc"');
   });
-  it('the admin panel is a payments tab and a rejection needs a reason', () => {
-    expect(src('components/admin/payments-tab.tsx')).toContain('KycPanel');
+  it('the admin panel is in the identity and compliance section and a rejection needs a reason', () => {
+    expect(src('components/admin/trust-tab.tsx')).toContain('KycPanel');
+    expect(src('components/admin/payments-tab.tsx')).not.toContain('KycPanel');
     expect(src('components/admin/kyc-panel.tsx')).toContain("/api/admin/kyc");
     expect(src('components/admin/kyc-panel.tsx')).toContain('if (!reason) return');
   });

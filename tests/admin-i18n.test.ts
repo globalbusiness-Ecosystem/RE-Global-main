@@ -55,8 +55,8 @@ describe('the shell texts', () => {
 
 describe('section names', () => {
   it('English takes the name from the jump list, Arabic keeps what the screen says', () => {
-    expect(subLabel('payments', 'kyc', 'en', 'x')).toBe('Identity verification');
-    expect(subLabel('payments', 'kyc', 'ar', 'التحقق من الهوية')).toBe('التحقق من الهوية');
+    expect(subLabel('trust', 'kyc', 'en', 'x')).toBe('Identity verification');
+    expect(subLabel('trust', 'kyc', 'ar', 'التحقق من الهوية')).toBe('التحقق من الهوية');
     expect(subLabel('payments', 'nope', 'en', 'fallback')).toBe('fallback');
   });
   it('every section has an English name without Arabic letters', () => {

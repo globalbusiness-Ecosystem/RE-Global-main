@@ -16,7 +16,7 @@ describe('admin on a laptop', () => {
     expect(s).toContain('overflow-x-auto');
     expect(s).toContain('md:static md:flex-col md:overflow-visible');
     expect(s).toContain('md:flex-row md:items-start');
-    expect(s).toContain('md:w-28 md:shrink-0');
+    expect(s).toContain('md:w-32 md:shrink-0');
     expect(s).toContain('focus-visible:ring-2');
   });
   it('both menus have a name for screen readers and mark the open section', () => {

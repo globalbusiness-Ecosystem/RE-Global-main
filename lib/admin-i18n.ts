@@ -18,6 +18,7 @@ export const SHELL = {
   tab_alerts: { ar: 'التنبيهات', en: 'Alerts' },
   tab_properties: { ar: 'العقارات', en: 'Properties' },
   tab_payments: { ar: 'المدفوعات', en: 'Payments' },
+  tab_trust: { ar: 'الهوية والامتثال', en: 'Identity and compliance' },
   tab_escrow: { ar: 'الضمان', en: 'Escrow' },
   tab_users: { ar: 'المستخدمون', en: 'Users' },
   tab_content: { ar: 'المحتوى', en: 'Content' },

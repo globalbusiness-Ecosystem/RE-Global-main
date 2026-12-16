@@ -72,7 +72,7 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
       >
         {sections.map((sec, si) => (
           <div key={sec.group ?? `g${si}`} role="presentation" className={`flex shrink-0 flex-col gap-1 md:shrink md:flex-row md:items-start md:gap-3 md:px-2 md:py-2 ${si > 0 ? 'md:border-t md:border-border/60' : ''}`}>
-            {sec.group && <span className="px-1 text-[11px] font-semibold text-muted-foreground md:w-28 md:shrink-0 md:pt-2 md:text-xs md:uppercase md:tracking-wide">{groupLabel(sec.group, lang)}</span>}
+            {sec.group && <span className="px-1 text-[11px] font-semibold text-muted-foreground md:w-32 md:shrink-0 md:pt-2 md:text-xs md:uppercase md:tracking-wide">{groupLabel(sec.group, lang)}</span>}
             <div role="presentation" className="flex gap-1.5 md:min-w-0 md:flex-1 md:flex-wrap">
         {sec.tabs.map((t) => {
           const on = t.id === current.id;
@@ -100,6 +100,10 @@ export default function SubTabs({ storeKey, tabs }: { storeKey: string; tabs: Su
           </div>
         ))}
       </div>
+      <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground" aria-hidden>
+        {current.group && <><span>{groupLabel(current.group, lang)}</span><span>›</span></>}
+        <span className="font-semibold text-foreground/80">{current.icon} {subLabel(storeKey, current.id, lang, current.label)}</span>
+      </p>
       <div role="tabpanel" id={`sp-${storeKey}`} aria-labelledby={`st-${storeKey}-${current.id}`} className="space-y-3">
         {current.render()}
       </div>

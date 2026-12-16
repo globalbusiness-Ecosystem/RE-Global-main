@@ -68,7 +68,7 @@ export function buildReadiness(i: ReadinessInput): ReadinessCheck[] {
     c('registry', 'cards', e.REGISTRY_CONTRACT_ID, false, 'سجل الملكية (العقد الذكي) متوصل لعقود البطاقة', 'انشر العقد من contracts/ownership-registry وضيف REGISTRY_CONTRACT_ID في Vercel (الخطوات في docs/OPERATIONS.md).'),
     c('email', 'cards', e.EMAIL_CONFIGURED, false, 'الإيميل شغال (Gmail أو Resend)', 'ضيف GMAIL_USER و GMAIL_APP_PASSWORD أو RESEND_API_KEY: من غيره مفيش إيصالات ولا إيميلات قرار التحقق.'),
     c('kyc-mode', 'identity', true, false, i.kycByCompany ? 'التحقق بيتم عند شركة متخصصة' : 'التحقق بيتم يدويًا من لوحة الأدمن', 'لو متوقع طلبات كتير، اربط شركة تحقق (Sumsub / Veriff).', { company: i.kycByCompany ? 1 : 0 }),
-    c('kyc-queue', 'identity', i.kycPending === 0 || i.kycOldestHours < 48, true, 'مفيش طلبات تحقق متأخرة أكتر من 48 ساعة', 'راجع الطلبات من المدفوعات ← التحقق من الهوية.'),
+    c('kyc-queue', 'identity', i.kycPending === 0 || i.kycOldestHours < 48, true, 'مفيش طلبات تحقق متأخرة أكتر من 48 ساعة', 'راجع الطلبات من الهوية والامتثال ← التحقق من الهوية.'),
     c('listings', 'content', i.visibleProperties > 0, true, 'فيه عقار ظاهر للزوار على الأقل', 'ضيف عقار أو اظهر واحد من لوحة العقارات.'),
     c('complete', 'content', i.incompleteListings === 0, false, 'كل العقارات الظاهرة مكتملة (صورة وسعر وخريطة)', 'افتح العقارات ← ناقصة البيانات.'),
     c('review', 'content', i.reviewCases === 0, true, 'مفيش حجوزات أو حصص محتاجة مراجعة', 'افتح المدفوعات والغي الحالات اللي محتاجة استرداد.'),

@@ -77,8 +77,9 @@ describe('wiring', () => {
     expect(r).toContain('adminWho(req)');
     expect(src('lib/compliance-store.ts')).not.toContain('.delete(');
   });
-  it('the screen is in the payments tab', () => {
-    expect(src('components/admin/payments-tab.tsx')).toContain('CompliancePanel');
+  it('the screen is in the identity and compliance section', () => {
+    expect(src('components/admin/trust-tab.tsx')).toContain('CompliancePanel');
+    expect(src('components/admin/payments-tab.tsx')).not.toContain('CompliancePanel');
     expect(src('lib/admin-attention.ts')).toContain('complianceCounts()');
   });
 });
