@@ -424,6 +424,12 @@ export const HOLDINGS = {
   reviewWarn: { ar: '⚠️ {n} شراء محتاج مراجعة (المشتري دفع بعد ما الحصص خلصت). الغيه عشان يتعمله استرداد.', en: '⚠️ {n} purchases need review (the buyer paid after the shares ran out). Cancel them so they get refunded.' },
   sharesOf: { ar: '{shares} / {total} حصة', en: '{shares} / {total} shares' },
   cancelBtn: { ar: 'إلغاء + استرداد', en: 'Cancel and refund' },
+  filterAll: { ar: 'الكل', en: 'All' },
+  search: { ar: 'ابحث باسم المشتري أو العقار', en: 'Search by buyer or property' },
+  shownOf: { ar: 'معروض {a} من {b}', en: 'Showing {a} of {b}' },
+  more: { ar: 'اعرض {n} كمان', en: 'Show {n} more' },
+  none: { ar: 'مفيش مشتريات بالشكل ده', en: 'No purchases match' },
+  share: { ar: '{p}٪ من العقار', en: '{p}% of the property' },
 } as const satisfies Record<string, Bi>;
 
 export const MARKET = {
