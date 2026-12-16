@@ -25,6 +25,8 @@ export const SHELL = {
   tab_admins: { ar: 'الأدمن', en: 'Admins' },
   title: { ar: 'RE Global — الأدمن', en: 'RE Global — Admin' },
   security: { ar: 'الأمان', en: 'Security' },
+  more: { ar: 'المزيد', en: 'More' },
+  close: { ar: 'إغلاق', en: 'Close' },
   openSite: { ar: 'فتح الموقع', en: 'Open the site' },
   logout: { ar: 'تسجيل خروج', en: 'Sign out' },
   logoutShort: { ar: 'خروج', en: 'Sign out' },

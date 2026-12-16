@@ -82,7 +82,7 @@ describe('the Alerts tab', () => {
     expect(page).toContain("<AlertsTab onUnauthorized={expired} goto={go} />");
     expect(page).toContain("go('alerts')");
     expect(page).toContain("tabs.filter((t) => t.id !== 'alerts')");
-    expect(page).toContain('{bottomTabs.map((t) => (');
+    expect(page).toContain('<BottomNav tabs={bottomTabs}');
   });
   it('the jump box lists the tab and both of its sections', () => {
     const keys = NAV.filter((n) => n.tab === 'alerts').map((n) => n.sub ?? 'tab');

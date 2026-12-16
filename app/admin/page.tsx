@@ -13,6 +13,7 @@ import AdminsPanel from '@/components/admin/admins-panel';
 import AlertsTab from '@/components/admin/alerts-tab';
 import { adminApi } from '@/components/admin/admin-ui';
 import QuickNav from '@/components/admin/quick-nav';
+import BottomNav from '@/components/admin/bottom-nav';
 import { AdminLangContext } from '@/components/admin/admin-lang';
 import { LANG_KEY, dirOf, otherLang, parseLang, tabLabel, tr, type AdminLang } from '@/lib/admin-i18n';
 import { NAV, NAV_EVENT, SUB_STORE_PREFIX, type NavEntry } from '@/lib/admin-nav';
@@ -259,16 +260,7 @@ export default function AdminDashboard() {
       {quick && <QuickNav entries={navEntries} onPick={pick} onClose={() => setQuick(false)} />}
 
       {/* Bottom tab bar (mobile) */}
-      <nav aria-label={tr('bottomAria', lang)} style={{ gridTemplateColumns: `repeat(${bottomTabs.length + 1}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-20 grid border-t border-border bg-sidebar md:hidden">
-        {bottomTabs.map((t) => (
-          <button key={t.id} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined} className={`py-2.5 text-[11px] font-semibold ${tab === t.id ? 'text-accent' : 'text-muted-foreground'}`}>
-            <span className="block text-lg leading-none">{t.icon}</span>{tabLabel(t.id, lang, t.label)}
-          </button>
-        ))}
-        <a href="/admin/security" className="py-2.5 text-center text-[11px] font-semibold text-muted-foreground">
-          <span className="block text-lg leading-none">🛡️</span>{tr('security', lang)}
-        </a>
-      </nav>
+      <BottomNav tabs={bottomTabs} tab={tab} lang={lang} go={go} />
     </div>
     </AdminLangContext.Provider>
   );
