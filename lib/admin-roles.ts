@@ -55,7 +55,7 @@ export const TAB_ACCESS: Record<AdminRole, string[]> = {
   owner: ['dashboard', 'alerts', 'properties', 'payments', 'trust', 'escrow', 'users', 'content', 'admins'], // escrow: every route behind it is owner-only
   compliance: ['dashboard', 'alerts', 'trust', 'users'],
   reviewer: ['dashboard', 'alerts', 'trust'],
-  finance: ['dashboard', 'alerts', 'payments', 'users'],
+  finance: ['dashboard', 'alerts', 'payments', 'trust', 'users'], // trust: only the card orders (see trust-sections.ts)
   content: ['dashboard', 'alerts', 'properties', 'content'],
   viewer: ['dashboard', 'alerts', 'properties', 'content'],
 };

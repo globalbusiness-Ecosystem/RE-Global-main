@@ -254,7 +254,7 @@ export default function AdminDashboard() {
           {tab === 'alerts' && <AlertsTab onUnauthorized={expired} goto={go} />}
           {tab === 'properties' && <PropertiesTab onUnauthorized={expired} />}
           {tab === 'payments' && <PaymentsTab onUnauthorized={expired} />}
-          {tab === 'trust' && <TrustTab onUnauthorized={expired} />}
+          {tab === 'trust' && <TrustTab onUnauthorized={expired} role={role} />}
           {tab === 'escrow' && role === 'owner' && <EscrowTab onUnauthorized={expired} />}
           {tab === 'users' && <UsersTab onUnauthorized={expired} />}
           {tab === 'content' && <ContentTab onUnauthorized={expired} />}

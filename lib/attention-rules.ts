@@ -1,8 +1,8 @@
 // What the admin should look at right now. Pure: takes plain counts and yes/no flags (never secret values).
 
 const CHAIN_ACCOUNT_TEXT = {
-  low_balance: 'رصيد حساب المنصة على Pi Testnet قليل: لو خلص، عقود البطاقة مش هتتثبّت على البلوك تشين. شحنه بـ Test-π (المدفوعات ← طلبات البطاقة ← 🔍 افحص حساب المنصة بيعرض عنوانه).',
-  not_found: 'حساب تثبيت العقود مش موجود على Pi Testnet (لازم يتفعّل ويتشحن): المدفوعات ← طلبات البطاقة ← 🔍 افحص حساب المنصة.',
+  low_balance: 'رصيد حساب المنصة على Pi Testnet قليل: لو خلص، عقود البطاقة مش هتتثبّت على البلوك تشين. شحنه بـ Test-π (الهوية والامتثال ← طلبات البطاقة ← 🔍 افحص حساب المنصة بيعرض عنوانه).',
+  not_found: 'حساب تثبيت العقود مش موجود على Pi Testnet (لازم يتفعّل ويتشحن): الهوية والامتثال ← طلبات البطاقة ← 🔍 افحص حساب المنصة.',
   mismatch: 'المفتاح العام في Vercel (PI_ISSUER_PUBLIC_KEY) مش بتاع المفتاح السري: شيله أو صحّحه.',
   bad_secret: 'مفتاح تثبيت العقود السري (CHAIN_ANCHOR_SECRET_KEY أو PI_ISSUER_SECRET_KEY) شكله مش سليم.',
 } as const;
@@ -71,11 +71,11 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   if (r.transfers > 0) out.push({ id: 'review-transfers', level: 'bad', text: `${r.transfers} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.`, vars: { n: r.transfers }, tab: 'payments' });
   if ((i.latePayouts?.count ?? 0) > 0) out.push({ id: 'payouts-late', level: 'bad', text: `${i.latePayouts?.count} مستحقات متأخرة أكتر من ${LATE_PAYOUT_HOURS / 24} أيام (${round2(i.latePayouts?.amount ?? 0)} π): دي فلوس ناس مستنية، حوّلها النهارده: المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.latePayouts?.count ?? 0, amount: round2(i.latePayouts?.amount ?? 0), d: LATE_PAYOUT_HOURS / 24 }, tab: 'payments' });
   if (i.pendingPayouts.count > 0) out.push({ id: 'payouts', level: 'warn', text: `${i.pendingPayouts.count} مستحقات معلّقة (${round2(i.pendingPayouts.amount)} π) محتاجة تحويل منك.`, vars: { n: i.pendingPayouts.count, amount: round2(i.pendingPayouts.amount) }, tab: 'payments' });
-  if ((i.cardOrdersToHandOver ?? 0) > 0) out.push({ id: 'card-handover', level: 'warn', text: `${i.cardOrdersToHandOver} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.`, vars: { n: i.cardOrdersToHandOver ?? 0 }, tab: 'payments' });
+  if ((i.cardOrdersToHandOver ?? 0) > 0) out.push({ id: 'card-handover', level: 'warn', text: `${i.cardOrdersToHandOver} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: الهوية والامتثال ← طلبات البطاقة.`, vars: { n: i.cardOrdersToHandOver ?? 0 }, tab: 'trust' });
   if ((i.cardRefunds ?? 0) > 0) out.push({ id: 'card-refunds', level: 'warn', text: `${i.cardRefunds} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.cardRefunds ?? 0 }, tab: 'payments' });
-  if ((i.cardOrdersWithoutContract ?? 0) > 0) out.push({ id: 'card-no-contract', level: 'bad', text: `${i.cardOrdersWithoutContract} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.`, vars: { n: i.cardOrdersWithoutContract ?? 0 }, tab: 'payments' });
+  if ((i.cardOrdersWithoutContract ?? 0) > 0) out.push({ id: 'card-no-contract', level: 'bad', text: `${i.cardOrdersWithoutContract} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.`, vars: { n: i.cardOrdersWithoutContract ?? 0 }, tab: 'trust' });
   if (i.chainAccount) out.push({ id: 'chain-account', level: i.chainAccount === 'low_balance' ? 'warn' : 'bad', text: CHAIN_ACCOUNT_TEXT[i.chainAccount], vars: { kind: i.chainAccount }, tab: 'payments' });
-  if ((i.cardContractsUnanchored ?? 0) > 0) out.push({ id: 'card-contracts', level: 'warn', text: `${i.cardContractsUnanchored} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود".`, vars: { n: i.cardContractsUnanchored ?? 0 }, tab: 'payments' });
+  if ((i.cardContractsUnanchored ?? 0) > 0) out.push({ id: 'card-contracts', level: 'warn', text: `${i.cardContractsUnanchored} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود".`, vars: { n: i.cardContractsUnanchored ?? 0 }, tab: 'trust' });
   if ((i.kycPending ?? 0) > 0) {
     const h = Math.floor(i.kycOldestHours ?? 0);
     const late = h >= KYC_LATE_HOURS;

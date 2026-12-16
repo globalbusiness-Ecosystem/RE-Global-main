@@ -53,7 +53,7 @@ describe('card payments and identity checks', () => {
     const items = buildAttention({ ...ok, cardOrdersToHandOver: 2, cardRefunds: 1, kycPending: 3 });
     expect(items.map((x) => x.id)).toEqual(['card-handover', 'card-refunds', 'kyc-pending']);
     expect(items.every((x) => x.level === 'warn')).toBe(true);
-    expect(items.map((x) => x.tab)).toEqual(['payments', 'payments', 'trust']);
+    expect(items.map((x) => x.tab)).toEqual(['trust', 'payments', 'trust']);
     expect(items[1].text).not.toContain('π)');
   });
   it('says nothing when there are none', () => {

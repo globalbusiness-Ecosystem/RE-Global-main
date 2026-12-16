@@ -25,16 +25,17 @@ describe('identity and compliance is a section of its own', () => {
     expect(p).not.toContain('KycPanel'); expect(p).not.toContain('CompliancePanel');
   });
   it('the jump list sends identity and compliance to the new section', () => {
-    expect(NAV.filter((n) => n.storeKey === 'trust').map((n) => n.sub)).toEqual(['kyc', 'compliance']);
+    expect(NAV.filter((n) => n.storeKey === 'trust').map((n) => n.sub)).toEqual(['kyc', 'card-orders', 'compliance']);
     expect(NAV.some((n) => n.storeKey === 'payments' && (n.sub === 'kyc' || n.sub === 'compliance'))).toBe(false);
     expect(NAV.some((n) => n.tab === 'trust' && !n.storeKey)).toBe(true);
     expect(subLabel('trust', 'compliance', 'en', 'x')).toBe('Compliance register');
   });
-  it('the roles that review identity open this section; finance and the rest do not', () => {
+  it('the roles that review identity open this section; finance opens it for the card orders only; the rest do not', () => {
     expect(TAB_ACCESS.owner).toContain('trust');
     expect(TAB_ACCESS.compliance).toContain('trust');
     expect(TAB_ACCESS.reviewer).toContain('trust');
-    for (const r of ROLES) if (!['owner', 'compliance', 'reviewer'].includes(r)) expect(TAB_ACCESS[r]).not.toContain('trust');
+    expect(TAB_ACCESS.finance).toContain('trust');
+    for (const r of ROLES) if (!['owner', 'compliance', 'reviewer', 'finance'].includes(r)) expect(TAB_ACCESS[r]).not.toContain('trust');
   });
   it('alerts about identity and compliance open the new section', () => {
     const base = { env: { PI_API_KEY: true, PI_ISSUER_SECRET_KEY: true, PI_ISSUER_PUBLIC_KEY: true, ADMIN_SESSION_SECRET: true }, usdProperties: 0, piRateSet: false, pendingPayouts: { count: 0, amount: 0 }, review: { bookings: 0, holdings: 0, transfers: 0 } };

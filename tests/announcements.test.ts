@@ -66,7 +66,7 @@ describe('wiring', () => {
   });
   it('video modal only embeds known players and the admin tab is registered', () => {
     expect(src('components/home-announcements.tsx')).toContain('embedUrl(ref)');
-    expect(src('components/admin/properties-tab.tsx')).toContain('<AnnouncementsSettings');
+    expect(src('components/admin/content-tab.tsx')).toContain('<AnnouncementsSettings');
   });
 });
 

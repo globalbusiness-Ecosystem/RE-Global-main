@@ -54,6 +54,11 @@ export const tabLabel = (id: string, lang: AdminLang, fallback = ''): string => 
 export const GROUPS = {
   money: { ar: 'الفلوس', en: 'Money' },
   trust: { ar: 'الهوية والامتثال', en: 'Identity and compliance' },
+  identity: { ar: 'الهوية والبطاقات', en: 'Identity and cards' },
+  compliance: { ar: 'الامتثال', en: 'Compliance' },
+  pages: { ar: 'الصفحات والإعلانات', en: 'Pages and announcements' },
+  brand: { ar: 'الشكل والهوية البصرية', en: 'Look and brand' },
+  rules: { ar: 'القواعد والمكافآت', en: 'Rules and rewards' },
   stays: { ar: 'الحجوزات والتقييمات', en: 'Stays and reviews' },
   path: { ar: 'المسار', en: 'Road' },
   contracts: { ar: 'العقود', en: 'Contracts' },

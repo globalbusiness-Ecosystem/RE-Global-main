@@ -2,7 +2,7 @@
 
 import PayoutsPanel from './payouts-panel';
 import DistributionsPanel from './distributions-panel';
-import CardOrdersPanel from './card-orders-panel';
+import PricingSettings from './pricing-settings';
 import MarketFeeSettings from './market-fee-settings';
 import MarketAdminPanel from './market-admin-panel';
 import BookingsPanel from './bookings-panel';
@@ -23,8 +23,8 @@ import PartnerProjectsPanel from './partner-projects-panel';
 import MoneyPlanPanel from './money-plan-panel';
 import SubTabs from './sub-tabs';
 
-// Two groups, each in one run: money (payments, card orders, payouts, income, shares, partners) and stays (bookings, reviews and policies).
-// Identity and compliance have their own section now (trust-tab.tsx).
+// Two groups, each in one run: money (payments, payouts, income, the Pi rate, shares, partners) and stays (bookings, reviews and policies).
+// Identity, compliance and card orders have their own section now (trust-tab.tsx).
 export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const u = onUnauthorized;
   return (
@@ -32,10 +32,10 @@ export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => 
       storeKey="payments"
       tabs={[
         { id: 'payments', icon: '💳', label: 'المدفوعات', group: 'money', render: () => <PaymentsList onUnauthorized={u} /> },
-        { id: 'card-orders', icon: '🧾', label: 'طلبات البطاقة', group: 'money', render: () => <CardOrdersPanel onUnauthorized={u} /> },
         { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', group: 'money', render: () => <PayoutsPanel onUnauthorized={u} /> },
         { id: 'distributions', icon: '📊', label: 'توزيع العوائد', group: 'money', render: () => <DistributionsPanel onUnauthorized={u} /> },
         { id: 'money-plan', icon: '🌍', label: 'الخطة المالية', group: 'money', render: () => <MoneyPlanPanel onUnauthorized={u} /> },
+        { id: 'pricing', icon: '💱', label: 'سعر Pi', group: 'money', render: () => <PricingSettings onUnauthorized={u} /> },
         {
           id: 'shares', icon: '🧩', label: 'سوق الحصص', group: 'money',
           render: () => (

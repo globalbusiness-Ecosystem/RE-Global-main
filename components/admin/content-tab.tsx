@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import TextsEditor from './texts-editor';
-import PricingSettings from './pricing-settings';
+import AnnouncementsSettings from './announcements-settings';
+import HomeFeaturesSettings from './home-features-settings';
+import BrandingSettings from './branding-settings';
+import AppIconSettings from './app-icon-settings';
+import LockImageSettings from './lock-image-settings';
 import LegalSettings from './legal-settings';
 import ContractTermsPanel from './contract-terms-panel';
 import AboutSettingsPanel from './about-settings';
@@ -214,13 +218,15 @@ export default function ContentTab({ onUnauthorized }: { onUnauthorized: () => v
     <SubTabs
       storeKey="content"
       tabs={[
-        { id: 'banners', icon: '🖼️', label: 'بانرات الصفحة الرئيسية', render: () => <Manager key="banners" kind="banners" onUnauthorized={u} /> },
-        { id: 'partners', icon: '🤝', label: 'الشركاء', render: () => <Manager key="partners" kind="partners" onUnauthorized={u} /> },
-        { id: 'texts', icon: '✍️', label: 'نصوص الصفحات', render: () => <TextsEditor onUnauthorized={u} /> },
-        { id: 'pricing', icon: '💱', label: 'سعر Pi', render: () => <PricingSettings onUnauthorized={u} /> },
-        { id: 'legal', icon: '⚖️', label: 'القانون وبنود العقد', render: () => (<><LegalSettings onUnauthorized={u} /><ContractTermsPanel onUnauthorized={u} /></>) },
-        { id: 'rewards', icon: '🎁', label: 'المكافآت', render: () => (<><RewardsSettings onUnauthorized={u} /><BadgeSettings onUnauthorized={u} /><CelebrationSettings onUnauthorized={u} /><RewardsLeaderboard onUnauthorized={u} /></>) },
-        { id: 'about', icon: 'ℹ️', label: 'نبذة عنا', render: () => (<><AboutSettingsPanel onUnauthorized={u} /><FounderSettings onUnauthorized={u} /><TextsEditor key="about-texts" initialPage="about" onUnauthorized={u} /></>) },
+        { id: 'banners', icon: '🖼️', label: 'بانرات الصفحة الرئيسية', group: 'pages', render: () => <Manager key="banners" kind="banners" onUnauthorized={u} /> },
+        { id: 'announcements', icon: '📣', label: 'الإعلانات والفيديو', group: 'pages', render: () => <AnnouncementsSettings onUnauthorized={u} /> },
+        { id: 'homefeatures', icon: '✨', label: 'شريط الرئيسية', group: 'pages', render: () => <HomeFeaturesSettings onUnauthorized={u} /> },
+        { id: 'texts', icon: '✍️', label: 'نصوص الصفحات', group: 'pages', render: () => <TextsEditor onUnauthorized={u} /> },
+        { id: 'about', icon: 'ℹ️', label: 'نبذة عنا', group: 'pages', render: () => (<><AboutSettingsPanel onUnauthorized={u} /><FounderSettings onUnauthorized={u} /><TextsEditor key="about-texts" initialPage="about" onUnauthorized={u} /></>) },
+        { id: 'partners', icon: '🤝', label: 'الشركاء', group: 'pages', render: () => <Manager key="partners" kind="partners" onUnauthorized={u} /> },
+        { id: 'branding', icon: '🎨', label: 'اللوجو', group: 'brand', render: () => (<><BrandingSettings onUnauthorized={u} /><div className="mt-4"><AppIconSettings onUnauthorized={u} /></div><div className="mt-4"><LockImageSettings onUnauthorized={u} /></div></>) },
+        { id: 'legal', icon: '⚖️', label: 'القانون وبنود العقد', group: 'rules', render: () => (<><LegalSettings onUnauthorized={u} /><ContractTermsPanel onUnauthorized={u} /></>) },
+        { id: 'rewards', icon: '🎁', label: 'المكافآت', group: 'rules', render: () => (<><RewardsSettings onUnauthorized={u} /><BadgeSettings onUnauthorized={u} /><CelebrationSettings onUnauthorized={u} /><RewardsLeaderboard onUnauthorized={u} /></>) },
       ]}
     />
   );

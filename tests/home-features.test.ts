@@ -36,7 +36,7 @@ describe('wiring', () => {
     const r = src('app/api/admin/home-features/route.ts');
     expect(r.match(/isAdminRequest/g)!.length).toBeGreaterThanOrEqual(3);
     expect(r).toContain("logAdmin('homeFeatures.update'");
-    expect(src('components/admin/properties-tab.tsx')).toContain('HomeFeaturesSettings');
+    expect(src('components/admin/content-tab.tsx')).toContain('HomeFeaturesSettings');
   });
   it('the home page has no Pay with Pi block and the strip follows the saved settings and the theme colours', () => {
     const h = src('components/pages/home-page.tsx');

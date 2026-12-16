@@ -49,8 +49,8 @@ describe('wiring', () => {
     expect(s).toMatch(/imageUrl \?/);
   });
   it('the logo tab has the picture control, the content tab has the About section', () => {
-    expect(src('components/admin/properties-tab.tsx')).toMatch(/<LockImageSettings/);
     const c = src('components/admin/content-tab.tsx');
+    expect(c).toMatch(/<LockImageSettings/);
     expect(c).toMatch(/<AboutSettingsPanel/);
     expect(c).toMatch(/initialPage="about"/);
   });

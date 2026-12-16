@@ -48,6 +48,6 @@ describe('wiring', () => {
     const r = src('app/api/admin/app-icon/route.ts');
     expect(r.match(/isAdminRequest/g)!.length).toBeGreaterThanOrEqual(3);
     expect(r).toContain("logAdmin('appIcon.update'");
-    expect(src('components/admin/properties-tab.tsx')).toContain('AppIconSettings');
+    expect(src('components/admin/content-tab.tsx')).toContain('AppIconSettings');
   });
 });

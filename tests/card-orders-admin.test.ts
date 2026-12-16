@@ -18,7 +18,8 @@ describe('admin card orders', () => {
     expect(route).toContain("id.includes('/')");
     expect(route).toContain('.limit(200)');
   });
-  it('the payments tab shows the panel', () => {
-    expect(src('components/admin/payments-tab.tsx')).toContain('<CardOrdersPanel');
+  it('the identity and compliance tab shows the panel, Payments does not', () => {
+    expect(src('components/admin/trust-tab.tsx')).toContain('<CardOrdersPanel');
+    expect(src('components/admin/payments-tab.tsx')).not.toContain('CardOrdersPanel');
   });
 });

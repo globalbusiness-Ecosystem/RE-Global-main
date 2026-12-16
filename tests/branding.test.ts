@@ -29,7 +29,7 @@ describe('logo settings', () => {
   it('the header, the sign-in pages and the admin panel use the one logo component', () => {
     expect(src('components/header.tsx')).toContain('<BrandLogo');
     expect(src('components/brand-mark.tsx')).toContain('<BrandLogo');
-    expect(src('components/admin/properties-tab.tsx')).toContain('<BrandingSettings');
+    expect(src('components/admin/content-tab.tsx')).toContain('<BrandingSettings');
     expect(src('components/admin/branding-settings.tsx')).toContain('aria-label=');
   });
   it('the animation respects reduced motion', () => {

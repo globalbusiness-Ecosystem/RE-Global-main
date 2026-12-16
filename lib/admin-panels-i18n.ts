@@ -626,19 +626,19 @@ export const ALERTS = {
   'a_review-transfers': { ar: '{n} عملية في سوق الحصص محتاجة مراجعة: ليها استرداد معلّق.', en: '{n} shares-market trades need review: they have a pending refund.' },
   'a_payouts-late': { ar: '{n} مستحقات متأخرة أكتر من {d} أيام ({amount} π): دي فلوس ناس مستنية، حوّلها النهارده: المدفوعات ← التحويلات والاستردادات.', en: '{n} payouts have waited more than {d} days ({amount} π): this is people\'s money, send it today: Payments → Payouts and refunds.' },
   a_payouts: { ar: '{n} مستحقات معلّقة ({amount} π) محتاجة تحويل منك.', en: '{n} pending payouts ({amount} π) need a transfer from you.' },
-  'a_card-handover': { ar: '{n} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: المدفوعات ← طلبات البطاقة.', en: '{n} orders were paid by card and wait for the property to be handed to the buyer: Payments → Card orders.' },
+  'a_card-handover': { ar: '{n} طلب اتدفع ببطاقة ومستني تسليم العقار للمشتري: الهوية والامتثال ← طلبات البطاقة.', en: '{n} orders were paid by card and wait for the property to be handed to the buyer: Identity and compliance → Card orders.' },
   'a_card-refunds': { ar: '{n} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.', en: '{n} card refunds must be returned from the payment company dashboard (not in Pi): Payments → Payouts and refunds.' },
   'a_card-no-contract': {
-    ar: '{n} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.',
-    en: '{n} paid card orders have no contract (the buyer sees nothing in “Contracts”): Payments → Card orders → the “Anchor contracts” button. If it fails, check the PI_ISSUER_* keys in Vercel.',
+    ar: '{n} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.',
+    en: '{n} paid card orders have no contract (the buyer sees nothing in “Contracts”): Identity and compliance → Card orders → the “Anchor contracts” button. If it fails, check the PI_ISSUER_* keys in Vercel.',
   },
   'a_chain-account_low_balance': {
-    ar: 'رصيد حساب المنصة على Pi Testnet قليل: لو خلص، عقود البطاقة مش هتتثبّت على البلوك تشين. شحنه بـ Test-π (المدفوعات ← طلبات البطاقة ← 🔍 افحص حساب المنصة بيعرض عنوانه).',
-    en: 'The platform account balance on Pi Testnet is low: if it runs out, card contracts will not be anchored on the blockchain. Top it up with Test-π (Payments → Card orders → 🔍 Check platform account shows its address).',
+    ar: 'رصيد حساب المنصة على Pi Testnet قليل: لو خلص، عقود البطاقة مش هتتثبّت على البلوك تشين. شحنه بـ Test-π (الهوية والامتثال ← طلبات البطاقة ← 🔍 افحص حساب المنصة بيعرض عنوانه).',
+    en: 'The platform account balance on Pi Testnet is low: if it runs out, card contracts will not be anchored on the blockchain. Top it up with Test-π (Identity and compliance → Card orders → 🔍 Check platform account shows its address).',
   },
   'a_chain-account_not_found': {
-    ar: 'حساب تثبيت العقود مش موجود على Pi Testnet (لازم يتفعّل ويتشحن): المدفوعات ← طلبات البطاقة ← 🔍 افحص حساب المنصة.',
-    en: 'The contract anchoring account does not exist on Pi Testnet (it must be activated and funded): Payments → Card orders → 🔍 Check platform account.',
+    ar: 'حساب تثبيت العقود مش موجود على Pi Testnet (لازم يتفعّل ويتشحن): الهوية والامتثال ← طلبات البطاقة ← 🔍 افحص حساب المنصة.',
+    en: 'The contract anchoring account does not exist on Pi Testnet (it must be activated and funded): Identity and compliance → Card orders → 🔍 Check platform account.',
   },
   'a_chain-account_mismatch': {
     ar: 'المفتاح العام في Vercel (PI_ISSUER_PUBLIC_KEY) مش بتاع المفتاح السري: شيله أو صحّحه.',
@@ -648,7 +648,7 @@ export const ALERTS = {
     ar: 'مفتاح تثبيت العقود السري (CHAIN_ANCHOR_SECRET_KEY أو PI_ISSUER_SECRET_KEY) شكله مش سليم.',
     en: 'The contract anchoring secret key (CHAIN_ANCHOR_SECRET_KEY or PI_ISSUER_SECRET_KEY) looks invalid.',
   },
-  'a_card-contracts': { ar: '{n} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: المدفوعات ← طلبات البطاقة ← زرار "ثبّت العقود".', en: '{n} card payment contracts are signed but not yet anchored on the blockchain: Payments → Card orders → the “Anchor contracts” button.' },
+  'a_card-contracts': { ar: '{n} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود".', en: '{n} card payment contracts are signed but not yet anchored on the blockchain: Identity and compliance → Card orders → the “Anchor contracts” button.' },
   'a_kyc-pending': {
     ar: '{n} طلب تحقق هوية مستني مراجعتك{age}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة{late}: الهوية والامتثال ← التحقق من الهوية.',
     en: '{n} identity verification requests wait for your review{age}, and web users cannot pay before approval{late}: Identity and compliance → Identity verification.',
