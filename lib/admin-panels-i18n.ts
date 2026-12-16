@@ -1842,6 +1842,15 @@ export const LABC = {
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 
+export const SECP = {
+  title: { ar: 'اللي محتاج انتباهك في القسم ده', en: 'What needs your attention in this section' },
+  ok: { ar: 'مفيش حاجة محتاجة انتباهك في القسم ده', en: 'Nothing needs your attention in this section' },
+  some: { ar: '{n} محتاج انتباهك هنا', en: '{n} need your attention here' },
+  urgent: { ar: '({n} عاجل)', en: '({n} urgent)' },
+  open: { ar: 'افتح التنبيهات', en: 'Open alerts' },
+  more: { ar: 'و{n} كمان في صفحة التنبيهات', en: 'and {n} more in the Alerts page' },
+} as const satisfies Record<string, Bi>;
+
 export const ESCH = {
   title: { ar: 'مركز قيادة الضمان', en: 'Escrow control center' },
   testnet: { ar: 'شبكة تجربة · Pi Testnet', en: 'Test network · Pi Testnet' },

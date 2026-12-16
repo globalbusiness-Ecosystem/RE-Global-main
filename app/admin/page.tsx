@@ -14,6 +14,9 @@ import AlertsTab from '@/components/admin/alerts-tab';
 import { adminApi } from '@/components/admin/admin-ui';
 import QuickNav from '@/components/admin/quick-nav';
 import BottomNav from '@/components/admin/bottom-nav';
+import SectionPulse from '@/components/admin/section-pulse';
+import { PULSE_TABS } from '@/lib/section-pulse';
+import type { AttentionItem } from '@/lib/attention-rules';
 import { AdminLangContext } from '@/components/admin/admin-lang';
 import { LANG_KEY, dirOf, otherLang, parseLang, tabLabel, tr, type AdminLang } from '@/lib/admin-i18n';
 import { NAV, NAV_EVENT, SUB_STORE_PREFIX, type NavEntry } from '@/lib/admin-nav';
@@ -48,6 +51,7 @@ export default function AdminDashboard() {
   const [tab, setTab] = useState<TabId>('dashboard');
   const [quick, setQuick] = useState(false);
   const [alerts, setAlerts] = useState<{ total: number; bad: number } | null>(null); // what needs attention: the badge on the Alerts tab
+  const [alertItems, setAlertItems] = useState<AttentionItem[] | null>(null);
   const [lang, setLangState] = useState<AdminLang>('ar');
   const [role, setRole] = useState<AdminRole>('owner');
   const [staffMode, setStaffMode] = useState(false);
@@ -84,7 +88,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!authenticated) return;
     adminApi<{ items: { level: string }[] }>('/api/admin/attention')
-      .then((d) => setAlerts({ total: d.items.length, bad: d.items.filter((i) => i.level === 'bad').length }))
+      .then((d) => { setAlerts({ total: d.items.length, bad: d.items.filter((i) => i.level === 'bad').length }); setAlertItems(d.items as unknown as AttentionItem[]); })
       .catch(() => undefined);
   }, [authenticated, tab]);
   // "Jump to": Ctrl/Cmd+K or the search button opens a box that lists every section.
@@ -245,6 +249,7 @@ export default function AdminDashboard() {
         </header>
         <main className="mx-auto w-full max-w-5xl p-4 md:p-6 xl:max-w-6xl 2xl:max-w-7xl">
           <h2 className="mb-4 hidden text-xl font-bold md:block">{TABS.find((t) => t.id === tab)?.icon} {tabLabel(tab, lang)}</h2>
+          {PULSE_TABS.includes(tab as never) && <SectionPulse items={alertItems} tab={tab} goto={go} />}
           {tab === 'dashboard' && <DashboardTab onUnauthorized={expired} goto={go} alerts={alerts} />}
           {tab === 'alerts' && <AlertsTab onUnauthorized={expired} goto={go} />}
           {tab === 'properties' && <PropertiesTab onUnauthorized={expired} />}
