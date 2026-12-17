@@ -84,6 +84,7 @@ export const KYC = {
   autoDelete: { ar: 'حذف تلقائي يومي', en: 'Daily automatic deletion' },
   due: { ar: 'منتهية المدة دلوقتي: {n}', en: 'Past retention now: {n}' },
   runNow: { ar: '🗑 حذف المنتهي الآن', en: '🗑 Delete expired now' },
+  policyTitle: { ar: 'إلزام توثيق الهوية', en: 'Required identity verification' },
   retNote: {
     ar: 'المدة بتتحسب من تاريخ القرار. الحذف التلقائي مقفول افتراضيًا. اللي عليه تجميد قانوني عمره ما بيتحذف.',
     en: 'The period counts from the decision date. Automatic deletion is off by default. Anyone under a legal hold is never deleted.',
@@ -232,6 +233,7 @@ export const DISTRIBUTIONS = {
   status_approving: { ar: 'جاري الاعتماد', en: 'Approving' },
   status_approved: { ar: 'معتمد', en: 'Approved' },
   confirmCancel: { ar: 'إلغاء المسودة دي؟', en: 'Cancel this draft?' },
+  approveBody: { ar: 'ده هيعمل مستحقات فعلية لأصحاب الحصص اللي هويتهم متحقق منها.', en: 'This will create real payouts for the share holders whose identity is verified.' },
   approvePrompt: {
     ar: 'ده هيعمل مستحقات فعلية لأصحاب الحصص اللي هويتهم متحقق منها. اكتب الصافي ({net}) للتأكيد:',
     en: 'This will create real payouts for the share holders whose identity is verified. Type the net amount ({net}) to confirm:',
@@ -1625,7 +1627,7 @@ export const ADMUI = {
 
 export const FEED = {
   ok: { ar: 'تأكيد', en: 'Confirm' },
-  cancel: { ar: 'إلغاء', en: 'Cancel' },
+  cancel: { ar: 'رجوع', en: 'Go back' },
   typePrompt: { ar: 'للتأكيد اكتب: {v}', en: 'To confirm, type: {v}' },
   notices: { ar: 'إشعارات', en: 'Notices' },
 } as const satisfies Record<string, Bi>;

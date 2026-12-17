@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { CARD_ORDERS } from '@/lib/admin-panels-i18n';
 
 type Order = { id: string; uid: string; propertyId: string | null; amountMinor: number; currency: string; status: string; providerId: string | null; createdAt: string | null; handedOverAt: string | null; note: string };
@@ -20,6 +21,7 @@ const REGISTRY_HELP = (code: string): string => `reg_${code}`;
 // Orders paid by card. Paid ones wait for the admin to hand the property over, then get marked as handed over.
 export default function CardOrdersPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t, lang } = useLabels(CARD_ORDERS);
+  const fb = useFeedback();
   const say = (key: string, raw: string): string => (isKey(key) ? t(key) : raw);
   const [rows, setRows] = useState<Order[] | null>(null);
   const [error, setError] = useState('');
@@ -34,8 +36,9 @@ export default function CardOrdersPanel({ onUnauthorized }: { onUnauthorized: ()
   useEffect(() => { load(); }, [load]);
 
   const handOver = async (id: string) => {
-    if (!window.confirm(t('confirmHandOver'))) return;
-    const note = window.prompt(t('notePrompt')) ?? '';
+    const ask = await fb.confirm({ title: t('handOverBtn'), body: t('confirmHandOver'), confirmLabel: t('handOverBtn'), reasonLabel: t('notePrompt') });
+    if (!ask.ok) return;
+    const note = ask.reason;
     setBusy(id);
     try {
       await adminApi('/api/admin/card-orders', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, note }) });

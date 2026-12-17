@@ -5,6 +5,7 @@ import { pendingFirst } from '@/lib/market-rules';
 import { toCsv } from '@/lib/csv';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { PAYOUTS } from '@/lib/admin-panels-i18n';
 
 type Payout = { id: string; kind: string; uid: string; username: string; amount: number; fee?: number; gross?: number; status: string; currency?: string; createdAt: string | null; paidAt: string | null; paymentId?: string; note?: string };
@@ -15,6 +16,7 @@ const KIND_TONE = { refund: 'red', distribution: 'gold' } as const;
 // Money the platform owes after share resales: seller proceeds and refunds. The admin sends the Pi by hand, then marks it paid.
 export default function PayoutsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t, lang } = useLabels(PAYOUTS);
+  const fb = useFeedback();
   const [rows, setRows] = useState<Payout[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -27,8 +29,9 @@ export default function PayoutsPanel({ onUnauthorized }: { onUnauthorized: () =>
   useEffect(() => { load(); }, [load]);
 
   const markPaid = async (id: string) => {
-    if (!window.confirm(t('confirmPaid'))) return;
-    const note = window.prompt(t('notePrompt')) ?? '';
+    const ask = await fb.confirm({ title: t('markPaid'), body: t('confirmPaid'), confirmLabel: t('markPaid'), reasonLabel: t('notePrompt') });
+    if (!ask.ok) return;
+    const note = ask.reason;
     setBusy(id);
     try {
       await adminApi('/api/admin/payouts', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, note }) });

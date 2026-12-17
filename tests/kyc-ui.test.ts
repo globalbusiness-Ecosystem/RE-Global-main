@@ -36,7 +36,7 @@ describe('wiring', () => {
     expect(src('components/admin/trust-tab.tsx')).toContain('KycPanel');
     expect(src('components/admin/payments-tab.tsx')).not.toContain('KycPanel');
     expect(src('components/admin/kyc-panel.tsx')).toContain("/api/admin/kyc");
-    expect(src('components/admin/kyc-panel.tsx')).toContain('if (!reason) return');
+    expect(src('components/admin/kyc-panel.tsx')).toMatch(/reasonLabel: t\('rejectPrompt'\), requireReason: true/);
   });
   it('the page shows the form to anyone who can send a request (none or rejected); Pi accounts see it as optional', () => {
     const s = src('app/kyc/page.tsx');

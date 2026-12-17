@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { KYC } from '@/lib/admin-panels-i18n';
 
 type Req = { uid: string; status: string; legalName: string; country: string; phone: string; submittedAt: string | null; decidedAt: string | null; rejectReason: string; docType?: string; idNumber?: string; dupOf?: string | null; hold?: boolean; consentAt?: string | null; screenHits?: string[]; reviewReasons?: string[]; files?: string[]; proposal?: { decision: 'approved' | 'rejected'; reason: string; byName: string; by: string; at: string | null } | null };
@@ -14,6 +15,7 @@ const FILE_KEY = { front: 'fileFront', back: 'fileBack' } as const;
 // Identity verification requests (Pi and web accounts). Pending ones come first.
 export default function KycPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t, lang } = useLabels(KYC);
+  const fb = useFeedback();
   const [rows, setRows] = useState<Req[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -58,12 +60,15 @@ export default function KycPanel({ onUnauthorized }: { onUnauthorized: () => voi
       if (e instanceof UnauthorizedError) onUnauthorized(); else setNotice(t('failed', { msg: (e as Error).message }));
     }
   };
-  const runNow = () => {
-    if (!ret || !window.confirm(t('confirmRun', { n: ret.due, years: ret.years }))) return;
+  const runNow = async () => {
+    if (!ret) return;
+    const ask = await fb.confirm({ title: t('runNow'), body: t('confirmRun', { n: ret.due, years: ret.years }), confirmLabel: t('runNow'), danger: true });
+    if (!ask.ok) return;
     retPost({ action: 'run', confirm: true }, t('ranDone'));
   };
-  const purgeOne = (uid: string) => {
-    if (!window.confirm(t('confirmPurge'))) return;
+  const purgeOne = async (uid: string) => {
+    const ask = await fb.confirm({ title: t('purge'), body: t('confirmPurge'), confirmLabel: t('purge'), danger: true });
+    if (!ask.ok) return;
     retPost({ action: 'purge', uid, confirm: true }, t('purged'));
   };
   const toggleHold = (uid: string, hold: boolean) => retPost({ action: 'hold', uid, hold }, t(hold ? 'holdOn' : 'holdOff'));
@@ -71,7 +76,8 @@ export default function KycPanel({ onUnauthorized }: { onUnauthorized: () => voi
   const toggleAll = async () => {
     if (requireAll === null) return;
     const next = !requireAll;
-    if (!window.confirm(t(next ? 'confirmRequireOn' : 'confirmRequireOff'))) return;
+    const ask = await fb.confirm({ title: t('policyTitle'), body: t(next ? 'confirmRequireOn' : 'confirmRequireOff') });
+    if (!ask.ok) return;
     try {
       await adminApi('/api/admin/kyc-policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requireAll: next }) });
       setRequireAll(next);
@@ -81,11 +87,11 @@ export default function KycPanel({ onUnauthorized }: { onUnauthorized: () => voi
   };
 
   const decide = async (uid: string, decision: 'approved' | 'rejected') => {
-    let reason = '';
-    if (decision === 'rejected') {
-      reason = (window.prompt(t('rejectPrompt')) ?? '').trim();
-      if (!reason) return;
-    } else if (!window.confirm(t('confirmApprove'))) return;
+    const ask = decision === 'rejected'
+      ? await fb.confirm({ title: t('reject'), reasonLabel: t('rejectPrompt'), requireReason: true, confirmLabel: t('reject'), danger: true })
+      : await fb.confirm({ title: t('approve'), body: t('confirmApprove'), confirmLabel: t('approve') });
+    if (!ask.ok) return;
+    const reason = decision === 'rejected' ? ask.reason : '';
     setBusy(uid);
     try {
       const res = await adminApi<{ mailed?: boolean; proposed?: boolean }>('/api/admin/kyc', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid, decision, reason }) });

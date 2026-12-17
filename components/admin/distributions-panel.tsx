@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Field, inputCls, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { DISTRIBUTIONS } from '@/lib/admin-panels-i18n';
 
 type Row = { uid: string; username: string; shareDays: number; sharesAtEnd: number; amount: number };
@@ -18,6 +19,7 @@ const isKey = (k: string): k is Key => k in DISTRIBUTIONS;
 // switched DISTRIBUTIONS_ENABLED on) approves it: one pending payout per verified holder, paid by hand like the other payouts.
 export default function DistributionsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t, lang } = useLabels(DISTRIBUTIONS);
+  const fb = useFeedback();
   const [props, setProps] = useState<Prop[]>([]);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [unlocked, setUnlocked] = useState(false);
@@ -51,15 +53,17 @@ export default function DistributionsPanel({ onUnauthorized }: { onUnauthorized:
     run.rows.map((r) => [title, `${s} to ${e}`, r.username, r.uid, r.sharesAtEnd, r.shareDays, r.amount]));
   const openSaved = (id: string) => adminApi<{ run: any }>('/api/admin/distributions?id=' + id).then((d) => setView({ title: d.run.propertyTitle, start: d.run.start, end: d.run.end, run: d.run })).catch(fail);
   const cancel = async (id: string) => {
-    if (!window.confirm(t('confirmCancel'))) return;
+    const ask = await fb.confirm({ title: t('confirmCancel'), confirmLabel: t('cancel'), danger: true });
+    if (!ask.ok) return;
     setBusy(true);
     try { await adminApi('/api/admin/distributions', { method: 'POST', body: JSON.stringify({ action: 'cancel', id }) }); load(); } catch (e: any) { fail(e); }
     setBusy(false);
   };
 
   const approve = async (s: Saved) => {
-    const typed = window.prompt(t('approvePrompt', { net: s.net }));
-    if (typed === null) return;
+    const ask = await fb.confirm({ title: t('approveBtn'), body: t('approveBody'), confirmLabel: t('approveBtn'), danger: true, typeToConfirm: String(s.net) });
+    if (!ask.ok) return;
+    const typed = String(s.net);
     setBusy(true); setMsg('');
     try {
       const r = await adminApi<{ paid: number; paidAmount: number; held: number; heldAmount: number }>('/api/admin/distributions', { method: 'POST', body: JSON.stringify({ action: 'approve', id: s.id, confirm: typed }) });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Field, inputCls, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { COMPLIANCE } from '@/lib/admin-panels-i18n';
 import { NOTIFY_HOURS, REQUEST_DAYS, INCIDENT_STATUS, REQUEST_STATUS, SEVERITIES, REQUEST_KINDS, type ClockState } from '@/lib/compliance';
 
@@ -26,6 +27,7 @@ function ClockBadge({ c }: { c: Clock }) {
 // Incidents (a leak, a lost device, an attack) and privacy requests (copy, erase, fix, object). Nothing here can be deleted: entries move forward and gather dated notes.
 export default function CompliancePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t, lang } = useLabels(COMPLIANCE);
+  const fb = useFeedback();
   // A name such as "sev_high" or "inc_open"; an id that is not in the dictionary is shown as it is.
   const nm = (prefix: string, id: string): string => { const k = `${prefix}_${id}`; return isKey(k) ? t(k) : id; };
   const when = (ms: number): string => fmtDate(new Date(ms).toISOString(), lang);
@@ -48,9 +50,9 @@ export default function CompliancePanel({ onUnauthorized }: { onUnauthorized: ()
     catch (e) { if (e instanceof UnauthorizedError) onUnauthorized(); else setError((e as Error).message); return false; }
     finally { setBusy(false); }
   };
-  const addNote = (type: 'incident' | 'request', id: string) => {
-    const note = (window.prompt(t('notePrompt')) ?? '').trim();
-    if (note) void send('PATCH', { type, id, note });
+  const addNote = async (type: 'incident' | 'request', id: string) => {
+    const ask = await fb.confirm({ title: t('noteBtn'), reasonLabel: t('notePrompt'), requireReason: true, confirmLabel: t('noteBtn') });
+    if (ask.ok) void send('PATCH', { type, id, note: ask.reason });
   };
 
   if (error && !data) return <Empty>❌ {error}</Empty>;
