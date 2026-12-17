@@ -22,8 +22,86 @@ export const AUDIT_LABELS_EN: Record<string, string> = {
   'listing.report.resolve': 'Property report closed', 'legal.save': 'Legal settings saved', 'contract.terms': 'Contract terms edited', 'property.owner': 'Property owner edited', 'distribution.save': 'Yield distribution draft saved', 'distribution.cancel': 'Yield distribution draft cancelled', 'distribution.approve': 'Yield distribution approved and payouts created', 'texts.save': 'Site texts saved', 'display.demo': 'Demo properties shown/hidden', 'display.tours': '360 tours shown/hidden',
 };
 
+// The rest of the actions the server records (so no row in the log shows a raw code). [code, Arabic, English]
+const EXTRA: [string, string, string][] = [
+  ['admin.write', 'عملية تعديل (بواسطة مين)', 'A change was made (and by whom)'],
+  ['admin.login.badcode', 'محاولة دخول بكود غلط', 'Sign-in attempt with a wrong code'],
+  ['admin.login.suspended', 'محاولة دخول من حساب موقوف', 'Sign-in attempt from a suspended account'],
+  ['admin.account.create', 'إنشاء حساب موظف', 'Staff account created'],
+  ['admin.account.delete', 'حذف حساب موظف', 'Staff account deleted'],
+  ['admin.account.role', 'تغيير صلاحية موظف', 'Staff role changed'],
+  ['admin.passkey.add', 'إضافة مفتاح دخول (Passkey)', 'Passkey added'],
+  ['admin.passkey.remove', 'حذف مفتاح دخول (Passkey)', 'Passkey removed'],
+  ['admin.staffTotp.policy', 'تغيير إلزام التحقق بخطوتين للموظفين', 'Staff two-step requirement changed'],
+  ['admin.totp.begin', 'بدء تفعيل التحقق بخطوتين', 'Two-step setup started'],
+  ['admin.totp.enabled', 'تفعيل التحقق بخطوتين', 'Two-step verification turned on'],
+  ['user.passkeys.reset', 'مسح مفاتيح الدخول لمستخدم', 'A user\'s passkeys reset'],
+  ['about.update', 'تعديل صفحة نبذة عنا', 'About page edited'],
+  ['announcements.update', 'تعديل الإعلانات والفيديو', 'Announcements and video edited'],
+  ['appIcon.update', 'تغيير أيقونة التطبيق', 'App icon changed'],
+  ['badges.thresholds', 'تعديل حدود الشارات', 'Badge thresholds edited'],
+  ['branding.update', 'تغيير اللوجو', 'Logo changed'],
+  ['celebration.update', 'تعديل رسالة الاحتفال', 'Celebration message edited'],
+  ['founder.update', 'تعديل بيانات المؤسس', 'Founder details edited'],
+  ['founder.link', 'تعديل رابط المؤسس', 'Founder link edited'],
+  ['homeFeatures.update', 'تعديل شريط الرئيسية', 'Home strip edited'],
+  ['lockimage.update', 'تغيير صورة شاشة القفل', 'Lock-screen image changed'],
+  ['card-order.handed-over', 'تسليم عقار لطلب بطاقة', 'Property handed over for a card order'],
+  ['compliance.incident.create', 'تسجيل حادث في سجل الامتثال', 'Incident logged in the compliance register'],
+  ['compliance.request.create', 'تسجيل طلب في سجل الامتثال', 'Request logged in the compliance register'],
+  ['contracts.anchor', 'تثبيت عقد على الشبكة', 'Contract anchored on the network'],
+  ['dealbinding.bind', 'ربط صفقة بعقار', 'Deal linked to a property'],
+  ['deployedcontracts.add', 'تسجيل عقد جديد', 'Contract registered'],
+  ['deployedcontracts.arbiters', 'تحديث محكّمي عقد', 'Contract arbiters updated'],
+  ['deployedcontracts.hash', 'تحديث بصمة عقد', 'Contract hash updated'],
+  ['deployedcontracts.status', 'تغيير حالة عقد', 'Contract status changed'],
+  ['deployedcontracts.visibility', 'إظهار أو إخفاء عقد عن المستخدمين', 'Contract shown or hidden for users'],
+  ['drill.add', 'تسجيل تجربة إيقاف طارئ', 'Emergency-stop drill recorded'],
+  ['escrowconfig.contract', 'تغيير عقد الضمان', 'Escrow contract changed'],
+  ['escrowconfig.mode', 'تغيير وضع الضمان', 'Escrow mode changed'],
+  ['escrowconfig.save', 'حفظ إعدادات الضمان', 'Escrow settings saved'],
+  ['kyc.approved', 'اعتماد توثيق هوية', 'Identity approved'],
+  ['kyc.rejected', 'رفض توثيق هوية', 'Identity rejected'],
+  ['kyc.fourEyes', 'تغيير قاعدة الموافقة بشخصين', 'Two-person approval rule changed'],
+  ['kyc.hold', 'تجميد بيانات هوية', 'Identity data put on hold'],
+  ['kyc.policy', 'تغيير سياسة التوثيق', 'Verification policy changed'],
+  ['kyc.proposed', 'اقتراح قرار على هوية', 'Identity decision proposed'],
+  ['kyc.purge', 'حذف بيانات هوية', 'Identity data deleted'],
+  ['kyc.retention.policy', 'تغيير مدة الاحتفاظ ببيانات الهوية', 'Identity retention period changed'],
+  ['kyc.vault.encrypt', 'تشفير خزنة الهوية', 'Identity vault encrypted'],
+  ['kyc.view-file', 'فتح ملف هوية', 'Identity file opened'],
+  ['kyc.watchlist', 'فحص قوائم العقوبات', 'Sanctions-list check'],
+  ['moneyplan.save', 'حفظ الخطة المالية', 'Money plan saved'],
+  ['partner.referral.link', 'ربط إحالة شريك', 'Partner referral linked'],
+  ['partners.program', 'تعديل برنامج الشركاء', 'Partners program edited'],
+  ['platformmode.set', 'تغيير وضع المنصة', 'Platform mode changed'],
+  ['propertypath.link', 'ربط عقار بعقد', 'Property linked to a contract'],
+  ['securitylab.audit', 'تشغيل فحص معمل الأمان', 'Security lab check run'],
+  ['securitylab.report', 'استلام تقرير معمل الأمان', 'Security lab report received'],
+  ['walletblock.add', 'حظر محفظة', 'Wallet blocked'],
+  ['walletblock.remove', 'فك حظر محفظة', 'Wallet unblocked'],
+];
+for (const [k, ar, en] of EXTRA) { AUDIT_LABELS[k] ??= ar; AUDIT_LABELS_EN[k] ??= en; }
+
+// Actions whose last word is a variable (an account action, a partner step, a commission step...).
+const DYNAMIC: [string, string, string][] = [
+  ['admin.account.', 'حساب موظف', 'Staff account'],
+  ['compliance.', 'سجل الامتثال', 'Compliance register'],
+  ['partner.project.', 'مشروع شريك', 'Partner project'],
+  ['partner.commission.', 'عمولة شريك', 'Partner commission'],
+  ['partner.', 'شريك', 'Partner'],
+];
+
+/** True when the action has a name in the log: its own label, or a known family with a variable last word. */
+export function hasAuditLabel(action: string): boolean {
+  return action in AUDIT_LABELS || DYNAMIC.some(([p]) => action.startsWith(p));
+}
+
 export function auditLabel(action: string, lang: AdminLang = 'ar'): string {
-  return (lang === 'en' ? AUDIT_LABELS_EN : AUDIT_LABELS)[action] ?? action;
+  const own = (lang === 'en' ? AUDIT_LABELS_EN : AUDIT_LABELS)[action];
+  if (own) return own;
+  const d = DYNAMIC.find(([p]) => action.startsWith(p));
+  return d ? `${lang === 'en' ? d[2] : d[1]}: ${action.slice(d[0].length)}` : action;
 }
 
 // The few words inside the summaries.
@@ -58,6 +136,7 @@ export function auditSummary(action: string, detail: Record<string, unknown> | n
     case 'market.fee': return `${s(d.from)}% ← ${s(d.to)}%`;
     case 'pricing.rate': return `${s(d.from)} ← ${s(d.to)}`;
     case 'payout.paid': return [s(d.id), s(d.note)].filter(Boolean).join(' · ');
+    case 'admin.write': return [[s(d.name) || s(d.actor), d.role ? `(${s(d.role)})` : ''].filter(Boolean).join(' '), [s(d.method), s(d.path).replace(/^\/api\/admin\//, '')].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
     case 'user.ban': case 'user.unban': return [d.username ? `@${s(d.username)}` : '', s(d.reason)].filter(Boolean).join(' · ');
     case 'legal.save': return s(d.country);
     case 'distribution.approve': return w('paidHeld', lang, s(d.paid), s(d.held));
