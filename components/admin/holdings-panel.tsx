@@ -7,6 +7,7 @@ import { useLabels } from './admin-lang';
 import { HOLDINGS } from '@/lib/admin-panels-i18n';
 import { canCancel, filterHoldings, PAGE, sharePercent, statusCounts } from '@/lib/holdings-view';
 import { fmtNum } from '@/lib/lab-overview';
+import { useFeedback } from './admin-feedback';
 
 type Holding = { id: string; propertyTitle: string; username: string; shares: number; totalShares: number; amount: number; status: string; createdAt: string | null };
 type Data = { totals: { confirmed: number; shares: number; volume: number; review: number }; holdings: Holding[] };
@@ -17,6 +18,7 @@ const isKey = (k: string): k is Key => k in HOLDINGS;
 // Admin view of shares bought from the platform: totals, cases needing a look, and cancel + refund.
 export default function HoldingsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(HOLDINGS);
+  const fb = useFeedback();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -35,7 +37,8 @@ export default function HoldingsPanel({ onUnauthorized }: { onUnauthorized: () =
   const rows = useMemo(() => filterHoldings(data?.holdings ?? [], { status, q }), [data, status, q]);
 
   const cancel = async (h: Holding) => {
-    if (!window.confirm(t('confirm', { name: h.username, shares: h.shares, amount: h.amount }))) return;
+    const ask = await fb.confirm({ title: t('cancelBtn'), body: t('confirm', { name: h.username, shares: h.shares, amount: h.amount }), confirmLabel: t('cancelBtn'), danger: true });
+    if (!ask.ok) return;
     setBusy(h.id); setError('');
     try {
       await adminApi('/api/admin/holdings', { method: 'PATCH', body: JSON.stringify({ id: h.id }) });

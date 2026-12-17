@@ -1257,6 +1257,10 @@ export const USERS = {
   unban: { ar: 'إلغاء الحظر', en: 'Unban' },
   ban: { ar: '🚫 حظر', en: '🚫 Ban' },
   more: { ar: 'عرض المزيد ({n})', en: 'Show more ({n})' },
+  banReason: { ar: 'السبب (اختياري)', en: 'Reason (optional)' },
+  banBody: { ar: 'الحظر بيمنعه من تسجيل الدخول والدفع وتوقيع العقود، ويسري خلال 30 ثانية.', en: 'Banning stops them from signing in, paying and signing contracts, within 30 seconds.' },
+  banTitle: { ar: 'حظر @{u}؟', en: 'Ban @{u}?' },
+  unbanTitle: { ar: 'إلغاء حظر @{u}؟', en: 'Unban @{u}?' },
   shownOf: { ar: 'معروض {a} من {b}', en: 'Showing {a} of {b}' },
   sortNote: { ar: 'الأحدث نشاطاً أولاً', en: 'Latest activity first' },
 
@@ -1617,6 +1621,13 @@ export const ADMUI = {
   generic: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, try again' },
   idle_msg: { ar: 'هتخرج تلقائياً بعد {n} ثانية لعدم النشاط.', en: 'You will be signed out in {n} seconds because of inactivity.' },
   idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
+} as const satisfies Record<string, Bi>;
+
+export const FEED = {
+  ok: { ar: 'تأكيد', en: 'Confirm' },
+  cancel: { ar: 'إلغاء', en: 'Cancel' },
+  typePrompt: { ar: 'للتأكيد اكتب: {v}', en: 'To confirm, type: {v}' },
+  notices: { ar: 'إشعارات', en: 'Notices' },
 } as const satisfies Record<string, Bi>;
 
 export const MONEY = {

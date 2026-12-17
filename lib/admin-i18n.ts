@@ -26,6 +26,7 @@ export const SHELL = {
   title: { ar: 'RE Global — الأدمن', en: 'RE Global — Admin' },
   security: { ar: 'الأمان', en: 'Security' },
   more: { ar: 'المزيد', en: 'More' },
+  skip: { ar: 'تخطَّ إلى المحتوى', en: 'Skip to content' },
   close: { ar: 'إغلاق', en: 'Close' },
   openSite: { ar: 'فتح الموقع', en: 'Open the site' },
   logout: { ar: 'تسجيل خروج', en: 'Sign out' },

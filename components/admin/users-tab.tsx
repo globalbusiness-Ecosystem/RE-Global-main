@@ -7,9 +7,12 @@ import { useLabels } from './admin-lang';
 import { USERS } from '@/lib/admin-panels-i18n';
 import { FILTERS, filterUsers, initials, PAGE, userCounts, type UserRow } from '@/lib/users-view';
 import { fmtNum } from '@/lib/lab-overview';
+import { useFeedback } from './admin-feedback';
+import { errorText } from '@/lib/admin-feedback';
 
 export default function UsersTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(USERS);
+  const fb = useFeedback();
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -28,18 +31,16 @@ export default function UsersTab({ onUnauthorized }: { onUnauthorized: () => voi
   const filtered = useMemo(() => filterUsers(users || [], { filter, q }), [users, q, filter]);
 
   const toggleBan = async (u: UserRow) => {
-    let reason = '';
-    if (!u.banned) {
-      const r = prompt(t('banAsk', { u: u.username }));
-      if (r === null) return;
-      reason = r;
-    } else if (!confirm(t('unbanAsk', { u: u.username }))) return;
+    const ask = u.banned
+      ? await fb.confirm({ title: t('unbanTitle', { u: u.username }), confirmLabel: t('unban') })
+      : await fb.confirm({ title: t('banTitle', { u: u.username }), body: t('banBody'), confirmLabel: t('ban'), danger: true, reasonLabel: t('banReason') });
+    if (!ask.ok) return;
     try {
-      await adminApi('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: u.username, banned: !u.banned, reason }) });
+      await adminApi('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: u.username, banned: !u.banned, reason: u.banned ? '' : ask.reason }) });
       load();
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof UnauthorizedError) onUnauthorized();
-      else alert('❌ ' + e.message);
+      else fb.notify('error', errorText(e));
     }
   };
 

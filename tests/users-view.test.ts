@@ -24,9 +24,9 @@ describe('users list helpers', () => {
   it('the round mark shows one or two letters', () => {
     expect(initials('sara')).toBe('SA'); expect(initials('@omar.ali')).toBe('OA'); expect(initials('')).toBe('?');
   });
-  it('the tab uses them and still bans through the same route with a confirmation', () => {
+  it('the tab uses them and still bans through the same route, with the admin dialog instead of a browser box', () => {
     const c = readFileSync(join(process.cwd(), 'components/admin/users-tab.tsx'), 'utf8');
-    expect(c).toContain('filterUsers'); expect(c).toContain("'/api/admin/users'"); expect(c).toContain('prompt(t(\'banAsk\'');
+    expect(c).toContain('filterUsers'); expect(c).toContain("'/api/admin/users'"); expect(c).toContain('fb.confirm'); expect(c).toContain('reasonLabel'); expect(c).not.toMatch(/(?<![\w.])(?:window\.)?(prompt|confirm|alert)\(/);
     expect(c).not.toMatch(/stellar|secret/i);
   });
 });

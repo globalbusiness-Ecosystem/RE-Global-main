@@ -9,6 +9,7 @@ import EscrowTab from '@/components/admin/escrow-tab';
 import UsersTab from '@/components/admin/users-tab';
 import ContentTab from '@/components/admin/content-tab';
 import IdleGuard from '@/components/admin/idle-guard';
+import { FeedbackProvider } from '@/components/admin/admin-feedback';
 import AdminsPanel from '@/components/admin/admins-panel';
 import AlertsTab from '@/components/admin/alerts-tab';
 import { adminApi } from '@/components/admin/admin-ui';
@@ -91,6 +92,10 @@ export default function AdminDashboard() {
       .then((d) => { setAlerts({ total: d.items.length, bad: d.items.filter((i) => i.level === 'bad').length }); setAlertItems(d.items as unknown as AttentionItem[]); })
       .catch(() => undefined);
   }, [authenticated, tab]);
+  // The browser tab says which section is open (and in which language), so several tabs of the admin can be told apart.
+  useEffect(() => {
+    if (authenticated) document.title = `${tabLabel(tab, lang)} · RE Global`;
+  }, [authenticated, tab, lang]);
   // "Jump to": Ctrl/Cmd+K or the search button opens a box that lists every section.
   useEffect(() => {
     if (!authenticated) return;
@@ -216,6 +221,8 @@ export default function AdminDashboard() {
 
   return (
     <AdminLangContext.Provider value={{ lang, setLang }}>
+    <FeedbackProvider>
+    <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[90] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black">{tr('skip', lang)}</a>
     <div dir={dirOf(lang)} lang={lang} className="dark min-h-screen bg-background text-foreground md:flex">
       <IdleGuard onTimeout={logout} />
       {/* Sidebar (desktop) */}
@@ -247,7 +254,7 @@ export default function AdminDashboard() {
             <button onClick={logout} className="text-xs text-muted-foreground">{tr('logoutShort', lang)}</button>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl p-4 md:p-6 xl:max-w-6xl 2xl:max-w-7xl">
+        <main id="admin-main" tabIndex={-1} className="mx-auto w-full max-w-5xl focus:outline-none p-4 md:p-6 xl:max-w-6xl 2xl:max-w-7xl">
           <h2 className="mb-4 hidden text-xl font-bold md:block">{TABS.find((t) => t.id === tab)?.icon} {tabLabel(tab, lang)}</h2>
           {PULSE_TABS.includes(tab as never) && <SectionPulse items={alertItems} tab={tab} goto={go} />}
           {tab === 'dashboard' && <DashboardTab onUnauthorized={expired} goto={go} alerts={alerts} />}
@@ -267,6 +274,7 @@ export default function AdminDashboard() {
       {/* Bottom tab bar (mobile) */}
       <BottomNav tabs={bottomTabs} tab={tab} lang={lang} go={go} />
     </div>
+    </FeedbackProvider>
     </AdminLangContext.Provider>
   );
 }
