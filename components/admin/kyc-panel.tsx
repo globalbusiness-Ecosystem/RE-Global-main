@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, Failure, Loading } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
 import { KYC } from '@/lib/admin-panels-i18n';
@@ -103,8 +103,8 @@ export default function KycPanel({ onUnauthorized }: { onUnauthorized: () => voi
     } finally { setBusy(''); }
   };
 
-  if (error) return <Empty>❌ {error}</Empty>;
-  if (!rows) return null;
+  if (error) return <Failure message={error} retry={() => { setError(''); load(); }} />;
+  if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty>{t('none')}</Empty>;
   // The one waiting longest goes first.
   const pending = rows.filter((r) => r.status === 'pending').sort((a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt)));

@@ -1621,6 +1621,8 @@ export const ABOUTF = {
 export const ADMUI = {
   noAccess: { ar: 'مش مسموحلك بالقسم ده (صلاحيات حسابك)', en: 'You do not have access to this section (your account’s permissions)' },
   generic: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, try again' },
+  loading: { ar: 'جاري التحميل…', en: 'Loading…' },
+  retry: { ar: '🔄 حاول تاني', en: '🔄 Try again' },
   idle_msg: { ar: 'هتخرج تلقائياً بعد {n} ثانية لعدم النشاط.', en: 'You will be signed out in {n} seconds because of inactivity.' },
   idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
 } as const satisfies Record<string, Bi>;

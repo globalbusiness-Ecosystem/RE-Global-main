@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
-import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge, LoadState } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { BOOKINGS } from '@/lib/admin-panels-i18n';
 
@@ -38,7 +38,7 @@ export default function BookingsPanel({ onUnauthorized }: { onUnauthorized: () =
     } finally { setBusy(''); }
   };
 
-  if (!data) return error ? <p className="text-sm text-red-300">❌ {error}</p> : null;
+  if (!data) return <LoadState error={error} retry={() => { setError(''); load(); }} />;
   if (!data.bookings.length) return null;
   const { totals } = data;
   return (

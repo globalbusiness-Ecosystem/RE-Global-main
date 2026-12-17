@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Field, inputCls, fmtDate } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, Field, inputCls, fmtDate, Failure, Loading } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
 import { COMPLIANCE } from '@/lib/admin-panels-i18n';
@@ -55,8 +55,8 @@ export default function CompliancePanel({ onUnauthorized }: { onUnauthorized: ()
     if (ask.ok) void send('PATCH', { type, id, note: ask.reason });
   };
 
-  if (error && !data) return <Empty>❌ {error}</Empty>;
-  if (!data) return null;
+  if (error && !data) return <Failure message={error} retry={() => { setError(''); load(); }} />;
+  if (!data) return <Loading />;
   const noteList = (notes: Note[]) => notes.length ? (
     <ul className="mt-2 space-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
       {notes.map((n, i) => <li key={i} dir="auto">{when(n.at)} · {n.by}: {n.text}</li>)}

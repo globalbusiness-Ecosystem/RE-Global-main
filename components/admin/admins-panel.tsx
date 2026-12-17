@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Field, inputCls, fmtDate } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, Field, inputCls, fmtDate, Failure, Loading } from './admin-ui';
 import { STAFF_ROLES, type AdminRole } from '@/lib/admin-roles';
 import { useLabels } from './admin-lang';
 import { ADMINS } from '@/lib/admin-panels-i18n';
@@ -75,8 +75,8 @@ export default function AdminsPanel({ onUnauthorized }: { onUnauthorized: () => 
     if (await call('DELETE', undefined, `?id=${encodeURIComponent(r.id)}`)) setNotice(t('removedOk', { u: r.username }));
   };
 
-  if (error && !rows) return <Empty>❌ {error}</Empty>;
-  if (!rows) return null;
+  if (error && !rows) return <Failure message={error} retry={() => { setError(''); load(hours); }} />;
+  if (!rows) return <Loading />;
   const roleLabel = (r: string) => (`role_${r}` in ADMINS ? t(`role_${r}` as Key) : r);
   return (
     <div className="space-y-4">

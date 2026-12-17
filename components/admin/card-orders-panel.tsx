@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, GOLD } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, GOLD, Failure, Loading } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
 import { CARD_ORDERS } from '@/lib/admin-panels-i18n';
@@ -78,8 +78,8 @@ export default function CardOrdersPanel({ onUnauthorized }: { onUnauthorized: ()
     } finally { setBusy(''); }
   };
 
-  if (error) return <Empty>❌ {error}</Empty>;
-  if (!rows) return null;
+  if (error) return <Failure message={error} retry={() => { setError(''); load(); }} />;
+  if (!rows) return <Loading />;
   if (rows.length === 0) return <Empty>{t('none')}</Empty>;
   const waiting = rows.filter((r) => r.status === 'paid' && !r.handedOverAt);
   const sorted = [...waiting, ...rows.filter((r) => !waiting.includes(r))];

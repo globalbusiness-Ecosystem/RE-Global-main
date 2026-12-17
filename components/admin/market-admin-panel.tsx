@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge, fmtDate } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge, fmtDate, LoadState } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { MARKET } from '@/lib/admin-panels-i18n';
 
@@ -37,7 +37,7 @@ export default function MarketAdminPanel({ onUnauthorized }: { onUnauthorized: (
     } finally { setBusy(''); }
   };
 
-  if (!data) return error ? <p className="text-sm text-red-300">❌ {error}</p> : null;
+  if (!data) return <LoadState error={error} retry={() => { setError(''); load(); }} />;
   const { totals } = data;
   if (!data.listings.length && !data.transfers.length) return null;
   const review = data.transfers.filter((x) => x.status === 'review');

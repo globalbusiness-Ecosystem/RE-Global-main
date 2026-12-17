@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { dateLocale, LANG_KEY, parseLang, type AdminLang } from '@/lib/admin-i18n';
 import { ADMUI, pick } from '@/lib/admin-panels-i18n';
+import { useAdminLang } from './admin-lang';
 
 export const GOLD = 'var(--accent)'; // the platform's gold token, so the admin follows the brand
 
@@ -87,6 +88,34 @@ export function Badge({ children, tone = 'gray' }: { children: ReactNode; tone?:
     gold: 'bg-yellow-900/40 text-yellow-300', red: 'bg-red-900/50 text-red-300', blue: 'bg-blue-900/40 text-blue-300',
   };
   return <span className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${tones[tone]}`}>{children}</span>;
+}
+
+/** A grey placeholder while a panel loads: the shape of the panel shows up at once instead of a blank page. Screen readers hear "loading". */
+export function Loading({ rows = 3 }: { rows?: number }) {
+  const { lang } = useAdminLang();
+  return (
+    <div role="status" aria-busy="true" className="space-y-2 rounded-2xl border border-border bg-card p-4">
+      <span className="sr-only">{pick(ADMUI, 'loading', lang)}</span>
+      <div aria-hidden className="h-4 w-1/3 rounded bg-muted motion-safe:animate-pulse" />
+      {Array.from({ length: rows }, (_, i) => <div key={i} aria-hidden className="h-10 rounded-xl bg-muted/70 motion-safe:animate-pulse" />)}
+    </div>
+  );
+}
+
+/** A failed load: says what happened, and offers to try again (when the panel can). */
+export function Failure({ message, retry }: { message: string; retry?: () => void }) {
+  const { lang } = useAdminLang();
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-100">
+      <p className="min-w-0 break-words">❌ {message}</p>
+      {retry && <button type="button" onClick={retry} className="shrink-0 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]">{pick(ADMUI, 'retry', lang)}</button>}
+    </div>
+  );
+}
+
+/** One line for the usual `if (!data) return …`: a failure with a retry button, or the placeholder while loading. */
+export function LoadState({ error, retry }: { error?: string; retry?: () => void }) {
+  return error ? <Failure message={error} retry={retry} /> : <Loading />;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

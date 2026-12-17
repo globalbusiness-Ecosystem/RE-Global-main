@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
 import { WINDOWS, priceHint } from '@/lib/occupancy';
-import { adminApi, UnauthorizedError, Btn, Card, Stat } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Stat, LoadState } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { OCCUPANCY } from '@/lib/admin-panels-i18n';
 
@@ -27,7 +27,7 @@ export default function OccupancyPanel({ onUnauthorized }: { onUnauthorized: () 
   }, [onUnauthorized]);
   useEffect(() => { load(days); }, [days, load]);
 
-  if (!data) return error ? <p className="text-sm text-red-300">❌ {error}</p> : null;
+  if (!data) return <LoadState error={error} retry={() => load(days)} />;
   if (!data.rows.length) return null;
   const booked = data.rows.reduce((n, r) => n + r.booked, 0);
   const blocked = data.rows.reduce((n, r) => n + r.blocked, 0);

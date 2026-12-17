@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { REPLY_MAX } from '@/lib/review-reply';
 import { REVIEW_FILTERS, countReviews, filterReviews, type ReviewFilter } from '@/lib/review-filters';
-import { adminApi, UnauthorizedError, Btn, Card, Badge } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, LoadState } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { REVIEWS } from '@/lib/admin-panels-i18n';
 
@@ -49,7 +49,7 @@ export default function ReviewsPanel({ onUnauthorized }: { onUnauthorized: () =>
     } finally { setBusy(''); }
   };
 
-  if (!rows) return error ? <p className="text-sm text-red-300">❌ {error}</p> : null;
+  if (!rows) return <LoadState error={error} retry={() => { setError(''); load(); }} />;
   if (rows.length === 0) return null;
   const shown = filterReviews(rows, filter);
   return (

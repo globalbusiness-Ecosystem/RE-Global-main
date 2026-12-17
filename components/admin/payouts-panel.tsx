@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { pendingFirst } from '@/lib/market-rules';
 import { toCsv } from '@/lib/csv';
-import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, GOLD } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Badge, fmtDate, GOLD, Failure, Loading } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
 import { PAYOUTS } from '@/lib/admin-panels-i18n';
@@ -53,8 +53,8 @@ export default function PayoutsPanel({ onUnauthorized }: { onUnauthorized: () =>
     URL.revokeObjectURL(url);
   };
 
-  if (error) return <Empty>❌ {error}</Empty>;
-  if (!rows) return null;
+  if (error) return <Failure message={error} retry={() => { setError(''); load(); }} />;
+  if (!rows) return <Loading />;
   if (rows.length === 0) return null;
   const pending = rows.filter((r) => r.status === 'pending');
   const owed = pending.filter((r) => !r.currency).reduce((n, r) => n + (Number(r.amount) || 0), 0);

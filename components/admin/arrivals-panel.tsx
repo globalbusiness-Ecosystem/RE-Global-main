@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
 import { ARRIVAL_WINDOWS, type ArrivalDay, type StayRow } from '@/lib/arrivals';
-import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge } from './admin-ui';
+import { adminApi, UnauthorizedError, Btn, Card, Stat, Badge, LoadState } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { ARRIVALS } from '@/lib/admin-panels-i18n';
 
@@ -42,7 +42,7 @@ export default function ArrivalsPanel({ onUnauthorized }: { onUnauthorized: () =
   }, [onUnauthorized]);
   useEffect(() => { load(days); }, [days, load]);
 
-  if (!data) return error ? <p className="text-sm text-red-300">❌ {error}</p> : null;
+  if (!data) return <LoadState error={error} retry={() => load(days)} />;
   const csv = data.groups.flatMap((g) => [
     ...g.arrivals.map((r) => [g.day, 'arrival', r.propertyTitle, r.username, r.nights, r.guests ?? '', r.note ?? '']),
     ...g.departures.map((r) => [g.day, 'departure', r.propertyTitle, r.username, r.nights, r.guests ?? '', '']),
