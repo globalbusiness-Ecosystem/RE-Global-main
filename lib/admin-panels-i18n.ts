@@ -1257,6 +1257,8 @@ export const USERS = {
   unban: { ar: 'إلغاء الحظر', en: 'Unban' },
   ban: { ar: '🚫 حظر', en: '🚫 Ban' },
   more: { ar: 'عرض المزيد ({n})', en: 'Show more ({n})' },
+  shownOf: { ar: 'معروض {a} من {b}', en: 'Showing {a} of {b}' },
+  sortNote: { ar: 'الأحدث نشاطاً أولاً', en: 'Latest activity first' },
 
   owed: { ar: 'مستحق له {n} π (قيد التحويل)', en: 'Owed {n} π (being transferred)' },
   noActivity: { ar: 'مفيش نشاط مسجّل للمستخدم ده.', en: 'No activity recorded for this user.' },
