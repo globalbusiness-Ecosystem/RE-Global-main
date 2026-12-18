@@ -6,17 +6,21 @@ import { formatUnits } from '@/lib/payout-split';
 import { shortDealRef } from '@/lib/deal-id';
 import { adminApi, UnauthorizedError, Badge, Btn, Card } from './admin-ui';
 import { useLabels } from './admin-lang';
-import { RECON } from '@/lib/admin-panels-i18n';
+import { RECON, WALR } from '@/lib/admin-panels-i18n';
+import type { Row as WalletRow, Summary as WalletSummary } from '@/lib/wallet-ready';
 
 type Key = keyof typeof RECON & string;
 type Row = { platformId: string; contractId: string; dealId: string; propertyTitle: string; status: string; findings: Finding[] };
 type Orphan = { id: string; platformContractId: string; contractId: string; dealId: string };
-type Checked = { read: string; findings: Finding[]; snapshot: { state: DealState; price: string; deadline: number } | null };
+type Wallets = { state: 'checked' | 'not_needed' | 'unreadable'; rows?: WalletRow[]; summary?: WalletSummary };
+type Checked = { read: string; findings: Finding[]; snapshot: { state: DealState; price: string; deadline: number } | null; wallets?: Wallets | null };
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
 const TONE = { bad: 'red', warn: 'gold', info: 'gray' } as const;
 
 // Our records of the tied deals against what the chain shows. It reads only: nothing is written and nothing is sent to the chain.
 export default function DealReconcilePanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { t } = useLabels(RECON);
+  const { t: w } = useLabels(WALR);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [orphans, setOrphans] = useState<Orphan[]>([]);
   const [seen, setSeen] = useState<Record<string, Checked>>({});
@@ -65,6 +69,19 @@ export default function DealReconcilePanel({ onUnauthorized }: { onUnauthorized:
                     {f.map((x) => <li key={x}><Badge tone={TONE[FINDINGS[x]]}>{t(`f_${x}` as Key)}</Badge></li>)}
                   </ul>
                 )}
+                {c?.wallets?.state === 'checked' && c.wallets.summary && c.wallets.rows && (c.wallets.summary.ok
+                  ? <p className="mb-1"><Badge tone="green">{t('w_ok')}</Badge></p>
+                  : (
+                    <div className="mb-1 space-y-0.5" role="alert">
+                      {c.wallets.summary.blocking > 0 && <p><Badge tone="red">{t('w_bad', { n: c.wallets.summary.blocking })}</Badge></p>}
+                      {c.wallets.summary.unread > 0 && <p><Badge tone="gold">{t('w_unread')}</Badge></p>}
+                      {c.wallets.rows.filter((x) => x.verdict !== 'ok' && x.verdict !== 'issuer').map((x) => (
+                        <p key={x.address} className="font-mono text-[11px]" dir="ltr">{short(x.address)} · {w(`v_${x.verdict}` as keyof typeof WALR & string)}</p>
+                      ))}
+                    </div>
+                  ))}
+                {c?.wallets?.state === 'unreadable' && <p className="mb-1"><Badge tone="gold">{t('w_unread')}</Badge></p>}
+                {c?.wallets?.state === 'not_needed' && <p className="mb-1 text-muted-foreground">{t('w_na')}</p>}
                 <Btn small kind="ghost" onClick={() => run([r.platformId])} disabled={busy !== ''}>{busy === r.platformId ? t('checking') : t('checkOne')}</Btn>
               </li>
             );

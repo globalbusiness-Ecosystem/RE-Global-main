@@ -2376,6 +2376,10 @@ export const RECON = {
   s_Expired: { ar: 'انتهت', en: 'Expired' },
   s_Cancelled: { ar: 'اتلغت', en: 'Cancelled' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+  w_ok: { ar: 'كل محافظ الصفقة تقدر تستلم', en: 'Every wallet of the deal can receive' },
+  w_bad: { ar: '{n} محفظة مش هتقدر تستلم: أي تقسيم ليها هيفشل', en: '{n} wallets cannot receive: any split to them would fail' },
+  w_unread: { ar: 'محافظ الصفقة ما اتفحصتش (الشبكة ما ردّتش). أعد الفحص.', en: 'The deal wallets were not checked (the network did not answer). Check again.' },
+  w_na: { ar: 'مفيش محافظ كلاسيك محتاجة trustline في الصفقة دي', en: 'No classic wallet in this deal needs a trustline' },
 } as const satisfies Record<string, Bi>;
 
 export const TTLP = {
