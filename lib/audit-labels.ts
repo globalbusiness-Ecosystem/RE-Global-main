@@ -1,6 +1,7 @@
 // Labels and one-line summaries for the admin activity log, in Arabic (the default) and English (pure, no server imports).
 
 import type { AdminLang } from '@/lib/admin-i18n';
+import { pathLabel } from '@/lib/audit-paths';
 
 export const AUDIT_LABELS: Record<string, string> = {
   'property.create': 'إضافة عقار', 'property.edit': 'تعديل عقار', 'property.toggle': 'تغيير حالة عقار', 'property.delete': 'حذف عقار',
@@ -120,6 +121,14 @@ const w = (k: keyof typeof W, lang: AdminLang, v = '', b = '') => W[k][lang].rep
 const s = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 80) : '');
 
 // A short, safe summary of what the action touched (only known fields, never the whole detail object).
+/** The title of a row: a recorded change is named by what it changed ("Change: Escrow contract pause"), any other row by its action. */
+export function rowTitle(r: { action: string; detail?: Record<string, unknown> | null }, lang: AdminLang = 'ar'): string {
+  if (r.action !== 'admin.write') return auditLabel(r.action, lang);
+  const p = pathLabel(r.detail?.path, lang === 'en' ? 'en' : 'ar');
+  const del = r.detail?.method === 'DELETE';
+  return lang === 'en' ? `${del ? 'Delete' : 'Change'}: ${p}` : `${del ? 'حذف' : 'تعديل'}: ${p}`;
+}
+
 export function auditSummary(action: string, detail: Record<string, unknown> | null | undefined, lang: AdminLang = 'ar'): string {
   const d = detail ?? {};
   switch (action) {
@@ -136,7 +145,7 @@ export function auditSummary(action: string, detail: Record<string, unknown> | n
     case 'market.fee': return `${s(d.from)}% ← ${s(d.to)}%`;
     case 'pricing.rate': return `${s(d.from)} ← ${s(d.to)}`;
     case 'payout.paid': return [s(d.id), s(d.note)].filter(Boolean).join(' · ');
-    case 'admin.write': return [[s(d.name) || s(d.actor), d.role ? `(${s(d.role)})` : ''].filter(Boolean).join(' '), [s(d.method), s(d.path).replace(/^\/api\/admin\//, '')].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    case 'admin.write': { const who = s(d.name) || s(d.actor); const role = s(d.role); return role && role.toLowerCase() !== who.toLowerCase() ? `${who} (${role})` : who; }
     case 'user.ban': case 'user.unban': return [d.username ? `@${s(d.username)}` : '', s(d.reason)].filter(Boolean).join(' · ');
     case 'legal.save': return s(d.country);
     case 'distribution.approve': return w('paidHeld', lang, s(d.paid), s(d.held));

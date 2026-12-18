@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Empty, Stat, Badge, LoadState, inputCls, fmtDate } from './admin-ui';
-import { auditLabel, auditSummary } from '@/lib/audit-labels';
-import { actorOf, actorsOf, auditStats, filterAudit, groupByDay, PAGE, PERIODS, riskOf, RISKS, type AuditRow, type Risk } from '@/lib/audit-view';
+import { auditLabel, auditSummary, rowTitle } from '@/lib/audit-labels';
+import { actionKeyOf, actorOf, actorsOf, auditStats, filterAudit, groupByDay, PAGE, PERIODS, riskOfRow, RISKS, type AuditRow, type Risk } from '@/lib/audit-view';
 import { fmtNum } from '@/lib/lab-overview';
 import { useLabels } from './admin-lang';
 import { AUDV, DASH } from '@/lib/admin-panels-i18n';
@@ -39,8 +39,9 @@ export default function ActivityLog({ onUnauthorized }: { onUnauthorized: () => 
   const label = useCallback((x: string) => auditLabel(x, lang), [lang]);
   const stats = useMemo(() => auditStats(rows ?? []), [rows]);
   const actors = useMemo(() => actorsOf(rows ?? []), [rows]);
-  const used = useMemo(() => [...new Set((rows ?? []).map((r) => r.action))].sort((x, y) => label(x).localeCompare(label(y))), [rows, label]);
-  const filtered = useMemo(() => filterAudit(rows ?? [], { risk, action, actor, q }, label), [rows, risk, action, actor, q, label]);
+  const title = useCallback((r: AuditRow) => rowTitle(r, lang), [lang]);
+  const used = useMemo(() => [...new Map((rows ?? []).map((r) => [actionKeyOf(r), title(r)] as const))].sort((x, y) => x[1].localeCompare(y[1])), [rows, title]);
+  const filtered = useMemo(() => filterAudit(rows ?? [], { risk, action, actor, q }, label, title), [rows, risk, action, actor, q, label, title]);
   const offset = -new Date().getTimezoneOffset();
   const groups = useMemo(() => groupByDay(filtered.slice(0, shown), offset), [filtered, shown, offset]);
 
@@ -65,7 +66,7 @@ export default function ActivityLog({ onUnauthorized }: { onUnauthorized: () => 
       </div>
       <Card
         title={t('logTitle', { n: filtered.length })}
-        right={<Btn small kind="ghost" disabled={!filtered.length} onClick={() => downloadCsv('admin-activity', [a('csvDate'), a('csvActor'), a('csvRisk'), a('csvAction'), a('csvDetails')], filtered.map((r) => [r.at ?? '', actorOf(r), a(`risk_${riskOf(r.action)}` as Key), label(r.action), auditSummary(r.action, r.detail, lang)]))}>⬇️ CSV</Btn>}
+        right={<Btn small kind="ghost" disabled={!filtered.length} onClick={() => downloadCsv('admin-activity', [a('csvDate'), a('csvActor'), a('csvRisk'), a('csvAction'), a('csvDetails')], filtered.map((r) => [r.at ?? '', actorOf(r), a(`risk_${riskOfRow(r)}` as Key), title(r), auditSummary(r.action, r.detail, lang)]))}>⬇️ CSV</Btn>}
       >
         <div className="flex flex-wrap items-center gap-2">
           <div role="group" aria-label={a('periodAria')} className="flex flex-wrap gap-1.5">
@@ -88,7 +89,7 @@ export default function ActivityLog({ onUnauthorized }: { onUnauthorized: () => 
           </select>
           <select aria-label={t('logAria')} className={inputCls} value={action} onChange={(e) => { setAction(e.target.value); reset(); }}>
             <option value="all">{t('logAll')}</option>
-            {used.map((x) => <option key={x} value={x}>{label(x)}</option>)}
+            {used.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
           </select>
           <input className={inputCls} placeholder={a('search')} aria-label={a('search')} maxLength={80} value={q} onChange={(e) => { setQ(e.target.value); reset(); }} />
         </div>
@@ -100,12 +101,12 @@ export default function ActivityLog({ onUnauthorized }: { onUnauthorized: () => 
           <h3 className="mb-1 px-1 text-xs font-bold text-muted-foreground">{dayName(g.day)}</h3>
           <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
             {g.rows.map((r) => {
-              const rk = riskOf(r.action); const who = actorOf(r);
+              const rk = riskOfRow(r); const who = actorOf(r);
               return (
                 <li key={r.id} className={`flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2.5 text-sm ${rk === 'critical' ? 'bg-red-500/5' : ''}`}>
                   <Badge tone={TONE[rk]}>{a(`risk_${rk}` as Key)}</Badge>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">{label(r.action)}</p>
+                    <p className="font-semibold text-foreground">{title(r)}</p>
                     <p className="break-words text-xs text-muted-foreground">{[auditSummary(r.action, r.detail, lang), who && r.action !== 'admin.write' ? a('by', { a: who }) : ''].filter(Boolean).join(' · ')}</p>
                   </div>
                   <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/80">{fmtDate(r.at, lang)}</span>

@@ -6,6 +6,8 @@ export const RISKS: Risk[] = ['critical', 'important', 'info'];
 export const PERIODS = [1, 7, 30, 90] as const;
 export const PAGE = 50;
 
+import { pathKey, pathRisk } from './audit-paths';
+
 // First match wins. Critical: money, identity data, sign-in security, the contracts and the platform mode, blocking people.
 const RULES: [string, Risk][] = [
   ['admin.write', 'info'],
@@ -33,26 +35,35 @@ export function actorOf(r: AuditRow): string {
   return (r.action === 'admin.write' ? text(d.name) || text(d.actor) : text(d.by) || text(d.actor)).slice(0, 60);
 }
 
+/** A recorded change (admin.write) is as risky as the route it went through; any other row by its action. */
+export function riskOfRow(r: AuditRow): Risk {
+  return r.action === 'admin.write' ? pathRisk(r.detail?.path) : riskOf(r.action);
+}
+/** What the action filter picks: a recorded change is told apart by its route, the rest by their action. */
+export function actionKeyOf(r: AuditRow): string {
+  return r.action === 'admin.write' ? `admin.write:${pathKey(r.detail?.path) || 'other'}` : r.action;
+}
+
 export const actorsOf = (rows: AuditRow[]): string[] => [...new Set(rows.map(actorOf).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 export type AuditFilter = { risk: string; action: string; actor: string; q: string };
 
 /** `label` is the readable name of the action in the shown language, so a word typed in the search box finds it. */
-export function filterAudit(rows: AuditRow[], f: AuditFilter, label: (action: string) => string = (a) => a): AuditRow[] {
+export function filterAudit(rows: AuditRow[], f: AuditFilter, label: (action: string) => string = (a) => a, rowLabel?: (r: AuditRow) => string): AuditRow[] {
   const q = f.q.trim().toLowerCase().slice(0, 80);
   return rows.filter((r) =>
-    (f.risk === 'all' || riskOf(r.action) === f.risk) &&
-    (f.action === 'all' || r.action === f.action) &&
+    (f.risk === 'all' || riskOfRow(r) === f.risk) &&
+    (f.action === 'all' || actionKeyOf(r) === f.action) &&
     (f.actor === 'all' || actorOf(r) === f.actor) &&
-    (!q || `${r.action} ${label(r.action)} ${actorOf(r)} ${JSON.stringify(r.detail ?? {})}`.toLowerCase().includes(q)));
+    (!q || `${r.action} ${label(r.action)} ${rowLabel ? rowLabel(r) : ''} ${actorOf(r)} ${JSON.stringify(r.detail ?? {})}`.toLowerCase().includes(q)));
 }
 
 export type AuditStats = { total: number; critical: number; important: number; actors: number; signIns: number; failedSignIns: number };
 export function auditStats(rows: AuditRow[]): AuditStats {
   return {
     total: rows.length,
-    critical: rows.filter((r) => riskOf(r.action) === 'critical').length,
-    important: rows.filter((r) => riskOf(r.action) === 'important').length,
+    critical: rows.filter((r) => riskOfRow(r) === 'critical').length,
+    important: rows.filter((r) => riskOfRow(r) === 'important').length,
     actors: actorsOf(rows).length,
     signIns: rows.filter((r) => r.action === 'admin.login').length,
     failedSignIns: rows.filter((r) => r.action === 'admin.login.badcode' || r.action === 'admin.login.suspended').length,

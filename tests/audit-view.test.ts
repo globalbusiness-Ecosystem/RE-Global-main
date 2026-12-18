@@ -32,14 +32,14 @@ describe('who, filters, numbers and days', () => {
   });
   it('filters by importance, person, action and a word (also a word of the readable name)', () => {
     const f = { risk: 'all', action: 'all', actor: 'all', q: '' };
-    expect(filterAudit(rows, { ...f, risk: 'critical' }).map((r) => r.id)).toEqual(['2', '3', '5']);
+    expect(filterAudit(rows, { ...f, risk: 'critical' }).map((r) => r.id)).toEqual(['1', '2', '3', '5']);
     expect(filterAudit(rows, { ...f, actor: 'Sara' }).map((r) => r.id)).toEqual(['1']);
     expect(filterAudit(rows, { ...f, action: 'admin.login' }).map((r) => r.id)).toEqual(['4']);
     expect(filterAudit(rows, { ...f, q: ' PAYOUTS ' }).map((r) => r.id)).toEqual(['1']);
     expect(filterAudit(rows, { ...f, q: 'مدفوع' }, (a) => auditLabel(a)).map((r) => r.id)).toEqual(['2']);
   });
   it('counts what matters on top', () => {
-    expect(auditStats(rows)).toEqual({ total: 5, critical: 3, important: 1, actors: 2, signIns: 1, failedSignIns: 1 });
+    expect(auditStats(rows)).toEqual({ total: 5, critical: 4, important: 1, actors: 2, signIns: 1, failedSignIns: 1 });
   });
   it('cuts the list into days in the viewer\'s own time zone, keeping the order', () => {
     expect(dayKey('2026-12-16T23:30:00Z', 120)).toBe('2026-12-17'); expect(dayKey('2026-12-16T23:30:00Z', 0)).toBe('2026-12-16'); expect(dayKey(null, 0)).toBe('');
@@ -63,7 +63,7 @@ describe('every action the server records has a name in the log', () => {
     expect(hasAuditLabel('totally.unknown')).toBe(false);
   });
   it('a recorded write shows the person, the role and the route, without the api prefix', () => {
-    expect(auditSummary('admin.write', { name: 'Sara', actor: 's1', role: 'finance', method: 'POST', path: '/api/admin/payouts' }, 'en')).toBe('Sara (finance) · POST payouts');
+    expect(auditSummary('admin.write', { name: 'Sara', actor: 's1', role: 'finance', method: 'POST', path: '/api/admin/payouts' }, 'en')).toBe('Sara (finance)');
   });
 });
 
