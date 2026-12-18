@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { assetOfName, partiesOfNative, walletsToCheck } from '@/lib/deal-wallets';
+import { assetOfName, isOpenState, partiesOfNative, walletsToCheck } from '@/lib/deal-wallets';
 import { RECON } from '@/lib/admin-panels-i18n';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -55,5 +55,17 @@ describe('the deal check only reads', () => {
   it('the check reads each wallet up to three times before giving up', () => {
     const s = read('lib/wallet-ready-server.ts');
     expect(s).toContain('attempt <= 3'); expect(s).toContain("return 'error'");
+  });
+});
+
+describe('only a deal that can still pay is checked', () => {
+  it('created, funded and disputed are open; every other state is closed', () => {
+    for (const x of ['Created', 'Funded', 'Disputed']) expect(isOpenState(x), x).toBe(true);
+    for (const x of ['Completed', 'Refunded', 'Resolved', 'Expired', 'Cancelled', '', 'unknown']) expect(isOpenState(x), x).toBe(false);
+  });
+  it('the route skips a closed deal and the screen says why', () => {
+    expect(read('app/api/admin/deal-reconcile/route.ts')).toContain("state: 'closed'");
+    const c = read('components/admin/deal-reconcile-panel.tsx');
+    expect(c).toContain("state === 'closed'"); expect(c).toContain("t('w_closed')");
   });
 });

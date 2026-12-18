@@ -15,6 +15,9 @@ export function partiesOfNative(native: unknown): Parties | null {
   return payees.length ? { token: str(o.token), feeTo: str(o.fee_to), payees } : null;
 }
 
+/** A deal that can still pay someone: created, funded or in a dispute. Once it is closed (completed, refunded, resolved, expired, cancelled) nothing is paid any more. */
+export const isOpenState = (state: string): boolean => state === 'Created' || state === 'Funded' || state === 'Disputed';
+
 /** The classic wallets to check: the payees, then the fee address, without repeats, at most ten. */
 export function walletsToCheck(p: Parties): string[] {
   return [...new Set([...p.payees, p.feeTo].filter((a) => /^G[A-Z2-7]{55}$/.test(a)))].slice(0, 10);

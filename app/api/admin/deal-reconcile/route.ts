@@ -4,7 +4,7 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { isPlatformId } from '@/lib/onchain-link';
 import { chainFindings, dbFindings, orphanRefs } from '@/lib/deal-snapshot';
 import { loadTies, readDeal } from '@/lib/deal-reconcile-server';
-import { walletsToCheck } from '@/lib/deal-wallets';
+import { isOpenState, walletsToCheck } from '@/lib/deal-wallets';
 import { readAssetOf } from '@/lib/token-asset-server';
 import { readWallets } from '@/lib/wallet-ready-server';
 import { summarize } from '@/lib/wallet-ready';
@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
     const snapshot = s ? { state: s.state, price: s.price.toString(), deadline: s.deadline, disputedAt: s.disputedAt, payees: s.payees, feeBps: s.feeBps, milestones: s.milestones.map((m) => ({ amount: m.amount.toString(), state: m.state })) } : null;
     // Can every wallet this deal pays receive its token? A wallet without a trustline would break every split to it. Read only.
     let wallets: Record<string, unknown> | null = null;
-    if (c.parties) {
+    if (c.parties && c.snapshot && !isOpenState(c.snapshot.state)) wallets = { state: 'closed' };
+    else if (c.parties) {
       const list = walletsToCheck(c.parties);
       const a = await readAssetOf(c.parties.token);
       if (a.read !== 'ok' || a.asset === null) wallets = { state: 'unreadable' };

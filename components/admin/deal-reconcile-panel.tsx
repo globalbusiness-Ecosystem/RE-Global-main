@@ -12,7 +12,7 @@ import type { Row as WalletRow, Summary as WalletSummary } from '@/lib/wallet-re
 type Key = keyof typeof RECON & string;
 type Row = { platformId: string; contractId: string; dealId: string; propertyTitle: string; status: string; findings: Finding[] };
 type Orphan = { id: string; platformContractId: string; contractId: string; dealId: string };
-type Wallets = { state: 'checked' | 'not_needed' | 'unreadable'; rows?: WalletRow[]; summary?: WalletSummary };
+type Wallets = { state: 'checked' | 'not_needed' | 'closed' | 'unreadable'; rows?: WalletRow[]; summary?: WalletSummary };
 type Checked = { read: string; findings: Finding[]; snapshot: { state: DealState; price: string; deadline: number } | null; wallets?: Wallets | null };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
 const TONE = { bad: 'red', warn: 'gold', info: 'gray' } as const;
@@ -81,6 +81,7 @@ export default function DealReconcilePanel({ onUnauthorized }: { onUnauthorized:
                     </div>
                   ))}
                 {c?.wallets?.state === 'unreadable' && <p className="mb-1"><Badge tone="gold">{t('w_unread')}</Badge></p>}
+                {c?.wallets?.state === 'closed' && <p className="mb-1 text-muted-foreground">{t('w_closed')}</p>}
                 {c?.wallets?.state === 'not_needed' && <p className="mb-1 text-muted-foreground">{t('w_na')}</p>}
                 <Btn small kind="ghost" onClick={() => run([r.platformId])} disabled={busy !== ''}>{busy === r.platformId ? t('checking') : t('checkOne')}</Btn>
               </li>

@@ -2380,6 +2380,7 @@ export const RECON = {
   w_bad: { ar: '{n} محفظة مش هتقدر تستلم: أي تقسيم ليها هيفشل', en: '{n} wallets cannot receive: any split to them would fail' },
   w_unread: { ar: 'محافظ الصفقة ما اتفحصتش (الشبكة ما ردّتش). أعد الفحص.', en: 'The deal wallets were not checked (the network did not answer). Check again.' },
   w_na: { ar: 'مفيش محافظ كلاسيك محتاجة trustline في الصفقة دي', en: 'No classic wallet in this deal needs a trustline' },
+  w_closed: { ar: 'الصفقة مقفولة: مفيش دفع جاي، فالمحافظ مش بتتفحص', en: 'The deal is closed: nothing more is paid, so its wallets are not checked' },
 } as const satisfies Record<string, Bi>;
 
 export const TTLP = {
