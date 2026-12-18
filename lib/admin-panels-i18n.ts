@@ -1627,6 +1627,37 @@ export const ADMUI = {
   idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
 } as const satisfies Record<string, Bi>;
 
+export const WALR = {
+  title: { ar: 'جاهزية المحافظ لاستلام التوكن', en: 'Can the wallets receive the token' },
+  intro: { ar: 'الصفقة بتدفع للمستفيدين ولمحفظة الرسوم بتحويل لكل واحد، والمحفظة من غير trustline للتوكن ما تقدرش تستلم. محفظة واحدة كده بتعطّل أي تقسيم ليها (الإفراج والحكم والتقسيم بعد 60 يوم). افحص كل المحافظ قبل إنشاء الصفقة. القراءة من الشبكة بس، ومفيش مفتاح ولا إرسال.', en: 'A deal pays each payee and the fee wallet with one transfer, and a wallet without a trustline for the token cannot receive it. One such wallet breaks every split to it (release, resolution and the 60-day expiry). Check every wallet before the deal is made. This only reads the network: no key, nothing is sent.' },
+  code: { ar: 'رمز التوكن (مثلا TREH)', en: 'Token code (e.g. TREH)' },
+  issuer: { ar: 'عنوان الجهة المصدرة (G…)', en: 'Issuer address (G…)' },
+  addresses: { ar: 'عناوين المحافظ: المستفيدين ومحفظة الرسوم (واحد في كل سطر، لحد 10)', en: 'Wallet addresses: payees and the fee wallet (one per line, up to 10)' },
+  check: { ar: 'افحص المحافظ', en: 'Check the wallets' },
+  checking: { ar: 'بيفحص…', en: 'Checking…' },
+  badInput: { ar: 'فيه عناوين مش صحيحة أو زيادة عن 10: {n}', en: 'Some addresses are not valid or beyond 10: {n}' },
+  needAll: { ar: 'اكتب الرمز وعنوان الجهة المصدرة وعنوان واحد على الأقل.', en: 'Enter the code, the issuer and at least one address.' },
+  allOk: { ar: 'كل المحافظ ({n}) تقدر تستلم التوكن.', en: 'All {n} wallets can receive the token.' },
+  someBad: { ar: '{n} محفظة مش هتقدر تستلم، وأي صفقة فيها هتتعلق. صلّح الأول قبل الإنشاء.', en: '{n} wallets cannot receive, and any deal that includes them would get stuck. Fix them before creating the deal.' },
+  someUnread: { ar: '{n} محفظة ما اتقرتش من الشبكة. حاول تاني، ومتعتبرهاش سليمة.', en: '{n} wallets could not be read from the network. Try again, and do not count them as fine.' },
+  v_ok: { ar: 'جاهزة', en: 'Ready' },
+  v_issuer: { ar: 'الجهة المصدرة', en: 'Issuer' },
+  v_no_account: { ar: 'مش موجودة', en: 'Not on the network' },
+  v_no_trustline: { ar: 'من غير trustline', en: 'No trustline' },
+  v_not_authorized: { ar: 'مش مصرّح لها', en: 'Not authorized' },
+  v_unreadable: { ar: 'ما اتقرتش', en: 'Could not read' },
+  h_issuer: { ar: 'تستلم أي مبلغ (بيتحرق)، ومش بتعطّل.', en: 'It receives any amount (it is burnt) and never blocks.' },
+  h_no_account: { ar: 'الحساب مش موجود على الشبكة: لازم يتفعّل بـ Pi الأول.', en: 'The account does not exist yet: it must be funded with Pi first.' },
+  h_no_trustline: { ar: 'صاحب المحفظة يفتح الـ trustline بمفتاحه بالأمر ده:', en: 'The wallet owner opens the trustline with their own key using this command:' },
+  h_not_authorized: { ar: 'الجهة المصدرة لازم تصرّح للمحفظة بالتوكن.', en: 'The issuer must authorize the wallet for the token.' },
+  h_unreadable: { ar: 'الشبكة ما ردّتش. أعد الفحص.', en: 'The network did not answer. Check again.' },
+  balance: { ar: 'الرصيد: {b}', en: 'Balance: {b}' },
+  lowPi: { ar: 'Pi قليل ({p}): مش كفاية لرسوم التوقيع', en: 'Low Pi ({p}): not enough for signing fees' },
+  copy: { ar: 'انسخ الأمر', en: 'Copy command' },
+  copied: { ar: 'اتنسخ', en: 'Copied' },
+  tabLabel: { ar: 'جاهزية المحافظ', en: 'Wallet readiness' },
+} as const satisfies Record<string, Bi>;
+
 export const AUDV = {
   p1: { ar: 'آخر 24 ساعة', en: 'Last 24 hours' },
   p7: { ar: 'آخر 7 أيام', en: 'Last 7 days' },

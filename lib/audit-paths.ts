@@ -75,6 +75,7 @@ const PATHS: Record<string, Entry> = {
   'upload-image': ['رفع صورة', 'Image upload', 'info'],
   users: ['المستخدمون', 'Users', 'critical'],
   'video-upload-url': ['رفع فيديو', 'Video upload', 'info'],
+  'wallet-readiness': ['فحص جاهزية المحافظ', 'Wallet readiness check', 'info'],
   'wallet-blocklist': ['المحافظ المحظورة', 'Blocked wallets', 'critical'],
 };
 
