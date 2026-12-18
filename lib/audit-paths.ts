@@ -20,6 +20,7 @@ const PATHS: Record<string, Entry> = {
   'compliance-register': ['سجل الامتثال', 'Compliance register', 'important'],
   content: ['المحتوى', 'Content', 'info'],
   'contract-paused': ['إيقاف عقد الضمان', 'Escrow contract pause', 'critical'],
+  'contract-record': ['سجل بيانات العقد', 'Contract record', 'info'],
   'contract-settings': ['إعدادات عقد الضمان', 'Escrow contract settings', 'critical'],
   'contract-terms': ['شروط العقد', 'Contract terms', 'important'],
   'contracts/anchor': ['تثبيت العقد', 'Contract anchor', 'critical'],

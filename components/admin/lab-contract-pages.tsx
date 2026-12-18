@@ -8,6 +8,7 @@ import { catalog, statuses } from '@/lib/security-lab';
 import { adminApi, UnauthorizedError, Badge, Btn, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
+import ContractRecordCard from './contract-record-card';
 
 type Row = DeployedContract & { addedAt: string; addedBy: string; updatedAt?: string; updatedBy?: string };
 type Key = keyof typeof LABC & string;
@@ -163,5 +164,10 @@ export function ContractLabPage({ contractId, onUnauthorized }: { contractId: st
   }, []);
   const st = useMemo(() => statuses(cat, lab?.report ?? null), [cat, lab]);
   if (!lab) return <p className="text-sm text-muted-foreground" role="status">…</p>;
-  return <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />;
+  return (
+    <div className="space-y-4">
+      <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />
+      <ContractRecordCard contractId={contractId} onUnauthorized={onUnauthorized} />
+    </div>
+  );
 }

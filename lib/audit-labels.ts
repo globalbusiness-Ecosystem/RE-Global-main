@@ -52,6 +52,7 @@ const EXTRA: [string, string, string][] = [
   ['compliance.request.create', 'تسجيل طلب في سجل الامتثال', 'Request logged in the compliance register'],
   ['contracts.anchor', 'تثبيت عقد على الشبكة', 'Contract anchored on the network'],
   ['dealbinding.bind', 'ربط صفقة بعقار', 'Deal linked to a property'],
+  ['contractrecord.save', 'حفظ لقطة لبيانات عقد', 'Contract record saved'],
   ['deployedcontracts.add', 'تسجيل عقد جديد', 'Contract registered'],
   ['deployedcontracts.arbiters', 'تحديث محكّمي عقد', 'Contract arbiters updated'],
   ['deployedcontracts.hash', 'تحديث بصمة عقد', 'Contract hash updated'],

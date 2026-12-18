@@ -1627,6 +1627,26 @@ export const ADMUI = {
   idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
 } as const satisfies Record<string, Bi>;
 
+export const CREC = {
+  title: { ar: 'سجل بيانات العقد', en: 'Contract record' },
+  intro: { ar: 'لقطة كاملة بتاريخ لبيانات العقد: إعداداته والمحكّمين وصلاحية التخزين وحدود التوكن، وكل صفقاته بشروطها وأطرافها ومراحلها وحالتها. اللقطة بتتحفظ عندنا وتتحمّل في أي وقت. القراءة من الشبكة بس، ومفيش مفتاح ولا إرسال.', en: 'A dated, complete snapshot of the contract: its settings, arbiters, storage lifetime and token limits, and every deal with its terms, parties, milestones and state. A snapshot is kept here and can be downloaded at any time. It only reads the network: no key, nothing is sent.' },
+  save: { ar: 'احفظ لقطة الآن', en: 'Save a snapshot now' },
+  saving: { ar: 'بيقرا ويحفظ…', en: 'Reading and saving…' },
+  saved: { ar: 'اتحفظت لقطة: {n} صفقة', en: 'Snapshot saved: {n} deals' },
+  dlJson: { ar: 'تحميل JSON', en: 'Download JSON' },
+  dlCsv: { ar: 'تحميل الصفقات CSV', en: 'Download deals CSV' },
+  liveJson: { ar: 'حمّل الحالة الحالية (JSON)', en: 'Download the current state (JSON)' },
+  liveCsv: { ar: 'حمّل الحالة الحالية (CSV الصفقات)', en: 'Download the current state (deals CSV)' },
+  working: { ar: 'بيقرا من الشبكة…', en: 'Reading the network…' },
+  history: { ar: 'اللقطات المحفوظة', en: 'Saved snapshots' },
+  none: { ar: 'مفيش لقطات محفوظة لسه.', en: 'No snapshots saved yet.' },
+  line: { ar: '{d} صفقة · {o} مفتوحة', en: '{d} deals · {o} open' },
+  by: { ar: 'بواسطة {a}', en: 'by {a}' },
+  unreadable: { ar: 'العقد ما اتقراش من الشبكة بالكامل. اللقطة فيها اللي اتقرا بس.', en: 'The contract could not be fully read from the network. The record holds only what was read.' },
+  truncated: { ar: 'فيه صفقات أكتر من 200: اللقطة فيها أول 200.', en: 'There are more than 200 deals: the record holds the first 200.' },
+  error: { ar: 'حصل خطأ', en: 'Something went wrong' },
+} as const satisfies Record<string, Bi>;
+
 export const WALR = {
   title: { ar: 'جاهزية المحافظ لاستلام التوكن', en: 'Can the wallets receive the token' },
   intro: { ar: 'الصفقة بتدفع للمستفيدين ولمحفظة الرسوم بتحويل لكل واحد، والمحفظة من غير trustline للتوكن ما تقدرش تستلم. محفظة واحدة كده بتعطّل أي تقسيم ليها (الإفراج والحكم والتقسيم بعد 60 يوم). افحص كل المحافظ قبل إنشاء الصفقة. القراءة من الشبكة بس، ومفيش مفتاح ولا إرسال.', en: 'A deal pays each payee and the fee wallet with one transfer, and a wallet without a trustline for the token cannot receive it. One such wallet breaks every split to it (release, resolution and the 60-day expiry). Check every wallet before the deal is made. This only reads the network: no key, nothing is sent.' },
