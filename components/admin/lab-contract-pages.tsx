@@ -9,6 +9,7 @@ import { adminApi, UnauthorizedError, Badge, Btn, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
 import ContractRecordCard from './contract-record-card';
+import ArbiterSignCard from './arbiter-sign-card';
 import DealJourneyCard from './deal-journey-card';
 import TxBuildCard from './tx-build-card';
 import TxSubmitCard from './tx-submit-card';
@@ -172,6 +173,7 @@ export function ContractLabPage({ contractId, onUnauthorized }: { contractId: st
       <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />
       <DealJourneyCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <TxBuildCard contractId={contractId} onUnauthorized={onUnauthorized} />
+      <ArbiterSignCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <TxSubmitCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <ContractRecordCard contractId={contractId} onUnauthorized={onUnauthorized} />
     </div>

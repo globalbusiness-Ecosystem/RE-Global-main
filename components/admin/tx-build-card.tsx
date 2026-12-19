@@ -5,7 +5,7 @@ import { adminApi, UnauthorizedError, Btn, Card, inputCls, fmtDate } from './adm
 import { useLabels } from './admin-lang';
 import { TXB } from '@/lib/admin-panels-i18n';
 import { STEPS, STEP_IDS, isStepId, type FieldKind, type StepId } from '@/lib/tx-steps';
-import { PREFILL_EVENT } from '@/lib/tx-prefill';
+import { ARBITER_REQUEST_EVENT, PREFILL_EVENT } from '@/lib/tx-prefill';
 import { downloadFile } from '@/lib/file-download';
 import { fmtNum } from '@/lib/lab-overview';
 
@@ -49,6 +49,17 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
       const d = await adminApi<{ result: Result }>('/api/admin/tx-build', { method: 'POST', body: JSON.stringify({ contractId, step, source, input }) });
       setRes(d.result);
     } catch (e) { if (e instanceof UnauthorizedError) onUnauthorized(); else setMsg('❌ ' + (e instanceof Error ? e.message : '')); } finally { setBusy(false); }
+  };
+  const [arbBusy, setArbBusy] = useState(false);
+  const [arbMsg, setArbMsg] = useState('');
+  // Builds the request file the arbiters sign (it holds nothing private) and hands it to the signing card below.
+  const prepareArbiters = async () => {
+    setArbBusy(true); setArbMsg('');
+    try {
+      const d = await adminApi<{ result: { ok: boolean; error?: string; request?: unknown } }>('/api/admin/arbiter-request', { method: 'POST', body: JSON.stringify({ action: 'prepare', contractId, step, source, input }) });
+      if (d.result.ok && d.result.request) { window.dispatchEvent(new CustomEvent(ARBITER_REQUEST_EVENT, { detail: { request: d.result.request } })); setArbMsg(t('arbDone')); }
+      else setArbMsg(d.result.error === 'no_auth_needed' ? t('arbNone') : t('arbFail'));
+    } catch (e) { if (e instanceof UnauthorizedError) onUnauthorized(); else setArbMsg(t('arbFail')); } finally { setArbBusy(false); }
   };
   const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setCopied(true); } catch { setCopied(false); } };
 
@@ -97,7 +108,7 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
         <div className="mt-3 space-y-2 rounded-xl border border-green-500/40 p-3 text-xs" role="status">
           <p className="font-bold text-green-600">{t('okTitle')}</p>
           <p className="text-muted-foreground">{t('fee', { n: fmtNum(Number(res.fee), lang) })} · {t('valid', { t: fmtDate(res.expiresAt, lang) })}</p>
-          {res.needsAuth.length > 0 && <div><p className="font-semibold">{t('needsAuth', { a: res.needsAuth.join(', ') })}</p><p className="text-muted-foreground">{t('authNote')}</p></div>}
+          {res.needsAuth.length > 0 && <div><p className="font-semibold">{t('needsAuth', { a: res.needsAuth.join(', ') })}</p><p className="text-muted-foreground">{t('authNote')}</p><div className="mt-2"><Btn small onClick={prepareArbiters} disabled={arbBusy}>{arbBusy ? t('arbBusy') : t('arbBtn')}</Btn></div>{arbMsg && <p className="mt-1" role="status">{arbMsg}</p>}</div>}
           <p className="font-semibold">{t('xdr')}</p>
           <textarea readOnly aria-label={t('xdr')} className={inputCls + ' font-mono'} dir="ltr" rows={4} value={res.xdr} onFocus={(e) => e.currentTarget.select()} />
           <div className="flex flex-wrap gap-2">
