@@ -9,6 +9,7 @@ import { adminApi, UnauthorizedError, Badge, Btn, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
 import ContractRecordCard from './contract-record-card';
+import TxBuildCard from './tx-build-card';
 
 type Row = DeployedContract & { addedAt: string; addedBy: string; updatedAt?: string; updatedBy?: string };
 type Key = keyof typeof LABC & string;
@@ -167,6 +168,7 @@ export function ContractLabPage({ contractId, onUnauthorized }: { contractId: st
   return (
     <div className="space-y-4">
       <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />
+      <TxBuildCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <ContractRecordCard contractId={contractId} onUnauthorized={onUnauthorized} />
     </div>
   );

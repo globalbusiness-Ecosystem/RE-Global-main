@@ -21,6 +21,7 @@ const PATHS: Record<string, Entry> = {
   content: ['المحتوى', 'Content', 'info'],
   'contract-paused': ['إيقاف عقد الضمان', 'Escrow contract pause', 'critical'],
   'contract-record': ['سجل بيانات العقد', 'Contract record', 'info'],
+  'tx-build': ['تجهيز معاملة للتوقيع (محاكاة فقط)', 'Prepare a transaction for signing (simulation only)', 'info'],
   'contract-settings': ['إعدادات عقد الضمان', 'Escrow contract settings', 'critical'],
   'contract-terms': ['شروط العقد', 'Contract terms', 'important'],
   'contracts/anchor': ['تثبيت العقد', 'Contract anchor', 'critical'],
