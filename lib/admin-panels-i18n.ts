@@ -1731,6 +1731,12 @@ export const JRN = {
   act_expire: { ar: 'إنهاء النزاع بعد 60 يوم (نص ونص)', en: 'End the dispute after 60 days (half and half)' },
   availableFrom: { ar: 'متاحة من {d}', en: 'available from {d}' },
   prepare: { ar: 'جهّز', en: 'Prepare' },
+  run: { ar: 'جهّز ووقّع بمحفظتي', en: 'Prepare and sign with my wallet' },
+  running: { ar: 'بيجهّز ويستنى المحفظة…', en: 'Preparing and waiting for the wallet…' },
+  runFailed: { ar: 'مقدرناش نجهّز الخطوة دي. جرّب «جهّز» وبص على السبب في النموذج تحت.', en: 'This step could not be prepared. Try "Prepare" and read the reason in the form below.' },
+  runRefused: { ar: 'العقد رفض الخطوة دي في المحاكاة، فمش هتتوقّع. جرّب «جهّز» وشوف السبب.', en: 'The contract refused this step in the simulation, so it will not be signed. Try "Prepare" to see why.' },
+  runNeedsAuth: { ar: 'الخطوة دي محتاجة توقيعات تانية (المحكّمين). استخدم «جهّز» وكارت توقيعات المحكّمين.', en: 'This step needs other signatures (the arbiters). Use "Prepare" and the arbiter signatures card.' },
+  runSigned: { ar: 'اتوقّعت. اتفحصت في كارت الإرسال تحت، وراجعها وابعتها من هناك.', en: 'Signed. It was checked in the send card below: review it and send it from there.' },
 } as const satisfies Record<string, Bi>;
 
 export const TXS = {

@@ -6,6 +6,8 @@ import { useLabels } from './admin-lang';
 import { JRN } from '@/lib/admin-panels-i18n';
 import { journeyOf, type Role } from '@/lib/deal-journey';
 import { PREFILL_EVENT } from '@/lib/tx-prefill';
+import { useWallet } from './wallet-bar';
+import DealRunButton from './deal-run-button';
 import type { ContractRecord, DealRecord } from '@/lib/contract-record';
 import { fmtNum } from '@/lib/lab-overview';
 
@@ -16,6 +18,7 @@ const stateTone = (s: string) => (s === 'Completed' || s === 'Resolved' ? 'green
 // It only reads the network. It holds no key and sends nothing.
 export default function DealJourneyCard({ contractId, onUnauthorized }: { contractId: string; onUnauthorized: () => void }) {
   const { lang, t } = useLabels(JRN);
+  const wallet = useWallet();
   const [rec, setRec] = useState<ContractRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState('');
@@ -77,6 +80,7 @@ export default function DealJourneyCard({ contractId, onUnauthorized }: { contra
                   <li key={i} className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-2">
                     <span className="min-w-0 flex-1"><b>{t(`act_${a.why}` as never, { n: fmtNum(a.milestone ?? 0, lang) })}</b>
                       <span className="block text-muted-foreground">{roleName(a.role)}{a.who ? ` · ${short(a.who)}` : ''}</span></span>
+                    {wallet.status === 'connected' && (a.role === 'anyone' || (a.who !== '' && a.who === wallet.address)) && <DealRunButton contractId={contractId} step={a.step} input={a.input} onUnauthorized={onUnauthorized} />}
                     <Btn small kind="ghost" onClick={() => prepare(a.step, a.input, a.who)}>{t('prepare')}</Btn>
                   </li>
                 ))}
