@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, inputCls, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { TXB } from '@/lib/admin-panels-i18n';
-import { STEPS, STEP_IDS, type FieldKind, type StepId } from '@/lib/tx-steps';
+import { STEPS, STEP_IDS, isStepId, type FieldKind, type StepId } from '@/lib/tx-steps';
+import { PREFILL_EVENT } from '@/lib/tx-prefill';
 import { downloadFile } from '@/lib/file-download';
 import { fmtNum } from '@/lib/lab-overview';
 
@@ -26,6 +27,20 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState('');
 
+  // The deal screen fills the form with the step, its values and the signing wallet (only text fields; nothing is built or sent until the button is pressed).
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail as { step?: unknown; input?: Record<string, unknown>; source?: unknown } | undefined;
+      if (!d || !isStepId(d.step)) return;
+      const next: Record<string, string> = {};
+      for (const f of STEPS[d.step].fields) { const v = d.input?.[f.key]; if (typeof v === 'string') next[f.key] = v; }
+      setStep(d.step); setInput(next); setRes(null); setMsg('');
+      if (typeof d.source === 'string') setSource(d.source);
+    };
+    window.addEventListener(PREFILL_EVENT, on);
+    return () => window.removeEventListener(PREFILL_EVENT, on);
+  }, []);
+
   const def = STEPS[step];
   const errOf = (k: string) => (res && !res.ok ? res.errors?.find((e) => e.key === k)?.code : undefined);
   const build = async () => {
@@ -39,6 +54,7 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
 
   const sourceErr = errOf('source');
   return (
+    <div id="tx-build-card">
     <Card title={t('title')}>
       <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
       <label className="mb-3 block text-xs font-semibold">{t('step')}
@@ -95,5 +111,6 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
         </div>
       )}
     </Card>
+    </div>
   );
 }
