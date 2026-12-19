@@ -5,6 +5,7 @@ import { adminApi, UnauthorizedError, Btn, Card, Badge, inputCls, fmtDate } from
 import { useLabels } from './admin-lang';
 import { TXS } from '@/lib/admin-panels-i18n';
 import { isFinalStatus, type Inspected } from '@/lib/tx-inspect';
+import { SIGNED_TX_EVENT } from '@/lib/tx-prefill';
 import { fmtNum } from '@/lib/lab-overview';
 
 type Rec = { hash: string; fn: string; source: string; by: string; at: string; status: string; ledger: number | null; error: string };
@@ -39,11 +40,11 @@ export default function TxSubmitCard({ contractId, onUnauthorized }: { contractI
     } catch (e) { fail(e); }
   }, [fail, load]);
 
-  const run = async (action: 'inspect' | 'send') => {
+  const run = async (action: 'inspect' | 'send', override?: string) => {
     setBusy(true); setMsg(''); setAsking(false);
     if (action === 'inspect') setOut(null);
     try {
-      const d = await adminApi<{ result: Out }>('/api/admin/tx-submit', { method: 'POST', body: JSON.stringify({ action, contractId, xdr: text }) });
+      const d = await adminApi<{ result: Out }>('/api/admin/tx-submit', { method: 'POST', body: JSON.stringify({ action, contractId, xdr: override ?? text }) });
       setOut(d.result);
       if (action === 'send' && d.result.sent && d.result.record) {
         const h = d.result.record.hash;
@@ -55,10 +56,24 @@ export default function TxSubmitCard({ contractId, onUnauthorized }: { contractI
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
+  // A signature made in the browser wallet lands here: the box fills and the transaction is checked at once (it is sent only after the two confirmations below).
+  useEffect(() => {
+    const on = (e: Event) => {
+      const x = ((e as CustomEvent).detail as { xdr?: unknown } | undefined)?.xdr;
+      if (typeof x !== 'string' || !x) return;
+      setText(x); setAsking(false); void run('inspect', x);
+      document.getElementById('tx-submit-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.addEventListener(SIGNED_TX_EVENT, on);
+    return () => window.removeEventListener(SIGNED_TX_EVENT, on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const info = out?.info;
   const rec = out?.record;
   const outcome = out && out.checked && out.reason && !out.sent ? out.reason : '';
   return (
+    <div id="tx-submit-card">
     <Card title={t('title')}>
       <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
       <label className="block text-xs font-semibold">{t('paste')}
@@ -108,5 +123,6 @@ export default function TxSubmitCard({ contractId, onUnauthorized }: { contractI
         </ul>
       )}
     </Card>
+    </div>
   );
 }

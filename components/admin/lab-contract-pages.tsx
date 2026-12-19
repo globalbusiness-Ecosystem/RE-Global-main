@@ -10,6 +10,7 @@ import { useLabels } from './admin-lang';
 import { LABC } from '@/lib/admin-panels-i18n';
 import ContractRecordCard from './contract-record-card';
 import ArbiterSignCard from './arbiter-sign-card';
+import WalletBar from './wallet-bar';
 import DealJourneyCard from './deal-journey-card';
 import TxBuildCard from './tx-build-card';
 import TxSubmitCard from './tx-submit-card';
@@ -171,6 +172,7 @@ export function ContractLabPage({ contractId, onUnauthorized }: { contractId: st
   return (
     <div className="space-y-4">
       <LabContractPages report={lab.report} audit={lab.audit} cat={cat} st={st} onUnauthorized={onUnauthorized} only={contractId} />
+      <WalletBar />
       <DealJourneyCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <TxBuildCard contractId={contractId} onUnauthorized={onUnauthorized} />
       <ArbiterSignCard contractId={contractId} onUnauthorized={onUnauthorized} />

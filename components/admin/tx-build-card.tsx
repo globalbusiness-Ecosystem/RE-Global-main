@@ -5,7 +5,8 @@ import { adminApi, UnauthorizedError, Btn, Card, inputCls, fmtDate } from './adm
 import { useLabels } from './admin-lang';
 import { TXB } from '@/lib/admin-panels-i18n';
 import { STEPS, STEP_IDS, isStepId, type FieldKind, type StepId } from '@/lib/tx-steps';
-import { ARBITER_REQUEST_EVENT, PREFILL_EVENT } from '@/lib/tx-prefill';
+import { ARBITER_REQUEST_EVENT, PREFILL_EVENT, SIGNED_TX_EVENT } from '@/lib/tx-prefill';
+import WalletSignButton from './wallet-sign-button';
 import { downloadFile } from '@/lib/file-download';
 import { fmtNum } from '@/lib/lab-overview';
 
@@ -115,6 +116,7 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
             <Btn small kind="ghost" onClick={() => copy(res.xdr)}>{copied ? t('copied') : t('copy')}</Btn>
             <Btn small kind="ghost" onClick={() => downloadFile(`tx-${contractId.slice(0, 4)}-${res.fn}.xdr`, res.xdr, 'text/plain')}>{t('download')}</Btn>
           </div>
+          {res.needsAuth.length === 0 && <WalletSignButton xdr={res.xdr} address={source.trim()} onSigned={(x) => window.dispatchEvent(new CustomEvent(SIGNED_TX_EVENT, { detail: { xdr: x } }))} />}
           {res.needsAuth.length === 0 && (
             <div><p className="text-muted-foreground">{t('signHint')}</p>
               <pre className="overflow-auto rounded-lg bg-black/20 p-2" dir="ltr">{`stellar tx sign --sign-with-key <IDENTITY> --network-passphrase "Pi Testnet" < tx-${contractId.slice(0, 4)}-${res.fn}.xdr \\\n  | stellar tx send --network-passphrase "Pi Testnet" --rpc-url https://rpc.testnet.minepi.com`}</pre></div>

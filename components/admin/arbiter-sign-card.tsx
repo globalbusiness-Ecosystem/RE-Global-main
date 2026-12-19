@@ -4,8 +4,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { ASG } from '@/lib/admin-panels-i18n';
-import { arbiterCommands, parseJsonValues } from '@/lib/arbiter-request';
-import { ARBITER_REQUEST_EVENT } from '@/lib/tx-prefill';
+import { arbiterCommands, parseJsonValues } from '@/lib/arbiter-input';
+import { ARBITER_REQUEST_EVENT, SIGNED_TX_EVENT } from '@/lib/tx-prefill';
+import { readRequestLite, signRequestWithWallet } from '@/lib/wallet-adapter';
+import { walletApi } from '@/lib/wallet-store';
+import WalletSignButton from './wallet-sign-button';
+import { useWallet } from './wallet-bar';
+import { WLT } from '@/lib/admin-panels-i18n';
 import { downloadFile } from '@/lib/file-download';
 import { fmtNum } from '@/lib/lab-overview';
 
@@ -20,6 +25,9 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 // Collects the signatures the arbiters made on their own computers and prepares the transaction for the fee-paying wallet to sign. It holds no key and sends nothing.
 export default function ArbiterSignCard({ contractId, onUnauthorized }: { contractId: string; onUnauthorized: () => void }) {
   const { lang, t } = useLabels(ASG);
+  const { t: tw } = useLabels(WLT);
+  const wallet = useWallet();
+  const [walletMsg, setWalletMsg] = useState('');
   const [reqText, setReqText] = useState('');
   const [sigText, setSigText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +52,19 @@ export default function ArbiterSignCard({ contractId, onUnauthorized }: { contra
     return o && Array.isArray(o.needed) ? (o.needed as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 9) : [];
   }, [reqText]);
 
+  // The connected wallet signs ITS OWN authorisation entries of this request and the signature file is added to the box (the arbiter still approves in the wallet).
+  const signMine = async () => {
+    setWalletMsg('');
+    const api = walletApi();
+    const parsed = parseJsonValues(reqText);
+    if (wallet.status !== 'connected' || !api) { setWalletMsg(tw('connectFirst')); return; }
+    if (!parsed || parsed.length !== 1) { setWalletMsg(t('badJson')); return; }
+    let req;
+    try { req = readRequestLite(parsed[0]); } catch { setWalletMsg(t('badJson')); return; }
+    const r = await signRequestWithWallet(api, req, wallet.address);
+    if (!r.ok) { setWalletMsg(tw(`e_${r.reason}` as never)); return; }
+    setSigText((s) => (s.trim() ? s.trim() + '\n' : '') + JSON.stringify(r.file, null, 2) + '\n'); setRes(null); setWalletMsg(tw('signedAdded'));
+  };
   const copy = async (key: string, text: string) => { try { await navigator.clipboard.writeText(text); setCopied(key); } catch { setCopied(''); } };
   const merge = async () => {
     setMsg(''); setRes(null);
@@ -70,6 +91,8 @@ export default function ArbiterSignCard({ contractId, onUnauthorized }: { contra
               <Btn small kind="ghost" onClick={() => downloadFile('request.json', reqText, 'application/json')}>{t('download')}</Btn>
               <Btn small kind="ghost" onClick={() => copy('req', reqText)}>{copied === 'req' ? t('copied') : t('copy')}</Btn>
             </div>
+            {needed.includes(wallet.address) && <div><Btn small onClick={signMine}>{tw('sign')}</Btn></div>}
+            {walletMsg && <p role="status">{walletMsg}</p>}
             <p className="font-bold">{t('signers')} ({fmtNum(needed.length, lang)})</p>
             <p className="text-muted-foreground">{t('signersHint')}</p>
             <ul className="space-y-2">
@@ -109,6 +132,7 @@ export default function ArbiterSignCard({ contractId, onUnauthorized }: { contra
                   <Btn small kind="ghost" onClick={() => copy('xdr', res.xdr)}>{copied === 'xdr' ? t('copied') : t('copy')}</Btn>
                   <Btn small kind="ghost" onClick={() => downloadFile(`tx-${contractId.slice(0, 4)}-arbiters.xdr`, res.xdr, 'text/plain')}>{t('downloadTx')}</Btn>
                 </div>
+                <WalletSignButton xdr={res.xdr} address={String(((parseJsonValues(reqText) ?? [])[0] as { source?: unknown } | undefined)?.source ?? '')} onSigned={(x) => window.dispatchEvent(new CustomEvent(SIGNED_TX_EVENT, { detail: { xdr: x } }))} />
                 <p className="text-muted-foreground">{t('signHint')}</p>
                 <pre className="overflow-auto rounded-lg bg-black/20 p-2" dir="ltr">{`stellar tx sign --sign-with-key <FEE_PAYER_IDENTITY> --network-passphrase "Pi Testnet" < tx-${contractId.slice(0, 4)}-arbiters.xdr`}</pre>
               </div>

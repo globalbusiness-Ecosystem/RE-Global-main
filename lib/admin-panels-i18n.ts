@@ -1627,6 +1627,31 @@ export const ADMUI = {
   idle_stay: { ar: 'ابقَ متصل', en: 'Stay signed in' },
 } as const satisfies Record<string, Bi>;
 
+export const WLT = {
+  title: { ar: 'محفظة المتصفح (للتوقيع بدون أوامر)', en: 'Browser wallet (sign without commands)' },
+  intro: { ar: 'اربط محفظة Freighter عشان تقدر توقّع من الأزرار اللي في الكروت تحت. الموقع عمره ما بيشوف مفتاحك: المحفظة بتفتح نافذتها وتطلب موافقتك على كل توقيع. لو ما تحبش، الطريقة القديمة بالأوامر لسه شغالة.', en: 'Connect the Freighter wallet so you can sign from the buttons in the cards below. The site never sees your key: the wallet opens its own window and asks your approval for every signature. If you prefer, the command-line way still works.' },
+  connect: { ar: 'اربط محفظة Freighter', en: 'Connect Freighter' },
+  connecting: { ar: 'بيستنى موافقة المحفظة…', en: 'Waiting for the wallet…' },
+  connected: { ar: 'متصلة:', en: 'Connected:' },
+  disconnect: { ar: 'افصل', en: 'Disconnect' },
+  network: { ar: 'لازم تضيف شبكة Pi Testnet في Freighter كشبكة مخصصة (الـ passphrase: Pi Testnet، والـ RPC: https://rpc.testnet.minepi.com). محفظة على شبكة تانية بيترفض التوقيع قبل ما يبدأ.', en: 'Add Pi Testnet in Freighter as a custom network (passphrase: Pi Testnet, RPC: https://rpc.testnet.minepi.com). A wallet on another network is refused before anything is signed.' },
+  r_not_installed: { ar: 'مش لاقي إضافة Freighter في المتصفح. ثبّتها وحدّث الصفحة.', en: 'The Freighter extension was not found in this browser. Install it and reload.' },
+  r_denied: { ar: 'المحفظة رفضت أو اتقفلت النافذة.', en: 'The wallet refused, or its window was closed.' },
+  r_wrong_network: { ar: 'المحفظة على شبكة غير Pi Testnet. غيّر الشبكة جوه Freighter وحاول تاني.', en: 'The wallet is not on Pi Testnet. Switch the network inside Freighter and try again.' },
+  r_error: { ar: 'حصل خطأ في الاتصال بالمحفظة.', en: 'Something went wrong talking to the wallet.' },
+  sign: { ar: 'وقّع بمحفظتي', en: 'Sign with my wallet' },
+  signing: { ar: 'بيستنى المحفظة…', en: 'Waiting for the wallet…' },
+  connectFirst: { ar: 'اربط المحفظة الأول من كارت «محفظة المتصفح».', en: 'Connect the wallet first, in the "Browser wallet" card.' },
+  notThisWallet: { ar: 'المحفظة المتصلة مش هي المحفظة المطلوبة ({a}).', en: 'The connected wallet is not the required one ({a}).' },
+  e_denied: { ar: 'المحفظة رفضت التوقيع.', en: 'The wallet refused to sign.' },
+  e_wrong_network: { ar: 'المحفظة على شبكة غير Pi Testnet.', en: 'The wallet is not on Pi Testnet.' },
+  e_wrong_signer: { ar: 'اللي وقّع مش هو الحساب المطلوب.', en: 'The signer is not the requested account.' },
+  e_not_a_signer: { ar: 'المحفظة دي مش من الموقّعين المطلوبين.', en: 'This wallet is not one of the required signers.' },
+  e_error: { ar: 'حصل خطأ أثناء التوقيع.', en: 'Something went wrong while signing.' },
+  signedToSend: { ar: 'اتوقّعت. راجعها وابعتها من كارت «إرسال معاملة موقّعة» تحت.', en: 'Signed. Review it and send it from the "Send a signed transaction" card below.' },
+  signedAdded: { ar: 'اتوقّعت وأضفنا ملف التوقيع للخانة تحت.', en: 'Signed, and the signature file was added to the box below.' },
+} as const satisfies Record<string, Bi>;
+
 export const ASG = {
   title: { ar: 'توقيعات المحكّمين: تجميع وتجهيز المعاملة', en: 'Arbiter signatures: collect and prepare the transaction' },
   intro: { ar: 'لخطوات زي حكم النزاع وإيقاف الطوارئ، كل محكّم لازم يوقّع تفويضه من جهازه هو بمفتاحه هو. هنا بتاخد ملف الطلب (من غير أي سر) وتبعته لكل محكّم، وهو يوقّع ويرجّعلك ملف توقيعه. بعدها بتلصق الملفات، والنظام بيتأكد من كل توقيع، ولو الكل وقّع بيجهّز معاملة جديدة جاهزة لتوقيع المحفظة اللي بتدفع الرسوم. النظام ما بيوقّعش حاجة ومعندوش أي مفتاح.', en: 'For steps such as resolving a dispute or the emergency stop, each arbiter must sign his own authorisation on his own device with his own key. Here you take the request file (it holds no secret) and send it to each arbiter, who signs and returns his signature file. You then paste the files; the system verifies every signature and, once all have signed, prepares a fresh transaction for the fee-paying wallet to sign. The system signs nothing and holds no key.' },
