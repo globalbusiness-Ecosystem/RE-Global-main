@@ -75,6 +75,7 @@ const PATHS: Record<string, Entry> = {
   'token-state': ['حالة التوكن', 'Token state', 'critical'],
   tours: ['الجولات', 'Tours', 'info'],
   translate: ['الترجمة', 'Translation', 'info'],
+  'ttl-extend': ['تمديد صلاحية تخزين عقد بمحفظة', 'Extend a contract\'s storage lifetime with a wallet', 'critical'],
   ttl: ['صلاحية التخزين', 'Storage lifetime', 'important'],
   'upload-contract': ['رفع عقد', 'Contract upload', 'important'],
   'upload-image': ['رفع صورة', 'Image upload', 'info'],

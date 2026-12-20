@@ -6,6 +6,7 @@ import { validAlias } from '@/lib/escrow-config';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { TTLP } from '@/lib/admin-panels-i18n';
+import TtlExtendButton from './ttl-extend-button';
 
 type Key = keyof typeof TTLP & string;
 type Row = { contractId: string; kind: string; label: string };
@@ -89,6 +90,7 @@ export default function TtlPanel({ onUnauthorized }: { onUnauthorized: () => voi
                     <p className="mt-1 text-muted-foreground">{t('thenSend')}</p>
                   </div>
                 )}
+                {c && c.read === 'ok' && <TtlExtendButton contractId={r.contractId} onUnauthorized={onUnauthorized} onDone={() => void run([r.contractId])} />}
                 <div className="mt-2"><Btn small kind="ghost" onClick={() => run([r.contractId])} disabled={busy !== ''}>{busy === r.contractId ? t('checking') : t('checkOne')}</Btn></div>
               </li>
             );
