@@ -53,6 +53,7 @@ const EXTRA: [string, string, string][] = [
   ['contracts.anchor', 'تثبيت عقد على الشبكة', 'Contract anchored on the network'],
   ['dealbinding.bind', 'ربط صفقة بعقار', 'Deal linked to a property'],
   ['contractrecord.save', 'حفظ لقطة لبيانات عقد', 'Contract record saved'],
+  ['trustline.send', 'إرسال طلب trustline من محفظة', 'Trustline request sent from a wallet'],
   ['txsubmit.send', 'إرسال معاملة موقّعة للشبكة', 'Signed transaction sent'],
   ['deployedcontracts.add', 'تسجيل عقد جديد', 'Contract registered'],
   ['deployedcontracts.arbiters', 'تحديث محكّمي عقد', 'Contract arbiters updated'],

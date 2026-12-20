@@ -22,6 +22,7 @@ const PATHS: Record<string, Entry> = {
   'contract-paused': ['إيقاف عقد الضمان', 'Escrow contract pause', 'critical'],
   'contract-record': ['سجل بيانات العقد', 'Contract record', 'info'],
   'arbiter-request': ['تجميع توقيعات المحكّمين (قراءة فقط)', 'Collect arbiter signatures (read only)', 'info'],
+  trustline: ['السماح لمحفظة باستلام توكن (trustline)', 'Let a wallet hold a token (trustline)', 'critical'],
   'tx-submit': ['إرسال معاملة موقّعة للشبكة', 'Send a signed transaction to the network', 'critical'],
   'tx-build': ['تجهيز معاملة للتوقيع (محاكاة فقط)', 'Prepare a transaction for signing (simulation only)', 'info'],
   'contract-settings': ['إعدادات عقد الضمان', 'Escrow contract settings', 'critical'],
