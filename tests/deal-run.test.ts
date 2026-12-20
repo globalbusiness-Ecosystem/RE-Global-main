@@ -20,6 +20,9 @@ describe('the one-touch button', () => {
     expect(b.indexOf("simulation !== 'ok'")).toBeGreaterThan(-1);
     expect(b.indexOf("simulation !== 'ok'")).toBeLessThan(b.indexOf('signEnvelope(api'));
     expect(b.indexOf('needsAuth')).toBeLessThan(b.indexOf('signEnvelope(api'));
+    // a refused simulation has no transaction: it must be reported as a refusal (with the contract's reason), not as a failure to prepare
+    expect(b.indexOf("simulation !== 'ok'")).toBeLessThan(b.indexOf('!r.xdr'));
+    expect(b).toContain('r.contractError');
   });
   it('is shown only to the wallet that must act (or for steps anyone may do)', () => {
     const j = code('components/admin/deal-journey-card.tsx');
