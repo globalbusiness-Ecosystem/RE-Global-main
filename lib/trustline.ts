@@ -15,7 +15,7 @@ export const isAssetCode = (s: unknown): s is string => typeof s === 'string' &&
 export const isIssuer = (s: unknown): s is string => typeof s === 'string' && StrKey.isValidEd25519PublicKey(s);
 
 export type Built = { xdr: string; hash: string; expiresAt: string };
-/** An unsigned change-trust transaction for `account` (its next sequence number is `sequence`). The limit is the largest the network allows. */
+/** An unsigned change-trust transaction for `account` (`sequence` is the account's CURRENT sequence number; the builder adds one itself). The limit is the largest the network allows. */
 export function buildTrustline(account: string, sequence: string, code: string, issuer: string, nowSec: number): Built {
   if (!isIssuer(account) || !isIssuer(issuer) || !isAssetCode(code)) throw new Error('bad input');
   if (!/^[0-9]{1,19}$/.test(sequence)) throw new Error('bad sequence');

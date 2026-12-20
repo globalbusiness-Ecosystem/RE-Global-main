@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       if (!a) return NextResponse.json({ ok: true, result: { built: false, reason: 'unreachable' } }, { headers: HEADERS });
       if (!a.exists) return NextResponse.json({ ok: true, result: { built: false, reason: 'no_account' } }, { headers: HEADERS });
       if (a.trusts) return NextResponse.json({ ok: true, result: { built: false, reason: 'already' } }, { headers: HEADERS });
-      const b = buildTrustline(account, (BigInt(a.sequence) + BigInt(1)).toString(), code, issuer, Math.floor(Date.now() / 1000));
+      const b = buildTrustline(account, a.sequence, code, issuer, Math.floor(Date.now() / 1000));
       return NextResponse.json({ ok: true, result: { built: true, ...b } }, { headers: HEADERS });
     }
     if (o.action === 'send') {

@@ -21,6 +21,7 @@ describe('building the request', () => {
     expect((tx as { operations: { type: string }[] }).operations.map((o) => o.type)).toEqual(['changeTrust']);
     expect(Number((tx as { timeBounds?: { maxTime: string } }).timeBounds?.maxTime)).toBe(NOW + 600);
     expect(b.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect((tx as { sequence: string }).sequence).toBe('42'); // current 41, the builder adds one itself (adding one more is what made the network refuse with tx_bad_seq)
   });
   it('refuses bad input', () => {
     expect(() => buildTrustline('GBAD', '41', 'TREH', issuer, NOW)).toThrow();
@@ -69,6 +70,7 @@ describe('the route and the screen', () => {
     expect(r.indexOf('inspectTrustline')).toBeLessThan(r.indexOf('sendToHorizon('));
     for (const f of ['app/api/admin/trustline/route.ts', 'lib/trustline-server.ts', 'components/admin/trustline-card.tsx']) expect(read(f), f).not.toMatch(/secret|Keypair|\.sign\(|signTransaction/i);
     expect(read('components/admin/trustline-card.tsx')).not.toMatch(/stellar-sdk|node:crypto/);
+    expect(r).not.toContain('BigInt(1)');
   });
   it('is named in the activity log', () => {
     expect(pathKey('/api/admin/trustline')).toBe('trustline');
