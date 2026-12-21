@@ -23,9 +23,9 @@ export default function DealRunButton({ contractId, step, input, onUnauthorized 
     if (wallet.status !== 'connected' || !api) { setMsg(tw('connectFirst')); return; }
     setBusy(true);
     try {
-      const d = await adminApi<{ result: { ok: boolean; simulation?: string; xdr?: string; needsAuth?: string[]; contractError?: string | null; message?: string } }>('/api/admin/tx-build', { method: 'POST', body: JSON.stringify({ contractId, step, source: wallet.address, input }) });
+      const d = await adminApi<{ result: { ok: boolean; error?: string; simulation?: string; xdr?: string; needsAuth?: string[]; contractError?: string | null; message?: string } }>('/api/admin/tx-build', { method: 'POST', body: JSON.stringify({ contractId, step, source: wallet.address, input }) });
       const r = d.result;
-      if (!r.ok) { setMsg(t('runFailed')); return; }
+      if (!r.ok) { setMsg(r.error === 'recipient_no_trustline' ? t('runNoTrustline') : t('runFailed')); return; }
       if (r.simulation !== 'ok') { setMsg(r.contractError ? `${t('runRefused')} (${r.contractError})` : t('runRefused')); return; }
       if (!r.xdr) { setMsg(t('runFailed')); return; }
       if ((r.needsAuth ?? []).length > 0) { setMsg(t('runNeedsAuth')); return; }

@@ -11,7 +11,7 @@ import { downloadFile } from '@/lib/file-download';
 import { fmtNum } from '@/lib/lab-overview';
 
 type Result =
-  | { ok: false; error: string; errors?: { key: string; code: string }[] }
+  | { ok: false; error: string; errors?: { key: string; code: string }[]; missing?: { role: string; address: string }[] }
   | { ok: true; fn: string; simulation: 'ok'; xdr: string; fee: string; needsAuth: string[]; sourceSigns: boolean; expiresAt: string }
   | { ok: true; fn: string; simulation: 'failed'; message: string; contractError: string | null };
 
@@ -98,6 +98,7 @@ export default function TxBuildCard({ contractId, onUnauthorized }: { contractId
       <div className="mt-3"><Btn onClick={build} disabled={busy}>{busy ? t('building') : t('build')}</Btn></div>
       {msg && <p className="mt-2 text-xs" role="status">{msg}</p>}
       {res && !res.ok && <p className="mt-3 text-xs text-red-500" role="alert">{t(`err_${res.error}` as never)}</p>}
+      {res && !res.ok && res.missing?.map((m) => <p key={m.address} className="text-xs text-red-500" dir="ltr">{m.role}: {m.address}</p>)}
       {res && res.ok && res.simulation === 'failed' && (
         <div className="mt-3 rounded-xl border border-red-500/40 p-3 text-xs" role="alert">
           <p className="font-bold text-red-500">{t('failTitle')}</p>

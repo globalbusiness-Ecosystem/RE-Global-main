@@ -5,6 +5,7 @@ import { isAccountId, isContractId } from '@/lib/escrow-config';
 import { listDeployed } from '@/lib/deployed-contracts-server';
 import { buildTransaction } from '@/lib/tx-build-server';
 import { isStepId } from '@/lib/tx-steps';
+import { missingRecipients } from '@/lib/recipient-check-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,11 @@ export async function POST(req: NextRequest) {
   try {
     const row = (await listDeployed()).find((c) => c.contractId === contractId);
     if (!row || row.kind !== 'deal') return bad('Not a listed deal contract', 404);
+    // A payee or fee address that cannot hold the token would make every later payout fail (contract review, finding 2): say so now.
+    if (o.step === 'create') {
+      const missing = await missingRecipients(input);
+      if (missing.length) return NextResponse.json({ ok: true, result: { ok: false, error: 'recipient_no_trustline', missing } }, { headers: HEADERS });
+    }
     return NextResponse.json({ ok: true, result: await buildTransaction(contractId, o.step, source, input) }, { headers: HEADERS });
   } catch (err) {
     console.error('[admin/tx-build] error:', err);
