@@ -2746,6 +2746,30 @@ export const TTX = {
   x_bad_signature: { ar: 'التوقيع مش مطابق للمحفظة.', en: 'The signature does not match the wallet.' },
 } as const satisfies Record<string, Bi>;
 
+export const WBL = {
+  title: { ar: 'المحافظ وعملاتها', en: 'Wallets and their coins' },
+  intro: { ar: 'كل محفظة بتعرض Pi وكل توكن فيها (زي TREH) مع مُصدِره. فيها محافظ المحكّمين بتاعة العقود المفعّلة ومحفظتك المتصلة، وتقدر تضيف أي محفظة تانية تتفرّج عليها. قراءة بس: مفيش توقيع ولا إرسال، والمحافظ اللي بتضيفها بتتحفظ في متصفحك بس.', en: 'Each wallet shows its Pi and every token it holds (like TREH) with its issuer. It lists the arbiters of the active contracts and your connected wallet, and you can add any other wallet to look at. Read only: nothing is signed or sent, and the wallets you add are kept in this browser only.' },
+  refresh: { ar: 'حدّث الأرصدة', en: 'Refresh balances' },
+  refreshing: { ar: 'بيقرا…', en: 'Reading…' },
+  addLabel: { ar: 'أضف محفظة (G…)', en: 'Add a wallet (G…)' },
+  add: { ar: 'أضف', en: 'Add' },
+  badAddress: { ar: 'العنوان ده مش صحيح. لازم يبدأ بحرف G ويكون 56 حرف.', en: 'This address is not valid. It must start with G and be 56 characters.' },
+  tooMany: { ar: 'أقصى عدد محافظ {n}.', en: 'At most {n} wallets.' },
+  remove: { ar: 'شيل', en: 'Remove' },
+  copy: { ar: 'انسخ', en: 'Copy' },
+  copied: { ar: 'اتنسخ', en: 'Copied' },
+  role_mine: { ar: 'محفظتك المتصلة', en: 'Your connected wallet' },
+  role_arbiter: { ar: 'محكّم', en: 'Arbiter' },
+  role_added: { ar: 'مضافة', en: 'Added' },
+  judges: { ar: 'بيحكّم في:', en: 'Judges:' },
+  native: { ar: 'Pi', en: 'Pi' },
+  noAccount: { ar: 'المحفظة دي مش موجودة على Pi Testnet لسه', en: 'This wallet does not exist on Pi Testnet yet' },
+  unreachable: { ar: 'مقدرناش نوصل للشبكة', en: 'The network could not be reached' },
+  piOnly: { ar: 'مفيش توكنات فيها، Pi بس.', en: 'No tokens, only Pi.' },
+  empty: { ar: 'مفيش محافظ لسه. اتصل بمحفظتك أو أضف عنوان.', en: 'No wallets yet. Connect your wallet or add an address.' },
+  error: { ar: 'حصل خطأ. حاول تاني.', en: 'Something went wrong. Try again.' },
+} as const satisfies Record<string, Bi>;
+
 export const TTLP = {
   title: { ar: 'صلاحية تخزين العقود', en: 'Contract storage lifetime' },
   intro: { ar: 'أي حاجة على الشبكة ليها مدة حياة، ولما تخلص بتتأرشف والعقد بيقف لحد ما حد يسترجعها. الصفقات بتجدّد نفسها كل ما حد يلمسها، لكن إعدادات العقد (المحكّمين والحد الأدنى والإيقاف) وكوده مفيش حاجة بتجدّدهم، فلازم حد يمدّدهم من وقت لوقت. أقل من {warn} يوم: خطّط للتمديد، وأقل من {urgent} أيام: مدّد دلوقتي.', en: 'Everything on the network has a lifetime, and when it runs out it is archived and the contract stops until someone restores it. Deals renew themselves whenever they are touched, but the settings of the contract (arbiters, threshold, pause) and its code are renewed by nothing, so someone has to extend them from time to time. Under {warn} days: plan it. Under {urgent} days: extend now.' },

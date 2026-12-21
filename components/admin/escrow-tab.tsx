@@ -12,6 +12,7 @@ import PermissionsPanel from './permissions-panel';
 import SplitPreviewPanel from './split-preview-panel';
 import WalletGatePanel from './wallet-gate-panel';
 import WalletReadyPanel from './wallet-ready-panel';
+import WalletBalancesPanel from './wallet-balances-panel';
 import DealReconcilePanel from './deal-reconcile-panel';
 import TtlPanel from './ttl-panel';
 import AuditSurfacePanel from './audit-surface-panel';
@@ -60,6 +61,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
         { id: 'recon', icon: '⚖️', label: 'تسوية الصفقات', group: 'path', render: () => <DealReconcilePanel onUnauthorized={u} /> },
         { id: 'gate', icon: '🚫', label: 'المحافظ المحظورة', group: 'path', render: () => <WalletGatePanel onUnauthorized={u} /> },
         { id: 'wallets', icon: '👛', label: 'جاهزية المحافظ', group: 'path', render: () => <WalletReadyPanel onUnauthorized={u} /> },
+        { id: 'balances', icon: '💰', label: 'المحافظ وعملاتها', group: 'path', render: () => <WalletBalancesPanel onUnauthorized={u} /> },
         { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
         { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
         { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },
