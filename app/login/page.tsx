@@ -69,6 +69,16 @@ export default function LoginPage() {
       ) : (
         <>
           <p className="text-sm text-foreground/80">{ll('intro', language)}</p>
+          <div className="grid gap-2 text-sm">
+            <section className="rounded-xl border border-border bg-muted/60 p-3">
+              <h2 className="font-semibold">{ll('pathPiTitle', language)}</h2>
+              <p className="text-foreground/80">{ll('pathPiBody', language)}</p>
+            </section>
+            <section className="rounded-xl border border-border bg-muted/60 p-3">
+              <h2 className="font-semibold">{ll('pathWebTitle', language)}</h2>
+              <p className="text-foreground/80">{ll('pathWebBody', language)}</p>
+            </section>
+          </div>
           {canFinger && (
             <div className="flex flex-col gap-1">
               <button type="button" className={`${btn} flex items-center justify-center gap-2 bg-accent text-accent-foreground`} onClick={() => void fingerprint()} disabled={busy}>
