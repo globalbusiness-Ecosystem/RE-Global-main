@@ -20,7 +20,7 @@ type Owned = { id: string; propertyTitle: string; location?: string | null; amou
 
 type Payout = { id: string; kind: string; amount: number; status: string };
 
-type Holding = { id: string; propertyTitle: string; shares: number; totalShares: number; amount: number; status: string; createdAt?: string | null };
+type Holding = { id: string; own?: boolean; propertyTitle: string; shares: number; totalShares: number; amount: number; status: string; createdAt?: string | null };
 
 // `section` picks what to show: one section, nothing (null, only loads and reports counts), or everything (undefined).
 export function MyProperties({ language, section, onCounts }: { language: string; section?: AssetSection | null; onCounts?: (c: AssetCounts) => void }) {
@@ -121,7 +121,7 @@ export function MyProperties({ language, section, onCounts }: { language: string
                 {h.status === 'review' ? al('underReview', language) : h.status === 'cancelled' ? al('cancelledRefund', language) : al('confirmed', language)}
               </p>
             </div>
-            {h.status === 'confirmed' && cancelDaysLeft(Date.parse(h.createdAt ?? ''), Date.now()) > 0 && (
+            {h.own !== false && h.status === 'confirmed' && cancelDaysLeft(Date.parse(h.createdAt ?? ''), Date.now()) > 0 && (
               <div className="basis-full text-xs">
                 {asking === h.id ? (
                   <div className="space-y-2 rounded-md border border-yellow-500/40 p-2">

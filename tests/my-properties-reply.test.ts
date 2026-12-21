@@ -19,6 +19,7 @@ vi.mock('@/lib/pi-auth', () => ({
   verifyPiAccessToken: async () => ({ uid: 'u1', username: 'ann' }),
 }));
 vi.mock('@/lib/rate-guard', () => ({ rateLimited: async () => null }));
+vi.mock('@/lib/person-store', () => ({ personAccounts: async (uid: string, username: string) => [{ uid, username }] }));
 
 import { GET } from '@/app/api/my-properties/route';
 
