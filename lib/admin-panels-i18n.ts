@@ -656,6 +656,10 @@ export const ALERTS = {
     ar: 'مفتاح تثبيت العقود السري (CHAIN_ANCHOR_SECRET_KEY أو PI_ISSUER_SECRET_KEY) شكله مش سليم.',
     en: 'The contract anchoring secret key (CHAIN_ANCHOR_SECRET_KEY or PI_ISSUER_SECRET_KEY) looks invalid.',
   },
+  'a_contract-ttl': {
+    ar: '{n} عقد ذكي مفعّل عمر تخزينه قرّب يخلص (الأقل {d} يوم): الأدمن ← العقود ← لوحة TTL ← زرار "مدّد من هنا بمحفظتك". لو خلص، العقد بيتأرشف.',
+    en: '{n} active smart contracts are close to the end of their storage life (the lowest has {d} days left): Admin → Contracts → TTL panel → the “Extend from here with your wallet” button. When it runs out, the contract is archived.',
+  },
   'a_card-contracts': { ar: '{n} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود".', en: '{n} card payment contracts are signed but not yet anchored on the blockchain: Identity and compliance → Card orders → the “Anchor contracts” button.' },
   'a_kyc-pending': {
     ar: '{n} طلب تحقق هوية مستني مراجعتك{age}، ومستخدمو الويب مش هيقدروا يدفعوا قبل الموافقة{late}: الهوية والامتثال ← التحقق من الهوية.',

@@ -26,6 +26,8 @@ export type AttentionInput = {
   cardContractsUnanchored?: number;
   /** What the check of the platform's blockchain account found (only the problems; 'ok', 'network' and 'no_keys' are not passed). */
   chainAccount?: 'low_balance' | 'not_found' | 'mismatch' | 'bad_secret';
+  /** Active smart contracts whose storage has under 30 days left (count, and the lowest number of days). Only problems are passed. */
+  contractTtl?: { count: number; minDays: number };
   /** Paid card orders of web buyers that have no signed contract (the buyer sees nothing in Contracts). */
   cardOrdersWithoutContract?: number;
   kycPending?: number;
@@ -75,6 +77,7 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   if ((i.cardRefunds ?? 0) > 0) out.push({ id: 'card-refunds', level: 'warn', text: `${i.cardRefunds} استرداد بالبطاقة محتاج ترجّعه من لوحة شركة الدفع (مش بـ Pi): المدفوعات ← التحويلات والاستردادات.`, vars: { n: i.cardRefunds ?? 0 }, tab: 'payments' });
   if ((i.cardOrdersWithoutContract ?? 0) > 0) out.push({ id: 'card-no-contract', level: 'bad', text: `${i.cardOrdersWithoutContract} طلب بطاقة مدفوع من غير عقد (المشتري مش شايف حاجة في "العقود"): الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود". لو فشل راجع مفاتيح PI_ISSUER_* في Vercel.`, vars: { n: i.cardOrdersWithoutContract ?? 0 }, tab: 'trust' });
   if (i.chainAccount) out.push({ id: 'chain-account', level: i.chainAccount === 'low_balance' ? 'warn' : 'bad', text: CHAIN_ACCOUNT_TEXT[i.chainAccount], vars: { kind: i.chainAccount }, tab: 'payments' });
+  if (i.contractTtl) out.push({ id: 'contract-ttl', level: i.contractTtl.minDays < 7 ? 'bad' : 'warn', text: `${i.contractTtl.count} عقد ذكي مفعّل عمر تخزينه قرّب يخلص (الأقل ${i.contractTtl.minDays} يوم): الأدمن ← العقود ← لوحة TTL ← زرار "مدّد من هنا بمحفظتك". لو خلص، العقد بيتأرشف.`, vars: { n: i.contractTtl.count, d: i.contractTtl.minDays }, tab: 'trust' });
   if ((i.cardContractsUnanchored ?? 0) > 0) out.push({ id: 'card-contracts', level: 'warn', text: `${i.cardContractsUnanchored} عقد دفع بالبطاقة اتوقّع بس لسه مش متثبّت على البلوك تشين: الهوية والامتثال ← طلبات البطاقة ← زرار "ثبّت العقود".`, vars: { n: i.cardContractsUnanchored ?? 0 }, tab: 'trust' });
   if ((i.kycPending ?? 0) > 0) {
     const h = Math.floor(i.kycOldestHours ?? 0);

@@ -15,7 +15,7 @@ const worst: AttentionInput = {
   env: { PI_API_KEY: false, PI_ISSUER_SECRET_KEY: false, PI_ISSUER_PUBLIC_KEY: false, ADMIN_SESSION_SECRET: false, ADMIN_TOTP_SECRET: false, ADMIN_PIN_STRONG: false, ADMIN_ALERT_EMAIL: false, CRON_SECRET: false },
   usdProperties: 3, piRateSet: false, pendingPayouts: { count: 2, amount: 12.345 }, review: { bookings: 1, holdings: 2, transfers: 3 },
   shareMismatches: ['A', 'B', 'C', 'D'], openReports: 4, incompleteListings: 5, cardOrdersToHandOver: 6, cardRefunds: 7, cardContractsUnanchored: 8,
-  cardOrdersWithoutContract: 9, kycPending: 10, kycOldestHours: 5, complianceLate: 11, cardSandboxOn: true, latePayouts: { count: 3, amount: 40.5 },
+  cardOrdersWithoutContract: 9, kycPending: 10, kycOldestHours: 5, complianceLate: 11, cardSandboxOn: true, latePayouts: { count: 3, amount: 40.5 }, contractTtl: { count: 2, minDays: 5 },
 };
 
 describe('the alerts tab: Arabic and English', () => {

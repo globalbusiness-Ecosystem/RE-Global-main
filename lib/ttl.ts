@@ -63,3 +63,9 @@ export function extendAllCommand(o: { contractIds: string[]; days: number; alias
   if (ids.length === 0 || ids.length > 20 || !ids.every(isContractId) || !validAlias(o.alias)) return null;
   return `DEPLOYER_SECRET=$(stellar keys secret ${o.alias}) node scripts/ttl-extend-all.mjs --contracts ${ids.join(',')} --days ${cleanDays(o.days)}${o.send ? ' --send' : ''}`;
 }
+
+/** Of the active contracts' remaining days (the smaller of settings and code; 0 when archived), how many are under WARN_DAYS and what is the lowest. Undefined when all are fine or nothing was read. */
+export function lowTtl(days: readonly number[]): { count: number; minDays: number } | undefined {
+  const low = days.filter((d) => Number.isFinite(d) && d < WARN_DAYS);
+  return low.length ? { count: low.length, minDays: Math.max(0, Math.min(...low)) } : undefined;
+}
