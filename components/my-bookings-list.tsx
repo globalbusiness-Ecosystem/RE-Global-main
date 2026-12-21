@@ -12,7 +12,7 @@ import { canEditRequest } from '@/lib/guest-requests';
 import { CancelBooking } from '@/components/cancel-booking';
 import { useState } from 'react';
 
-export type Booked = { id: string; propertyTitle: string; propertyType: string; start: string; end: string; nights: number; amount: number; currency?: string; status: string; guests?: number; reviewed?: boolean; hostReply?: string; guestNote?: string };
+export type Booked = { id: string; own?: boolean; propertyTitle: string; propertyType: string; start: string; end: string; nights: number; amount: number; currency?: string; status: string; guests?: number; reviewed?: boolean; hostReply?: string; guestNote?: string };
 
 function download(b: Booked) {
   const ics = buildIcs(b, new Date().toISOString());
@@ -60,10 +60,10 @@ export function MyBookingsList({ bookings, language }: { bookings: Booked[]; lan
                 <button type="button" onClick={() => download(b)} className="rounded border border-accent/50 px-2 py-0.5 text-xs text-accent hover:bg-accent/10">📆 {t.addToCalendar}</button>
               )}
             </div>
-            {canReview(b, today) && <ReviewForm bookingId={b.id} language={language} reviewed={b.reviewed} hostReply={b.hostReply} />}
-            {!cancelled && canEditRequest(b, today) && <GuestRequest bookingId={b.id} language={language} initial={b.guestNote} />}
-            {!cancelled && b.status === 'confirmed' && <ReceiptButton bookingId={b.id} language={language} />}
-            {!cancelled && phase === 'upcoming' && b.status === 'confirmed' && <CancelBooking bookingId={b.id} language={language} onDone={() => setGone((g) => ({ ...g, [b.id]: true }))} />}
+            {b.own !== false && canReview(b, today) && <ReviewForm bookingId={b.id} language={language} reviewed={b.reviewed} hostReply={b.hostReply} />}
+            {b.own !== false && !cancelled && canEditRequest(b, today) && <GuestRequest bookingId={b.id} language={language} initial={b.guestNote} />}
+            {b.own !== false && !cancelled && b.status === 'confirmed' && <ReceiptButton bookingId={b.id} language={language} />}
+            {b.own !== false && !cancelled && phase === 'upcoming' && b.status === 'confirmed' && <CancelBooking bookingId={b.id} language={language} onDone={() => setGone((g) => ({ ...g, [b.id]: true }))} />}
           </div>
         );
       })}

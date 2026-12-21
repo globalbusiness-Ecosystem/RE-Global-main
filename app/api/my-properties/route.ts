@@ -9,7 +9,7 @@ import { MAX_LINKED_ACCOUNTS } from '@/lib/person-link';
 export const dynamic = 'force-dynamic';
 
 // The signed-in person's properties, shares and money owed (proven by their access token), under every account linked to them.
-// Linking needs a code from each account, so the person proved both are theirs. Bookings and reviews stay per account (they have actions).
+// Linking needs a code from each account, so the person proved both are theirs. Bookings carry own=true only for the signed-in account (only those offer actions).
 export async function GET(req: NextRequest) {
   let user;
   try {
@@ -30,19 +30,17 @@ export async function GET(req: NextRequest) {
         return { id: d.id, ...rest, createdAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null };
       })
       .sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    const bsnap = await adminDb.collection('bookings').where('uid', '==', user.uid).get();
-    const bookings = bsnap.docs
+    const bookings = (await many('bookings'))
       .map((d) => {
         const { uid: _u, createdAt, ...rest } = d.data() as Record<string, any>;
-        void _u;
-        return { id: d.id, ...rest, createdAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null };
+        return { id: d.id, ...rest, own: _u === user.uid, createdAt: createdAt?.toDate ? createdAt.toDate().toISOString() : null };
       })
       .sort((a: any, b: any) => String(b.start).localeCompare(String(a.start)));
     // Which finished stays this guest already reviewed (the review id is the booking id).
-    const rsnap = await adminDb.collection('stay_reviews').where('uid', '==', user.uid).get();
-    const reviewedIds = new Set(rsnap.docs.map((d) => d.id));
+    const rdocs = await many('stay_reviews');
+    const reviewedIds = new Set(rdocs.map((d) => d.id));
     // The host's public reply to the guest's own review, so the guest sees the answer.
-    const hostReplies = new Map(rsnap.docs.map((d) => [d.id, String((d.data() as Record<string, unknown>).reply ?? '')]));
+    const hostReplies = new Map(rdocs.map((d) => [d.id, String((d.data() as Record<string, unknown>).reply ?? '')]));
     const bookingsOut = bookings.map((b: any) => ({ ...b, reviewed: reviewedIds.has(b.id), hostReply: hostReplies.get(b.id) || '' }));
     const holdings = (await many('share_holdings'))
       .map((d) => {
