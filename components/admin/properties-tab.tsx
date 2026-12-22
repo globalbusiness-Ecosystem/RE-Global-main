@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, inputCls, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import PropertyForm from './property-form';
 import DisplaySettings from './display-settings';
@@ -16,6 +17,7 @@ const isKey = (k: string): k is Key => k in PROPS;
 
 export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PROPS);
+  const fb = useFeedback();
   const [items, setItems] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -24,7 +26,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
   const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<any | null | undefined>(undefined); // undefined = closed, null = new
 
-  const fail = useCallback((e: any) => (e instanceof UnauthorizedError ? onUnauthorized() : alert('❌ ' + e.message)), [onUnauthorized]);
+  const fail = useCallback((e: unknown) => (e instanceof UnauthorizedError ? onUnauthorized() : fb.notify('error', '❌ ' + (e instanceof Error ? e.message : ''))), [onUnauthorized, fb]);
 
   const load = useCallback(() => {
     adminApi<{ properties: any[] }>('/api/admin/properties')
@@ -51,8 +53,8 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
       .then(() => setItems((cur) => (cur || []).map((x) => (x.id === id ? { ...x, ...p } : x))))
       .catch(fail);
 
-  const remove = (p: any) => {
-    if (!confirm(t('delAsk', { title: p.title }))) return;
+  const remove = async (p: any) => {
+    if (!(await fb.confirm({ title: t('delAsk', { title: p.title }), danger: true })).ok) return;
     adminApi('/api/admin/properties?id=' + encodeURIComponent(p.id), { method: 'DELETE' })
       .then(() => setItems((cur) => (cur || []).filter((x) => x.id !== p.id)))
       .catch(fail);

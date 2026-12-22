@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Field, inputCls, fmtDate, Failure, Loading } from './admin-ui';
 import { STAFF_ROLES, type AdminRole } from '@/lib/admin-roles';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { ADMINS } from '@/lib/admin-panels-i18n';
 
 type Row = { id: string; username: string; name: string; role: AdminRole; status: 'active' | 'suspended'; lastLoginAt: string | null; suspendedReason: string; totp?: boolean };
@@ -14,6 +15,7 @@ const HOURS: { h: number; k: Key }[] = [{ h: 24, k: 'h24' }, { h: 168, k: 'h168'
 // Owner only: staff admin accounts. Suspend anyone at any moment, change a role, reset a PIN, and read each admin's activity report.
 export default function AdminsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(ADMINS);
+  const fb = useFeedback();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [report, setReport] = useState<Rep[]>([]);
   const [hours, setHours] = useState(24);
@@ -55,23 +57,23 @@ export default function AdminsPanel({ onUnauthorized }: { onUnauthorized: () => 
     if (d?.pin) { setShownPin({ id: d.id ?? username, pin: d.pin }); setUsername(''); setName(''); }
   };
   const suspend = async (r: Row) => {
-    const reason = window.prompt(t('suspendAsk', { u: r.username }));
-    if (reason === null) return;
-    if (await call('PATCH', { id: r.id, action: 'suspend', reason })) setNotice(t('suspendedOk', { u: r.username }));
+    const ask = await fb.confirm({ title: t('suspendBtn'), confirmLabel: t('suspendBtn'), danger: true, reasonLabel: t('suspendAsk', { u: r.username }) });
+    if (!ask.ok) return;
+    if (await call('PATCH', { id: r.id, action: 'suspend', reason: ask.reason })) setNotice(t('suspendedOk', { u: r.username }));
   };
   const resume = async (r: Row) => { if (await call('PATCH', { id: r.id, action: 'resume' })) setNotice(t('resumedOk', { u: r.username })); };
   const changeRole = async (r: Row, next: AdminRole) => { if (await call('PATCH', { id: r.id, action: 'role', role: next })) setNotice(t('roleOk', { u: r.username })); };
   const resetTotp = async (r: Row) => {
-    if (!window.confirm(t('totpAsk', { u: r.username }))) return;
+    if (!(await fb.confirm({ title: t('cancelTotp'), body: t('totpAsk', { u: r.username }), confirmLabel: t('cancelTotp'), danger: true })).ok) return;
     if (await call('PATCH', { id: r.id, action: 'resetTotp' })) setNotice(t('totpOk', { u: r.username }));
   };
   const resetPin = async (r: Row) => {
-    if (!window.confirm(t('pinAsk', { u: r.username }))) return;
+    if (!(await fb.confirm({ title: t('newPin'), body: t('pinAsk', { u: r.username }), confirmLabel: t('newPin'), danger: true })).ok) return;
     const d = await call('PATCH', { id: r.id, action: 'resetPin' });
     if (d?.pin) setShownPin({ id: r.id, pin: d.pin });
   };
   const remove = async (r: Row) => {
-    if (!window.confirm(t('removeAsk', { u: r.username }))) return;
+    if (!(await fb.confirm({ title: t('removeBtn'), body: t('removeAsk', { u: r.username }), confirmLabel: t('removeBtn'), danger: true, typeToConfirm: r.username })).ok) return;
     if (await call('DELETE', undefined, `?id=${encodeURIComponent(r.id)}`)) setNotice(t('removedOk', { u: r.username }));
   };
 

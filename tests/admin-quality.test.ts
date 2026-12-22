@@ -16,9 +16,9 @@ const SKIP = ['components/admin/admin-feedback.tsx']; // its fallback to the bro
 
 describe('admin quality ratchet', () => {
   it('browser boxes (alert / confirm / prompt) only go down', () => {
-    expect(count(/(?<![\w.])(?:window\.)?alert\(/g, SKIP)).toBeLessThanOrEqual(11);
-    expect(count(/(?<![\w.])(?:window\.)?confirm\(/g, SKIP)).toBeLessThanOrEqual(17);
-    expect(count(/(?<![\w.])(?:window\.)?prompt\(/g, SKIP)).toBeLessThanOrEqual(1);
+    expect(count(/(?<![\w.])(?:window\.)?alert\(/g, SKIP)).toBeLessThanOrEqual(8);
+    expect(count(/(?<![\w.])(?:window\.)?confirm\(/g, SKIP)).toBeLessThanOrEqual(12);
+    expect(count(/(?<![\w.])(?:window\.)?prompt\(/g, SKIP)).toBeLessThanOrEqual(0);
   });
   it('every link that opens a new tab says noopener or noreferrer', () => {
     for (const f of files) for (const m of code(f).matchAll(/target="_blank"([^>]*)>/g)) expect(/noopener|noreferrer/.test(m[1]), f).toBe(true);
@@ -28,7 +28,7 @@ describe('admin quality ratchet', () => {
     expect(count(/<(div|span)\b[^>]*\bonClick=/g)).toBe(0);
   });
   it('loose "any" types only go down', () => {
-    expect(count(/:\s*any\b|<any>|as any/g)).toBeLessThanOrEqual(50);
+    expect(count(/:\s*any\b|<any>|as any/g)).toBeLessThanOrEqual(47);
   });
   it('no admin screen reads a secret or signs a chain transaction in the browser', () => {
     expect(count(/PI_ISSUER_SECRET|DEPLOYER_SECRET|secretKey|Keypair\.fromSecret/g)).toBe(0);

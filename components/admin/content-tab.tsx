@@ -19,6 +19,7 @@ import RewardsLeaderboard from './rewards-leaderboard';
 import SubTabs from './sub-tabs';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Field, inputCls, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { CONTENT } from '@/lib/admin-panels-i18n';
 
 type Kind = 'banners' | 'partners';
@@ -79,6 +80,7 @@ function shrink(file: File, failMsg: string, maxDim = 1600): Promise<Blob> {
 
 function ItemForm({ kind, initial, onSaved, onCancel, fail }: { kind: Kind; initial: any | null; onSaved: () => void; onCancel: () => void; fail: (e: any) => void }) {
   const { t } = useLabels(CONTENT);
+  const fb = useFeedback();
   const cfg = CONFIG[kind];
   const editing = !!initial?.id;
   const [form, setForm] = useState<Record<string, any>>(() => ({ active: true, order: 0, link: '', ...(initial || {}) }));
@@ -94,15 +96,15 @@ function ItemForm({ kind, initial, onSaved, onCancel, fail }: { kind: Kind; init
       fd.append('file', new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
       const d = await adminApi<{ url: string }>('/api/admin/upload-image', { method: 'POST', body: fd });
       set(key, d.url);
-    } catch (e: any) {
-      if (e instanceof UnauthorizedError) fail(e); else alert('❌ ' + (e?.message || t('uploadFail')));
+    } catch (e) {
+      if (e instanceof UnauthorizedError) fail(e); else fb.notify('error', '❌ ' + ((e instanceof Error && e.message) || t('uploadFail')));
     } finally {
       setBusy(false);
     }
   };
 
   const save = async () => {
-    if (!String(form[cfg.nameKey] || '').trim()) return alert(kind === 'banners' ? t('needBanner') : t('needPartner'));
+    if (!String(form[cfg.nameKey] || '').trim()) { fb.notify('error', kind === 'banners' ? t('needBanner') : t('needPartner')); return; }
     setBusy(true);
     try {
       const body = JSON.stringify({ ...form, kind, order: Number(form.order) || 0 });
@@ -157,12 +159,13 @@ function ItemForm({ kind, initial, onSaved, onCancel, fail }: { kind: Kind; init
 
 function Manager({ kind, onUnauthorized }: { kind: Kind; onUnauthorized: () => void }) {
   const { t } = useLabels(CONTENT);
+  const fb = useFeedback();
   const cfg = CONFIG[kind];
   const [items, setItems] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<any | null | undefined>(undefined);
 
-  const fail = useCallback((e: any) => (e instanceof UnauthorizedError ? onUnauthorized() : alert('❌ ' + e.message)), [onUnauthorized]);
+  const fail = useCallback((e: unknown) => (e instanceof UnauthorizedError ? onUnauthorized() : fb.notify('error', '❌ ' + (e instanceof Error ? e.message : ''))), [onUnauthorized, fb]);
   const load = useCallback(() => {
     setItems(null);
     adminApi<{ items: any[] }>(`/api/admin/content?kind=${kind}`)
@@ -173,8 +176,8 @@ function Manager({ kind, onUnauthorized }: { kind: Kind; onUnauthorized: () => v
 
   const toggle = (it: any) =>
     adminApi(`/api/admin/content?id=${encodeURIComponent(it.id)}`, { method: 'PATCH', body: JSON.stringify({ kind, patch: { active: !(it.active !== false) } }) }).then(load).catch(fail);
-  const remove = (it: any) => {
-    if (!confirm(t('delAsk'))) return;
+  const remove = async (it: any) => {
+    if (!(await fb.confirm({ title: t('delAsk'), danger: true })).ok) return;
     adminApi(`/api/admin/content?kind=${kind}&id=${encodeURIComponent(it.id)}`, { method: 'DELETE' }).then(load).catch(fail);
   };
 
