@@ -6,6 +6,7 @@ import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, Stat, fmtDate } f
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import { COMMISSION_STATUS_TONE } from './partner-labels';
+import { useFeedback } from './admin-feedback';
 
 type Row = { id: string; partner: string; role: PartnerRole; contractId: string; base: number; currency: string; rate: number; amount: number; status: CommissionStatus; createdAt: string | null; paidAt: string | null; note: string; payout?: { path: 'pi' | 'web'; method: string; details: string } | null };
 type Total = { currency: string; accrued: number; paid: number };
@@ -16,6 +17,7 @@ const money = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 
 // Every commission line of every partner. The platform does not move money: pay outside, then mark the line paid here.
 export default function PartnerCommissionsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PARTNERS);
+  const fb = useFeedback();
   const [filter, setFilter] = useState<CommissionStatus>('accrued');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [totals, setTotals] = useState<Total[]>([]);
@@ -30,10 +32,14 @@ export default function PartnerCommissionsPanel({ onUnauthorized }: { onUnauthor
   useEffect(() => { setRows(null); load(); }, [load]);
 
   const act = async (r: Row, action: 'paid' | 'void') => {
-    const note = (window.prompt(action === 'paid' ? t('promptPaid') : t('promptVoid')) ?? '').trim();
-    if (action === 'void' && !note) return;
     const vars = { amount: money(r.amount), cur: r.currency, partner: r.partner };
-    if (!window.confirm(action === 'paid' ? t('confirmPaid', vars) : t('confirmVoid', vars))) return;
+    const ask = await fb.confirm({
+      title: t(action === 'paid' ? 'btnPaid' : 'btnVoid'), body: action === 'paid' ? t('confirmPaid', vars) : t('confirmVoid', vars),
+      confirmLabel: t(action === 'paid' ? 'btnPaid' : 'btnVoid'), danger: action === 'void',
+      reasonLabel: t(action === 'paid' ? 'promptPaid' : 'promptVoid'), requireReason: action === 'void',
+    });
+    if (!ask.ok) return;
+    const note = ask.reason;
     setBusy(r.id);
     try {
       const res = await adminApi<{ mailed?: boolean }>('/api/admin/partner-commissions', { method: 'PUT', body: JSON.stringify({ id: r.id, action, note }) });

@@ -7,6 +7,7 @@ import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate } from '.
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import { PARTNER_STATUS_TONE } from './partner-labels';
+import { useFeedback } from './admin-feedback';
 
 type Row = { username: string; role: PartnerRole; company: string; country: string; phone: string; about: string; website: string; listed: boolean; status: PartnerStatus; note: string; createdAt: string | null; approvedAt: string | null };
 type Action = 'approve' | 'reject' | 'suspend' | 'reinstate';
@@ -23,6 +24,7 @@ const STEPS: Record<PartnerStatus, { action: Action; label: Key; kind: 'gold' | 
 
 export default function PartnerApplicationsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PARTNERS);
+  const fb = useFeedback();
   const role = (r: string) => (isKey(`role_${r}`) ? t(`role_${r}` as Key) : r);
   const [filter, setFilter] = useState<PartnerStatus>('pending');
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -39,11 +41,15 @@ export default function PartnerApplicationsPanel({ onUnauthorized }: { onUnautho
 
   const act = async (p: Row, s: (typeof STEPS)[PartnerStatus][number]) => {
     let note = '';
-    if (s.note !== 'none') {
-      note = (window.prompt(s.note === 'required' ? t('promptReject') : t('promptNote')) ?? '').trim();
-      if (s.note === 'required' && !note) return;
+    if (s.note !== 'none' || s.action === 'approve') {
+      const ask = await fb.confirm({
+        title: t(s.label), confirmLabel: t(s.label), danger: s.kind === 'danger',
+        body: s.action === 'approve' ? t('confirmApprove', { company: p.company, role: role(p.role) }) : undefined,
+        ...(s.note !== 'none' ? { reasonLabel: t(s.note === 'required' ? 'promptReject' : 'promptNote'), requireReason: s.note === 'required' } : {}),
+      });
+      if (!ask.ok) return;
+      note = ask.reason;
     }
-    if (s.action === 'approve' && !window.confirm(t('confirmApprove', { company: p.company, role: role(p.role) }))) return;
     setBusy(p.username);
     try {
       const res = await adminApi<{ mailed?: boolean }>('/api/admin/partners', { method: 'PUT', body: JSON.stringify({ username: p.username, action: s.action, note }) });

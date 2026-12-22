@@ -8,6 +8,7 @@ import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate } from '.
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import type { PartnerRole } from '@/lib/partners';
+import { useFeedback } from './admin-feedback';
 
 type Row = {
   id: string; owner: string; company: string; role: PartnerRole; title: string; description: string; kind: string; country: string; city: string;
@@ -30,6 +31,7 @@ const ORDER: ProjectStatus[] = ['pending', 'approved', 'hidden', 'rejected', 'dr
 
 export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PARTNERS);
+  const fb = useFeedback();
   const role = (r: string) => (isKey(`role_${r}`) ? t(`role_${r}` as Key) : r);
   const [filter, setFilter] = useState<ProjectStatus>('pending');
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -45,8 +47,12 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
   useEffect(() => { setRows(null); load(); }, [load]);
 
   const act = async (p: Row, s: (typeof STEPS)[ProjectStatus][number]) => {
-    const note = (window.prompt(s.note === 'required' ? t('promptReason') : t('promptPartnerNote')) ?? '').trim();
-    if (s.note === 'required' && !note) return;
+    const ask = await fb.confirm({
+      title: t(s.label), confirmLabel: t(s.label), danger: s.kind === 'danger',
+      reasonLabel: t(s.note === 'required' ? 'promptReason' : 'promptPartnerNote'), requireReason: s.note === 'required',
+    });
+    if (!ask.ok) return;
+    const note = ask.reason;
     setBusy(p.id);
     try { await adminApi('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify({ id: p.id, action: s.action, note }) }); load(); }
     catch (e) { fail(e); } finally { setBusy(''); }

@@ -32,7 +32,9 @@ describe('partner admin panels', () => {
   it('a rejection needs a reason, an approval asks for confirmation', () => {
     const s = src('components/admin/partner-applications-panel.tsx');
     expect(s).toContain("note: 'required'");
-    expect(s).toContain('window.confirm');
+    expect(s).toContain('fb.confirm(');
+    expect(s).toContain("requireReason: s.note === 'required'");
+    expect(s).not.toContain('window.');
   });
   it('the panels call the three admin routes', () => {
     expect(src('components/admin/partner-applications-panel.tsx')).toContain('/api/admin/partners');
@@ -50,7 +52,9 @@ describe('partner admin panels', () => {
   });
   it('paying or cancelling a commission asks first, and only a line still owed shows the buttons', () => {
     const s = src('components/admin/partner-commissions-panel.tsx');
-    expect(s).toContain('window.confirm');
+    expect(s).toContain('fb.confirm(');
+    expect(s).toContain("requireReason: action === 'void'");
+    expect(s).not.toContain('window.');
     expect(s).toContain("r.status === 'accrued' &&");
   });
   it('a website from an applicant is only opened safely', () => {

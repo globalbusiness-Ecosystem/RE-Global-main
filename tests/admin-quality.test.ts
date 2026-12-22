@@ -17,8 +17,8 @@ const SKIP = ['components/admin/admin-feedback.tsx']; // its fallback to the bro
 describe('admin quality ratchet', () => {
   it('browser boxes (alert / confirm / prompt) only go down', () => {
     expect(count(/(?<![\w.])(?:window\.)?alert\(/g, SKIP)).toBeLessThanOrEqual(11);
-    expect(count(/(?<![\w.])(?:window\.)?confirm\(/g, SKIP)).toBeLessThanOrEqual(21);
-    expect(count(/(?<![\w.])(?:window\.)?prompt\(/g, SKIP)).toBeLessThanOrEqual(4);
+    expect(count(/(?<![\w.])(?:window\.)?confirm\(/g, SKIP)).toBeLessThanOrEqual(17);
+    expect(count(/(?<![\w.])(?:window\.)?prompt\(/g, SKIP)).toBeLessThanOrEqual(1);
   });
   it('every link that opens a new tab says noopener or noreferrer', () => {
     for (const f of files) for (const m of code(f).matchAll(/target="_blank"([^>]*)>/g)) expect(/noopener|noreferrer/.test(m[1]), f).toBe(true);

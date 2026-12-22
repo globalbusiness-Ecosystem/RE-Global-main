@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, inputCls, fmtDate } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
+import { useFeedback } from './admin-feedback';
 
 type Look = {
   found: boolean; username?: string; handle?: string | null; code?: string | null; referredBy?: string | null; referredAt?: string | null; linkedByAdmin?: boolean;
@@ -15,6 +16,7 @@ type Look = {
 // Why was an invite or a commission not counted? Look a customer up, see who invited them, and link them to a partner by hand if needed.
 export default function PartnerReferralsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PARTNERS);
+  const fb = useFeedback();
   const [q, setQ] = useState('');
   const [partner, setPartner] = useState('');
   const [look, setLook] = useState<Look | null>(null);
@@ -31,14 +33,14 @@ export default function PartnerReferralsPanel({ onUnauthorized }: { onUnauthoriz
   };
   const link = async (force = false) => {
     if (!look?.username || !partner.trim()) return;
-    if (!window.confirm(t('confirmLink', { user: look.username, partner: partner.trim() }))) return;
+    if (!(await fb.confirm({ title: t('confirmLink', { user: look.username, partner: partner.trim() }) })).ok) return;
     setBusy(true); setError('');
     try {
       const r = await adminApi<{ partner: string; created: number }>('/api/admin/partner-referrals', { method: 'PUT', body: JSON.stringify({ customer: look.username, partner: partner.trim(), force }) });
       setNotice(t('linked', { partner: r.partner, n: r.created }));
       await search(look.username);
     } catch (e) {
-      if (!force && (e as Error).message === 'Already linked' && window.confirm(t('confirmRelink'))) await link(true);
+      if (!force && (e as Error).message === 'Already linked' && (await fb.confirm({ title: t('confirmRelink'), danger: true })).ok) await link(true);
       else fail(e);
     } finally { setBusy(false); }
   };
