@@ -9,6 +9,8 @@ import { ROLE_META, type MyPartner } from './partner-types';
 import { PartnerApplyForm } from './partner-apply-form';
 import { PartnerDashboard } from './partner-dashboard';
 import { PartnerDirectory } from './partner-directory';
+import { PartnerPath } from './partner-path';
+import { isPiBrowser } from '@/lib/pi-env';
 
 // The partner hub: four partner types, the application (or its status, or the dashboard once approved), and the public directory.
 export function PartnerHub({ language, showDirectory = true }: { language: string; showDirectory?: boolean }) {
@@ -17,6 +19,8 @@ export function PartnerHub({ language, showDirectory = true }: { language: strin
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [role, setRole] = useState<PartnerRole | null>(null);
   const [reapply, setReapply] = useState(false);
+  const [inPi, setInPi] = useState(false);
+  useEffect(() => { setInPi(isPiBrowser()); }, []);
 
   const load = useCallback(() => {
     if (!accessToken) return;
@@ -55,11 +59,7 @@ export function PartnerHub({ language, showDirectory = true }: { language: strin
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        {(['how1', 'how2', 'how3'] as const).map((k) => (
-          <div key={k} className={box}><p className="font-semibold text-foreground">{pt(k, language)}</p><p className="mt-1 text-sm text-muted-foreground">{pt(`${k}d` as 'how1d', language)}</p></div>
-        ))}
-      </section>
+      <PartnerPath language={language} signedIn={!!accessToken} status={me?.profile?.status} invited={me?.invite?.invited} inPi={inPi} />
 
       {!accessToken && <p className={`${box} text-sm text-muted-foreground`}>{pt('signIn', language)}</p>}
       {accessToken && state === 'loading' && <p className="text-sm text-muted-foreground">{pt('loading', language)}</p>}
