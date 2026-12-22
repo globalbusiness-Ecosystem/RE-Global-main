@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { referralCodeOf } from '@/lib/contract-identity';
 import { referralStats } from '@/lib/referrals-server';
 import { tieredRate, tierView } from '@/lib/partner-tiers-server';
+import { payoutView } from '@/lib/partner-payout-server';
 import {
   commissionAmount, isCommissionable, readProgramRules, type Application, type CommissionStatus, type PartnerStatus, type ProgramRules,
 } from '@/lib/partners';
@@ -151,7 +152,7 @@ export async function myPartnerView(uid: string, username: string) {
   const [rules, profileDoc] = await Promise.all([getProgramRules(), getPartner(username)]);
   const profile = profileDoc ? publicProfile(profileDoc) : null;
   const publicRates = { enabled: rules.enabled, rates: rules.rates };
-  if (!profileDoc || profileDoc.status !== 'approved') return { profile, program: publicRates, invite: null, commissions: null, tier: null };
+  if (!profileDoc || profileDoc.status !== 'approved') return { profile, program: publicRates, invite: null, commissions: null, tier: null, payout: null };
   await syncCommissions(username, profileDoc);
   const [code, stats, tier, cs] = await Promise.all([
     ensureInviteCode(username, uid), referralStats(username), tierView(username, rules.rates[profileDoc.role as keyof ProgramRules['rates']] ?? 0),
@@ -160,7 +161,7 @@ export async function myPartnerView(uid: string, username: string) {
   const rows = cs.docs.map((d: any) => commissionRow(d.id, d.data())).sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return {
     profile, program: publicRates,
-    invite: { code, invited: stats.invited, qualified: stats.qualified }, tier,
+    invite: { code, invited: stats.invited, qualified: stats.qualified }, tier, payout: payoutView(profileDoc),
     commissions: { totals: summarize(rows), recent: rows.slice(0, 20) },
   };
 }

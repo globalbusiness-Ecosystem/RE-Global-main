@@ -13,6 +13,7 @@ export type MyPartner = {
   profile: null | { role: PartnerRole; company: string; country: string; phone: string; about: string; website: string; listed: boolean; status: 'pending' | 'approved' | 'rejected' | 'suspended'; note: string };
   program: { enabled: boolean; rates: Record<PartnerRole, number> };
   invite: null | { code: string; invited: number; qualified: number };
+  payout?: null | { path: 'pi' | 'web'; method: string; details: string };
   tier?: null | { tier: 'bronze' | 'silver' | 'gold'; deals: number; next: 'silver' | 'gold' | null; need: number; rate: number; silverAt: number; goldAt: number };
   commissions: null | { totals: { currency: string; accrued: number; paid: number }[]; recent: { id: string; contractId: string; base: number; currency: string; rate: number; amount: number; status: 'accrued' | 'paid' | 'void'; createdAt: string | null }[] };
 };

@@ -7,6 +7,7 @@ import { logAdmin } from '@/lib/admin-audit';
 import { COMMISSION_STATUSES } from '@/lib/partners';
 import { commissionRow, summarize } from '@/lib/partners-server';
 import { notifyPartner } from '@/lib/partners-notify';
+import { payoutsFor } from '@/lib/partner-payout-server';
 
 export const dynamic = 'force-dynamic';
 const unauthorized = () => NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -20,7 +21,8 @@ export async function GET(req: NextRequest) {
     const all = s.docs.map((d: any) => commissionRow(d.id, d.data()));
     const rows = (COMMISSION_STATUSES as readonly string[]).includes(status) ? all.filter((r: any) => r.status === status) : all;
     rows.sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
-    return NextResponse.json({ ok: true, totals: summarize(all), rows }, { headers: { 'Cache-Control': 'no-store' } });
+    const payouts = await payoutsFor(rows.map((r: any) => r.partner));
+    return NextResponse.json({ ok: true, totals: summarize(all), rows: rows.map((r: any) => ({ ...r, payout: payouts[r.partner] ?? null })) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[admin/partner-commissions] list error:', err);
     return NextResponse.json({ ok: false, error: 'Server error' }, { status: 500 });

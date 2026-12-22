@@ -7,7 +7,7 @@ import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import { COMMISSION_STATUS_TONE } from './partner-labels';
 
-type Row = { id: string; partner: string; role: PartnerRole; contractId: string; base: number; currency: string; rate: number; amount: number; status: CommissionStatus; createdAt: string | null; paidAt: string | null; note: string };
+type Row = { id: string; partner: string; role: PartnerRole; contractId: string; base: number; currency: string; rate: number; amount: number; status: CommissionStatus; createdAt: string | null; paidAt: string | null; note: string; payout?: { path: 'pi' | 'web'; method: string; details: string } | null };
 type Total = { currency: string; accrued: number; paid: number };
 type Key = keyof typeof PARTNERS;
 const isKey = (k: string): k is Key => k in PARTNERS;
@@ -75,6 +75,11 @@ export default function PartnerCommissionsPanel({ onUnauthorized }: { onUnauthor
                 <span className="ms-auto font-bold text-accent">{money(r.amount)} {r.currency}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground"><span dir="ltr">{r.contractId}</span> · {money(r.base)} {r.currency} × {r.rate}% · {fmtDate(r.createdAt, lang)}{r.paidAt ? t('paidOn', { d: fmtDate(r.paidAt, lang) }) : ''}</p>
+              {r.status === 'accrued' && (
+                <p className="mt-1 text-xs text-foreground/80">
+                  💳 {r.payout ? <>{t(r.payout.path === 'pi' ? 'payPathPi' : 'payPathWeb')} · {r.payout.method && isKey(`pm_${r.payout.method}`) ? t(`pm_${r.payout.method}` as Key) : t('payNoMethod')}{r.payout.details ? <> · <span dir="ltr" className="font-mono">{r.payout.details}</span></> : null}</> : t('payNoMethod')}
+                </p>
+              )}
               {r.note && <p className="mt-1 text-xs text-foreground/80">📝 {r.note}</p>}
               {r.status === 'accrued' && (
                 <div className="mt-2 flex gap-1.5">

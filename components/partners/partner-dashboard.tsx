@@ -8,6 +8,7 @@ import { pt, type PartnerTextKey } from '@/lib/partners-i18n';
 import { ROLE_META, type MyPartner } from './partner-types';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { PartnerProjects } from './partner-projects';
+import { PartnerPayout } from './partner-payout';
 
 // What an approved partner sees: personal invite link, how many came and bought, and the commission lines.
 export function PartnerDashboard({ language, me }: { language: string; me: MyPartner }) {
@@ -90,6 +91,7 @@ export function PartnerDashboard({ language, me }: { language: string; me: MyPar
           </>
         )}
       </div>
+      {me.payout && <PartnerPayout language={language} initial={me.payout} />}
       <p className="text-xs text-muted-foreground">{pt('rulesNote', language)}</p>
     </section>
   );
