@@ -3,6 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
 import { referralCodeOf } from '@/lib/contract-identity';
 import { referralStats } from '@/lib/referrals-server';
+import { tieredRate, tierView } from '@/lib/partner-tiers-server';
 import {
   commissionAmount, isCommissionable, readProgramRules, type Application, type CommissionStatus, type PartnerStatus, type ProgramRules,
 } from '@/lib/partners';
@@ -91,6 +92,7 @@ async function writeCommission(partner: string, p: Doc, referee: string, contrac
 export async function syncCommissions(username: string, p: Doc, nowMs = Date.now()): Promise<number> {
   const e = earning(await getProgramRules(), p);
   if (!e) return 0;
+  const pct = await tieredRate(username, e.pct);
   const invited = await adminDb.collection('referrals').where('referredBy', '==', username).limit(200).get();
   const referees = invited.docs.map((d: any) => String((d.data() as Doc).username ?? '')).filter((u: string) => u && u !== username);
   let created = 0;
@@ -100,7 +102,7 @@ export async function syncCommissions(username: string, p: Doc, nowMs = Date.now
       for (const c of cs.docs) {
         const d = c.data() as Doc;
         if (!isCommissionable(d) || ms(d.createdAt) < e.since) continue;
-        if (await writeCommission(username, p, referee, c.id, d, e.pct, nowMs)) created++;
+        if (await writeCommission(username, p, referee, c.id, d, pct, nowMs)) created++;
       }
     }));
   }
@@ -120,7 +122,7 @@ export async function accrueForContract(contractDocId: string, nowMs = Date.now(
     const p = await getPartner(partner);
     const e = p ? earning(await getProgramRules(), p) : null;
     if (!p || !e || ms(d.createdAt) < e.since) return false;
-    return await writeCommission(partner, p, d.buyerUsername, contractDocId, d, e.pct, nowMs);
+    return await writeCommission(partner, p, d.buyerUsername, contractDocId, d, await tieredRate(partner, e.pct), nowMs);
   } catch (err) {
     console.error('[partners] accrue failed:', err instanceof Error ? err.message : 'unknown');
     return false;
@@ -149,16 +151,16 @@ export async function myPartnerView(uid: string, username: string) {
   const [rules, profileDoc] = await Promise.all([getProgramRules(), getPartner(username)]);
   const profile = profileDoc ? publicProfile(profileDoc) : null;
   const publicRates = { enabled: rules.enabled, rates: rules.rates };
-  if (!profileDoc || profileDoc.status !== 'approved') return { profile, program: publicRates, invite: null, commissions: null };
+  if (!profileDoc || profileDoc.status !== 'approved') return { profile, program: publicRates, invite: null, commissions: null, tier: null };
   await syncCommissions(username, profileDoc);
-  const [code, stats, cs] = await Promise.all([
-    ensureInviteCode(username, uid), referralStats(username),
+  const [code, stats, tier, cs] = await Promise.all([
+    ensureInviteCode(username, uid), referralStats(username), tierView(username, rules.rates[profileDoc.role as keyof ProgramRules['rates']] ?? 0),
     adminDb.collection('partnerCommissions').where('partner', '==', username).limit(LIMIT).get(),
   ]);
   const rows = cs.docs.map((d: any) => commissionRow(d.id, d.data())).sort((a: any, b: any) => String(b.createdAt).localeCompare(String(a.createdAt)));
   return {
     profile, program: publicRates,
-    invite: { code, invited: stats.invited, qualified: stats.qualified },
+    invite: { code, invited: stats.invited, qualified: stats.qualified }, tier,
     commissions: { totals: summarize(rows), recent: rows.slice(0, 20) },
   };
 }

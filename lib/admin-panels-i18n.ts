@@ -523,6 +523,19 @@ export const PARTNERS = {
   },
   rateAria: { ar: 'نسبة عمولة {role}', en: 'Commission rate for {role}' },
   badRate: { ar: 'كل نسبة لازم تكون رقم من 0 لحد {max}.', en: 'Each rate must be a number from 0 to {max}.' },
+  tiersTitle: { ar: '🏅 مستويات الشركاء حسب الأداء', en: '🏅 Partner levels by performance' },
+  tiersIntro: {
+    ar: 'كل شريك يبدأ برونزي بنسبته الأساسية. لما عدد صفقات عملائه المكتملة يوصل للحد، يترقى تلقائي ويتضاف على نسبته الإضافة دي (الحد الأقصى للنسبة الكلية {max}%). سيبها 0 لو مش عايز إضافة.',
+    en: 'Every partner starts at Bronze with their base rate. When their customers\' completed deals reach the threshold they move up automatically and the bonus is added to their rate (total never above {max}%). Leave 0 for no bonus.',
+  },
+  tier_silverAt: { ar: 'فضي: من كام صفقة', en: 'Silver: from deals' },
+  tier_goldAt: { ar: 'ذهبي: من كام صفقة', en: 'Gold: from deals' },
+  tier_silverBonus: { ar: 'إضافة الفضي (%)', en: 'Silver bonus (%)' },
+  tier_goldBonus: { ar: 'إضافة الذهبي (%)', en: 'Gold bonus (%)' },
+  badTiers: {
+    ar: 'الذهبي لازم يحتاج صفقات أكتر من الفضي وإضافة مساوية أو أكبر، والإضافة من 0 لحد {max}.',
+    en: 'Gold must need more deals than Silver and a bonus at least as large; bonuses are 0 to {max}.',
+  },
   rulesSaved: {
     ar: '✅ اتحفظ. النسبة الجديدة بتسري على سطور العمولة اللي بتتكتب من دلوقتي، والسطور القديمة بتفضل بنسبتها.',
     en: '✅ Saved. The new rate applies to commission lines created from now on; older lines keep their rate.',

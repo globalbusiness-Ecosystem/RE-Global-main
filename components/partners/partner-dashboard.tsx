@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Copy, Check, Users, ShoppingBag } from 'lucide-react';
 import { formatNumber } from '@/lib/format';
 import { inviteLink } from '@/lib/ref-code';
-import { pt } from '@/lib/partners-i18n';
+import { pt, type PartnerTextKey } from '@/lib/partners-i18n';
 import { ROLE_META, type MyPartner } from './partner-types';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { PartnerProjects } from './partner-projects';
@@ -15,7 +15,8 @@ export function PartnerDashboard({ language, me }: { language: string; me: MyPar
   const { profile, invite, commissions, program } = me;
   if (!profile || !invite) return null;
   const link = inviteLink(typeof window === 'undefined' ? '' : window.location.origin, invite.code);
-  const rate = program.rates[profile.role];
+  const tier = me.tier ?? null;
+  const rate = tier ? tier.rate : program.rates[profile.role];
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
@@ -37,6 +38,12 @@ export function PartnerDashboard({ language, me }: { language: string; me: MyPar
           </div>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">{rate > 0 ? pt('ratePer', language) : pt('rateNone', language)}</p>
+        {tier && rate > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{pt(`tier_${tier.tier}` as PartnerTextKey, language)}</span> · {pt('tierDeals', language)}: {formatNumber(tier.deals, language)}
+            {tier.next && <> · {pt('tierNext', language).replace('{n}', formatNumber(tier.need, language)).replace('{tier}', pt(`tier_${tier.next}` as PartnerTextKey, language))}</>}
+          </p>
+        )}
         {!program.enabled && <p className="mt-2 text-sm text-amber-500">{pt('programOff', language)}</p>}
       </div>
 
