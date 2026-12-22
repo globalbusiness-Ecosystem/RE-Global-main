@@ -7,6 +7,9 @@ import { STATUSES, arbitersFromChain, validateEntry, type Status } from '@/lib/d
 import { setDeployedArbiters, setDeployedHash, addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
 import { readWasmHash } from '@/lib/chain-wasm-server';
 import { readSettings } from '@/lib/settings-server';
+import { publishBlockers, blockerText } from '@/lib/publish-gate';
+import { readTtl } from '@/lib/ttl-server';
+import { daysLeft } from '@/lib/ttl';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +60,15 @@ export async function POST(req: NextRequest) {
       const id = typeof body.contractId === 'string' ? body.contractId.trim() : '';
       if (!isContractId(id)) return bad('Invalid contract id');
       if (body.visibility !== 'public' && body.visibility !== 'private') return bad('Invalid visibility');
+      if (body.visibility === 'public') {
+        // Showing a contract to users is gated: it must be fit to be shown. Hiding is always allowed.
+        const row = (await listDeployed()).find((x) => x.contractId === id);
+        if (!row) return bad('Not found', 404);
+        const t = await readTtl(id).catch(() => null);
+        const days = t && t.read !== 'unreachable' && t.instance ? Math.min(daysLeft(t.instance), ...(t.code ? [daysLeft(t.code)] : [])) : t && t.read === 'not_found' ? 0 : null;
+        const blockers = publishBlockers(row, days);
+        if (blockers.length) return bad(blockerText(blockers), 409, { blockers });
+      }
       const done = await setDeployedVisibility(id, body.visibility, who.name);
       if (!done) return bad('Not found', 404);
       await logAdmin('deployedcontracts.visibility', { contractId: id, visibility: body.visibility, by: who.name });
