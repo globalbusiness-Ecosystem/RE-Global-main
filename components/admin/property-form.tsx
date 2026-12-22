@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { adminApi, Btn, Card, Field, inputCls, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
+import { useFeedback } from './admin-feedback';
 import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import { osmLink } from '@/lib/geocode';
 import PropertyOwnerPanel from './property-owner-panel';
@@ -69,6 +70,8 @@ function shrink(file: File, failMsg: string, maxDim = 1600): Promise<Blob> {
 
 export default function PropertyForm({ initial, onSaved, onCancel }: { initial: any | null; onSaved: () => void; onCancel: () => void }) {
   const { lang, t } = useLabels(PROPS);
+  const fb = useFeedback();
+  const err = (e: unknown, fallback: string) => fb.notify('error', '❌ ' + ((e instanceof Error && e.message) || fallback));
   const editing = !!initial?.id;
   const [form, setForm] = useState(() => (initial ? fromProperty(initial) : blank()));
   const [tr, setTr] = useState<Tr>(() => (initial?.translations as Tr) || {});
@@ -107,8 +110,8 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       if (target === 'main') set({ image: data.url });
       else if (target === 'pano') set({ vrUrl: data.url });
       else setForm((f) => ({ ...f, images: [...f.images, data.url] }));
-    } catch (e: any) {
-      alert('❌ ' + (e?.message || t('uploadFail')));
+    } catch (e) {
+      err(e, t('uploadFail'));
     } finally {
       setBusy(false);
     }
@@ -121,15 +124,15 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       fd.append('file', file);
       const data = await adminApi<{ url: string }>('/api/admin/upload-contract', { method: 'POST', body: fd });
       set({ contractUrl: data.url });
-    } catch (e: any) {
-      alert('❌ ' + (e?.message || t('contractFail')));
+    } catch (e) {
+      err(e, t('contractFail'));
     } finally {
       setBusy(false);
     }
   };
 
   const autoTranslate = async () => {
-    if (!form.title.trim()) return alert(t('aTitleFirst'));
+    if (!form.title.trim()) { fb.notify('error', t('aTitleFirst')); return; }
     setTrBusy(true);
     try {
       const data = await adminApi<{ translations: Tr }>('/api/admin/translate', {
@@ -137,15 +140,15 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
         body: JSON.stringify({ title: form.title, location: form.location, description: form.description }),
       });
       setTr(data.translations || {});
-    } catch (e: any) {
-      alert('❌ ' + (e?.message || t('trFail')));
+    } catch (e) {
+      err(e, t('trFail'));
     } finally {
       setTrBusy(false);
     }
   };
 
   const findOnMap = async () => {
-    if (!form.location.trim()) return alert(t('aLocFirst'));
+    if (!form.location.trim()) { fb.notify('error', t('aLocFirst')); return; }
     setGeoBusy(true);
     setGeoNote('');
     try {
@@ -155,16 +158,17 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       });
       set({ lat: String(hit.lat), lng: String(hit.lng) });
       setGeoNote('✅ ' + hit.label);
-    } catch (e: any) {
-      setGeoNote('❌ ' + (/not found/i.test(e?.message || '') ? t('geoNotFound') : e?.message || t('geoFail')));
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      setGeoNote('❌ ' + (/not found/i.test(m) ? t('geoNotFound') : m || t('geoFail')));
     } finally {
       setGeoBusy(false);
     }
   };
 
   const save = async () => {
-    if (!form.title.trim()) return alert(t('aTitle'));
-    if (!hasValidCoords(form.lat, form.lng) && !confirm(t('aNoCoords'))) return;
+    if (!form.title.trim()) { fb.notify('error', t('aTitle')); return; }
+    if (!hasValidCoords(form.lat, form.lng) && !(await fb.confirm({ title: t('aNoCoords') })).ok) return;
     setSaving(true);
     try {
       const body = JSON.stringify({
@@ -176,8 +180,8 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
         method: editing ? 'PATCH' : 'POST', body,
       });
       onSaved();
-    } catch (e: any) {
-      alert('❌ ' + (e?.message || t('saveFail')));
+    } catch (e) {
+      err(e, t('saveFail'));
     } finally {
       setSaving(false);
     }
