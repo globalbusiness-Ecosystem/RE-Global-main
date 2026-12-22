@@ -767,6 +767,8 @@ export const ALERTS = {
   'c_contract-lab_f': { ar: 'افتح المدفوعات ← عقد الضمان ← معمل الأمان. لو مفيش تقرير شغّل cargo test من فولدر contracts أو استنى الـ CI، ولو فيه سيناريو فاشل أصلحه الأول.', en: 'Open Payments → Escrow contract → Security lab. If there is no report, run cargo test in the contracts folder or wait for the CI; if a scenario fails, fix it first.' },
   'c_contract-audit_t': { ar: 'المراجعة الأمنية الخارجية متسجلة لنفس نسخة العقود', en: 'An external audit is recorded for this exact version of the contracts' },
   'c_contract-audit_f': { ar: 'من غير مراجعة خارجية لنفس ملفات wasm اللي اتختبرت مفيش فلوس حقيقية. سجّلها من معمل الأمان بعد ما المراجع يخلص.', en: 'No real money without an external review of the same wasm files that were tested. Record it in the security lab when the reviewer is done.' },
+  'c_contract-ttl_t': { ar: 'كل العقود النشطة باقي لها 30 يوم تخزين على الأقل', en: 'Every active contract has at least 30 days of storage left' },
+  'c_contract-ttl_f': { ar: 'افتح الضمان ← مدة التخزين ومدّد العقد من الزر، أو اسحبه من الاستخدام لو مش محتاجه. عقد انتهت مدته بيقفل الصفقات اللي جواه.', en: 'Open Escrow → Storage time and extend the contract from the button, or retire it if you no longer need it. An expired contract locks the deals inside it.' },
   'c_money-plan_t': { ar: 'الخطة المالية متحفوظة (الرسوم والدول والحدود)', en: 'The money plan is saved (fees, countries, limits)' },
   'c_money-plan_f': { ar: 'افتح المدفوعات ← الخطة المالية، راجع الأرقام واحفظها.', en: 'Open Payments → Money plan, review the numbers and save.' },
   c_domain_t: { ar: 'دومين خاص متضبط (NEXT_PUBLIC_BASE_URL)', en: 'A custom domain is set (NEXT_PUBLIC_BASE_URL)' },

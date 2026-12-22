@@ -13,6 +13,7 @@ import { buildReadiness, readinessSummary, type ReadinessInput } from '@/lib/lau
 import { getEffectiveMode } from '@/lib/platform-mode-server';
 import { getMoneyPlan } from '@/lib/money-plan-server';
 import { labFlags } from '@/lib/security-lab-server';
+import { contractTtlAlert } from '@/lib/ttl-alert-server';
 
 const has = (k: string) => !!process.env[k];
 const count = async (q: FirebaseFirestore.Query) => (await q.count().get()).data().count;
@@ -49,6 +50,7 @@ export async function gatherReadiness() {
     moneyPlanSaved: (await getMoneyPlan()).revision > 0,
     contractsLabOk: lab.labOk,
     contractsAuditOk: lab.auditOk,
+    contractTtlOk: await contractTtlAlert().then((a) => a === undefined).catch(() => true),
     // Only the test provider exists today; a real company counts once its adapter is registered (and it is not the sandbox).
     realCardProvider: false,
     kycByCompany: activeKycProvider() !== null,
