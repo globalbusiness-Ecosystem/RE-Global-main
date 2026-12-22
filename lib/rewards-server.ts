@@ -2,6 +2,8 @@ import 'server-only';
 import { adminDb } from '@/lib/firebase-admin';
 import { referralStats } from '@/lib/referrals-server';
 import { personAccounts } from '@/lib/person-store';
+import { effectiveLevel } from '@/lib/badge-override';
+import { getBadgeOverrides } from '@/lib/badge-override-server';
 import { badgeLevelFor } from '@/lib/badge-level';
 import { getBadgeThresholds } from '@/lib/badge-server';
 import { DEFAULT_RULES, countPurchases, countStays, pointsFor, progress, readRules, type Counts, type Rules } from '@/lib/rewards';
@@ -49,5 +51,8 @@ export async function myRewards(uid: string, username: string, nowMs = Date.now(
   };
   const points = pointsFor(counts, rules);
   const badgeThresholds = await getBadgeThresholds();
-  return { points, counts, rules, referral, badgeLevel: badgeLevelFor(points, badgeThresholds), badgeThresholds, ...progress(points, rules) };
+  // A level the owner set by hand for any of this person's accounts replaces the automatic one.
+  const manual = await getBadgeOverrides(accounts.map((a) => a.username)).catch(() => []);
+  const shown = effectiveLevel(badgeLevelFor(points, badgeThresholds), manual);
+  return { points, counts, rules, referral, badgeLevel: shown.level, badgeManual: shown.manual, badgeThresholds, ...progress(points, rules) };
 }

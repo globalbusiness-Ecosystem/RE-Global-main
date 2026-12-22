@@ -1510,6 +1510,16 @@ export const REWARDS = {
   rw_check: { ar: 'راجع الأرقام: أعداد صحيحة، والفضي < الذهبي < البلاتيني.', en: 'Check the numbers: whole numbers, and Silver < Gold < Platinum.' },
   rw_saved: { ar: '✅ اتحفظ. المستخدمين هيشوفوا النقاط والمستويات الجديدة في الإعدادات > المكافآت.', en: '✅ Saved. Users will see the new points and levels in Settings > Rewards.' },
 
+  bo_title: { ar: '🎖️ شارة عضو بعينه (بإيدك)', en: '🎖️ A member\'s badge (by hand)' },
+  bo_intro: { ar: 'اكتب اسم المستخدم واختار المستوى (1 لـ 7). الشارة اليدوية بتحل محل التلقائية لحد ما ترجّعها. النقط بتفضل زي ما هي. لو العضو عنده حسابات مربوطة، بتظهر أعلى شارة يدوية فيهم.', en: 'Type the username and pick a level (1 to 7). A manual badge replaces the automatic one until you return it. The points are not touched. If the member has linked accounts, the highest manual badge among them shows.' },
+  bo_user: { ar: 'اسم المستخدم', en: 'Username' },
+  bo_level: { ar: 'المستوى', en: 'Level' },
+  bo_save: { ar: 'حدّد الشارة', en: 'Set the badge' },
+  bo_saved: { ar: '✅ اتحددت الشارة.', en: '✅ The badge is set.' },
+  bo_cleared: { ar: '✅ رجعت للتلقائي.', en: '✅ Back to automatic.' },
+  bo_auto: { ar: 'رجّعها تلقائي', en: 'Return to automatic' },
+  bo_empty: { ar: 'مفيش شارات يدوية لسه.', en: 'No manual badges yet.' },
+  bo_bad_user: { ar: 'اسم المستخدم لازم يكون من 2 لـ 64 حرف من غير / أو رموز تحكم.', en: 'The username must be 2 to 64 characters, with no slash or control characters.' },
   bd_title: { ar: '🎖️ الشارات: 7 مستويات بـ7 ألوان', en: '🎖️ Badges: 7 levels in 7 colors' },
   bd_intro: {
     ar: 'لون الشارة جنب الاسم بيتحدد من نقاط المكافآت (إقامات، مشتريات، تقييمات، أصدقاء). حدد هنا النقاط اللي كل مستوى بيبدأ منها. المستوى الأول دايماً من 0 وكل مستوى لازم يكون أعلى من اللي قبله.',

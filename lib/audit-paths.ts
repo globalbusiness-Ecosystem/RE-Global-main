@@ -11,6 +11,7 @@ const PATHS: Record<string, Entry> = {
   'app-icon': ['أيقونة التطبيق', 'App icon', 'info'],
   'audio-upload-url': ['رفع ملف صوت', 'Audio upload', 'info'],
   badges: ['الشارات', 'Badges', 'info'],
+  'badge-overrides': ['شارة عضو بعينه (يدوي)', 'A member\'s badge, set by hand', 'important'],
   blocks: ['حجب تواريخ العقار', 'Date blocks', 'important'],
   bookings: ['الحجوزات', 'Bookings', 'important'],
   branding: ['الهوية البصرية', 'Branding', 'info'],

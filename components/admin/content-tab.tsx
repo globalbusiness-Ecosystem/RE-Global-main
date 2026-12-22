@@ -12,6 +12,7 @@ import ContractTermsPanel from './contract-terms-panel';
 import AboutSettingsPanel from './about-settings';
 import FounderSettings from './founder-settings';
 import BadgeSettings from './badge-settings';
+import BadgeOverrides from './badge-overrides';
 import CelebrationSettings from './celebration-settings';
 import RewardsSettings from './rewards-settings';
 import RewardsLeaderboard from './rewards-leaderboard';
@@ -226,7 +227,7 @@ export default function ContentTab({ onUnauthorized }: { onUnauthorized: () => v
         { id: 'partners', icon: '🤝', label: 'الشركاء', group: 'pages', render: () => <Manager key="partners" kind="partners" onUnauthorized={u} /> },
         { id: 'branding', icon: '🎨', label: 'اللوجو', group: 'brand', render: () => (<><BrandingSettings onUnauthorized={u} /><div className="mt-4"><AppIconSettings onUnauthorized={u} /></div><div className="mt-4"><LockImageSettings onUnauthorized={u} /></div></>) },
         { id: 'legal', icon: '⚖️', label: 'القانون وبنود العقد', group: 'rules', render: () => (<><LegalSettings onUnauthorized={u} /><ContractTermsPanel onUnauthorized={u} /></>) },
-        { id: 'rewards', icon: '🎁', label: 'المكافآت', group: 'rules', render: () => (<><RewardsSettings onUnauthorized={u} /><BadgeSettings onUnauthorized={u} /><CelebrationSettings onUnauthorized={u} /><RewardsLeaderboard onUnauthorized={u} /></>) },
+        { id: 'rewards', icon: '🎁', label: 'المكافآت', group: 'rules', render: () => (<><RewardsSettings onUnauthorized={u} /><BadgeSettings onUnauthorized={u} /><BadgeOverrides onUnauthorized={u} /><CelebrationSettings onUnauthorized={u} /><RewardsLeaderboard onUnauthorized={u} /></>) },
       ]}
     />
   );

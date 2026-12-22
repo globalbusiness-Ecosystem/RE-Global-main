@@ -41,6 +41,8 @@ const EXTRA: [string, string, string][] = [
   ['announcements.update', 'تعديل الإعلانات والفيديو', 'Announcements and video edited'],
   ['appIcon.update', 'تغيير أيقونة التطبيق', 'App icon changed'],
   ['badges.thresholds', 'تعديل حدود الشارات', 'Badge thresholds edited'],
+  ['badge.override', 'تحديد شارة عضو يدوياً', 'A member\'s badge set by hand'],
+  ['badge.override.clear', 'إرجاع شارة عضو للتلقائي', 'A member\'s badge returned to automatic'],
   ['branding.update', 'تغيير اللوجو', 'Logo changed'],
   ['celebration.update', 'تعديل رسالة الاحتفال', 'Celebration message edited'],
   ['founder.update', 'تعديل بيانات المؤسس', 'Founder details edited'],
