@@ -42,8 +42,8 @@ vi.mock('@/lib/partners-notify', () => ({ notifyPartner: async () => false }));
 
 import { PUT as review } from '@/app/api/admin/partner-projects/route';
 import { PUT as reviewPartner } from '@/app/api/admin/partners/route';
-import { deleteProject, saveProject } from '@/lib/partner-projects-server';
-import { SECTIONS, SECTION_TYPE, listingIdFor, needsPiAmount } from '@/lib/partner-listing';
+import { deleteProject, saveProject, showcase } from '@/lib/partner-projects-server';
+import { SECTIONS, SECTION_TYPE, isListingSection, listingIdFor, needsPiAmount } from '@/lib/partner-listing';
 import { parseProject, type ProjectInput } from '@/lib/partner-projects';
 import { toPublicListing } from '@/lib/public-listings';
 import { totalSharesOf } from '@/lib/share-rules';
@@ -59,6 +59,8 @@ const call = async (handler: (r: any) => Promise<Response>, body: unknown) => {
   return { status: res.status, body: await res.json() };
 };
 const act = (action: string, extra: Record<string, unknown> = {}) => call(review, { id: 'p1', action, ...extra });
+const PLAN = { label: '5 years', downPct: 10, months: 60, extraPct: 0 };
+const LISTED = SECTIONS.filter(isListingSection);
 const listing = () => store.get(`properties/${listingIdFor('p1')}`);
 
 beforeEach(() => {
@@ -68,16 +70,20 @@ beforeEach(() => {
 });
 
 describe('the partner chooses a section', () => {
-  it('is required and limited to sale, rent, tokenization and hotels', () => {
-    for (const bad of [undefined, '', 'offplan', 'buy']) expect(parseProject(input({ section: bad }))).toEqual({ ok: false, error: 'section' });
-    for (const s of SECTIONS) expect(parseProject(input({ section: s, totalShares: 100 })).ok).toBe(true);
+  it('is required and covers the six sections of the platform', () => {
+    expect([...SECTIONS]).toEqual(['sale', 'rent', 'tokenized', 'hotel', 'offplan', 'installment']);
+    for (const bad of [undefined, '', 'buy', 'invest']) expect(parseProject(input({ section: bad }))).toEqual({ ok: false, error: 'section' });
+    for (const s of SECTIONS) expect(parseProject(input({ section: s, totalShares: 100, installments: [PLAN] })).ok).toBe(true);
+  });
+  it('instalments needs at least one plan', () => {
+    expect(parseProject(input({ section: 'installment' }))).toEqual({ ok: false, error: 'plan_required' });
   });
   it('tokenization needs a share count; the other sections drop it', () => {
     for (const bad of [undefined, 0, 1, 2.5]) expect(parseProject(input({ section: 'tokenized', totalShares: bad }))).toEqual({ ok: false, error: 'shares' });
     const rent = parseProject(input({ section: 'rent', totalShares: 100 }));
     expect(rent.ok && rent.value.totalShares).toBeNull();
   });
-  it('the form offers the choice and sends it', () => {
+  it('the form offers the choice next to the property type and sends it', () => {
     const form = readFileSync('components/partners/partner-project-form.tsx', 'utf8');
     expect(form).toContain('SECTIONS.map(');
     expect(form).toContain('section: project?.section');
@@ -85,23 +91,46 @@ describe('the partner chooses a section', () => {
 });
 
 describe('approval publishes to the section page', () => {
-  const PAGES = { sale: 'buy', rent: 'rent', tokenized: 'tokenized', hotel: 'hotel' } as const;
+  // What each page filters the catalogue by.
+  const PAGES = {
+    sale: ['buy', "properties.filter(p => p.type === 'buy')"],
+    rent: ['rent', "properties.filter(p => p.type === 'rent')"],
+    tokenized: ['tokenized', "properties.filter(p => p.type === 'tokenized')"],
+    hotel: ['hotel', "properties.filter(p => p.type === 'hotel')"],
+    offplan: ['offplan', '<FirestoreListings listingType="offplan"'],
+  } as const;
 
-  it.each(SECTIONS)('%s: appears on that page and on no other', async (section) => {
+  it.each(LISTED)('%s: appears on that page and on no other', async (section) => {
     store.set('partnerProjects/p1', project({ section, totalShares: section === 'tokenized' ? 100 : null }));
     expect((await act('approve')).status).toBe(200);
     const d = listing()!;
-    expect(d.type).toBe(PAGES[section]);
-    expect(toPublicListing(listingIdFor('p1'), d)?.type).toBe(PAGES[section]);
-    // The page filters the catalogue by exactly this type.
-    for (const s of SECTIONS) {
-      const page = readFileSync(`components/pages/${SECTION_TYPE[s]}-page.tsx`, 'utf8');
-      expect(page).toContain(`properties.filter(p => p.type === '${SECTION_TYPE[s]}')`);
-    }
+    const [type, filter] = PAGES[section];
+    expect(d.type).toBe(type);
+    expect(SECTION_TYPE[section]).toBe(type);
+    expect(toPublicListing(listingIdFor('p1'), d)?.type).toBe(type);
+    expect(readFileSync(`components/pages/${type === 'buy' ? 'buy' : type}-page.tsx`, 'utf8')).toContain(filter);
+    expect(d.status).toBe(section === 'offplan' ? 'under_construction' : 'available');
     // useProperties() orders by createdAt, so a listing without it never shows up.
     expect(d.createdAt).toBeTruthy();
     expect(d.hidden).toBe(false);
     if (section === 'tokenized') expect(totalSharesOf(d)).toBe(100);
+  });
+
+  it('installment: appears on the instalments page through the showcase, with no listing', async () => {
+    store.set('partnerProjects/p1', project({ section: 'installment', installments: [PLAN], currency: 'EGP' }));
+    expect(await showcase()).toEqual([]);
+    expect((await act('approve')).body).toMatchObject({ ok: true, listingId: null });
+    expect(listing()).toBeUndefined();
+    expect(await showcase()).toMatchObject([{ id: 'p1', hasInstallments: true }]);
+    expect(readFileSync('components/pages/installment-page.tsx', 'utf8')).toContain('<ProjectShowcase language={language} installmentsOnly />');
+  });
+
+  it('a section changed to instalments leaves the old page', async () => {
+    await act('approve');
+    Object.assign(store.get('partnerProjects/p1')!, { section: 'installment', installments: [PLAN], status: 'pending' });
+    Object.assign(listing()!, { hidden: true, hiddenBy: 'review' });
+    await act('approve');
+    expect(listing()!.hidden).toBe(true);
   });
 
   it('nothing is published before approval, or when the project is rejected', async () => {

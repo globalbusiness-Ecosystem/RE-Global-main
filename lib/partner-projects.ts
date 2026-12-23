@@ -20,7 +20,7 @@ export type ProjectInput = {
   title: string; description: string; section: Section; totalShares: number | null; kind: ProjectKind; country: string; city: string; price: number; currency: ProjectCurrency;
   images: string[]; contact: string; installments: InstallmentPlan[];
 };
-export type ProjectError = 'title' | 'description' | 'section' | 'shares' | 'kind' | 'country' | 'city' | 'price' | 'currency' | 'images' | 'contact' | 'plan';
+export type ProjectError = 'title' | 'description' | 'section' | 'shares' | 'plan_required' | 'kind' | 'country' | 'city' | 'price' | 'currency' | 'images' | 'contact' | 'plan';
 
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 // Free text keeps its line breaks (at most one empty line in a row).
@@ -70,6 +70,7 @@ export function parseProject(raw: unknown): { ok: true; value: ProjectInput } | 
     if (!plan) return { ok: false, error: 'plan' };
     installments.push(plan);
   }
+  if (r.section === 'installment' && installments.length === 0) return { ok: false, error: 'plan_required' };
   return { ok: true, value: { title, description, section: r.section, totalShares: shares, kind: r.kind, country, city, price: round2(price), currency: r.currency, images, contact, installments } };
 }
 
