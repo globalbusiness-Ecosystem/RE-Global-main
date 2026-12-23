@@ -1,7 +1,7 @@
 'use client';
 import type { NavLanguage } from '@/lib/nav-i18n';
 
-import { Building2, Home, Hotel, TrendingUp, Globe, FileText, MapPin, Users, Zap, BarChart3, Bot, Glasses, ScrollText, ShieldCheck, Languages, Coins, ScanLine, ArrowLeftRight, Link2 } from 'lucide-react';
+import { Building2, Home, Hotel, TrendingUp, Globe, FileText, MapPin, Users, Zap, BarChart3, Bot, Glasses, ScrollText, ShieldCheck, Languages, Coins, ScanLine, ArrowLeftRight, Link2, CalendarClock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import HeroSlider from '@/components/hero-slider';
@@ -40,6 +40,7 @@ const categories = [
   { id: 'share-market', titleEn: 'Shares Market', titleAr: 'سوق الحصص', icon: ArrowLeftRight },
   { id: 'abroad', titleEn: 'Abroad', titleAr: 'بالخارج', icon: Globe },
   { id: 'offplan', titleEn: 'Off-Plan', titleAr: 'قيد الإنشاء', icon: FileText },
+  { id: 'installment', titleEn: 'Installments', titleAr: 'تقسيط', icon: CalendarClock },
   { id: 'map', titleEn: 'Map', titleAr: 'الخريطة', icon: MapPin },
   { id: 'partners', titleEn: 'Partners', titleAr: 'الشركاء', icon: Users },
   { id: 'analytics', titleEn: 'Analytics', titleAr: 'إحصائيات', icon: BarChart3 },

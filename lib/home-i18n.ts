@@ -11,6 +11,7 @@ export const HOME_CATEGORIES: Record<string, Lang7> = {
   'share-market': { en: 'Shares Market', ar: 'سوق الحصص', fr: 'Marché des parts', es: 'Mercado de participaciones', pt: 'Mercado de frações', ur: 'حصص کی مارکیٹ', zh: '份额市场' },
   abroad: { en: 'Abroad', ar: 'بالخارج', fr: "À l'étranger", es: 'En el extranjero', pt: 'No exterior', ur: 'بیرون ملک', zh: '海外' },
   offplan: { en: 'Off-Plan', ar: 'قيد الإنشاء', fr: 'Sur plan', es: 'Sobre plano', pt: 'Na planta', ur: 'زیر تعمیر', zh: '期房' },
+  installment: { en: 'Installments', ar: 'تقسيط', fr: 'Échelonné', es: 'A plazos', pt: 'Parcelado', ur: 'اقساط', zh: '分期' },
   map: { en: 'Map', ar: 'الخريطة', fr: 'Carte', es: 'Mapa', pt: 'Mapa', ur: 'نقشہ', zh: '地图' },
   partners: { en: 'Partners', ar: 'الشركاء', fr: 'Partenaires', es: 'Socios', pt: 'Parceiros', ur: 'شراکت دار', zh: '合作伙伴' },
   analytics: { en: 'Analytics', ar: 'إحصائيات', fr: 'Analytique', es: 'Analítica', pt: 'Análises', ur: 'تجزیات', zh: '分析' },

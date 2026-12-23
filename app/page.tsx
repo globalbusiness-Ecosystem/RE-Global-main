@@ -54,6 +54,10 @@ const PartnersPage = dynamic(() => import('@/components/pages/partners-page'), {
   ssr: false, 
   loading: () => <div className="w-full h-full bg-background" /> 
 });
+const InstallmentPage = dynamic(() => import('@/components/pages/installment-page'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full bg-background" />
+});
 const RETokenPage = dynamic(() => import('@/components/pages/re-token-page'), {
   ssr: false,
   loading: () => <div className="w-full h-full bg-background" />
@@ -177,7 +181,7 @@ export default function App() {
 
   // Memoize category pages list to prevent unnecessary recalculations
   const categoryPages = useMemo(() => 
-    ['hotel', 'invest', 'tokenized', 'abroad', 'offplan', 'partners', 'whitepaper', 'about', 'guide', 'sell', 'help', 'analytics'],
+    ['hotel', 'invest', 'tokenized', 'abroad', 'offplan', 'installment', 'partners', 'whitepaper', 'about', 'guide', 'sell', 'help', 'analytics'],
     []
   );
 
@@ -372,6 +376,12 @@ export default function App() {
               onBack={goBack}
               showBackButton={showBackButton}
             />
+          </div>
+        );
+      case 'installment':
+        return (
+          <div className="animate-in slide-in-from-right duration-300">
+            <InstallmentPage language={language} onBack={goBack} showBackButton={showBackButton} />
           </div>
         );
       case 'partners':

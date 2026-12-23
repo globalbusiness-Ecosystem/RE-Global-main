@@ -1170,6 +1170,7 @@ export const HOMEC = {
   'page_share-market': { ar: 'سوق الحصص', en: 'Shares market' },
   'page_abroad': { ar: 'عقارات بالخارج', en: 'Properties abroad' },
   'page_offplan': { ar: 'على الخريطة', en: 'Off-plan' },
+  'page_installment': { ar: 'التقسيط', en: 'Instalments' },
   'page_map': { ar: 'الخريطة', en: 'Map' },
   'page_partners': { ar: 'الشركاء', en: 'Partners' },
   'page_analytics': { ar: 'التحليلات', en: 'Analytics' },

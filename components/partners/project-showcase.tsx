@@ -18,9 +18,9 @@ export function filterProjects(list: PublicProject[], f: { q: string; kind: stri
 }
 
 // The public list of approved projects, with search, filters and a detail window.
-export function ProjectShowcase({ language, onLoaded }: { language: string; onLoaded?: (list: PublicProject[]) => void }) {
+export function ProjectShowcase({ language, onLoaded, installmentsOnly = false }: { language: string; onLoaded?: (list: PublicProject[]) => void; installmentsOnly?: boolean }) {
   const [list, setList] = useState<PublicProject[] | null>(null);
-  const [f, setF] = useState({ q: '', kind: '', country: '', installments: false });
+  const [f, setF] = useState({ q: '', kind: '', country: '', installments: installmentsOnly });
   const [open, setOpen] = useState('');
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export function ProjectShowcase({ language, onLoaded }: { language: string; onLo
   const shown = useMemo(() => filterProjects(list ?? [], f), [list, f]);
 
   if (list === null) return <p className="text-sm text-muted-foreground">{pt('loading', language)}</p>;
-  if (list.length === 0) return <p className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">{pp('showcaseEmpty', language)}</p>;
+  if (list.length === 0 || (installmentsOnly && !list.some((p) => p.hasInstallments))) return <p className="rounded-lg border border-border bg-card p-6 text-center text-sm text-muted-foreground">{pp(installmentsOnly ? 'instEmpty' : 'showcaseEmpty', language)}</p>;
 
   return (
     <section>
@@ -53,9 +53,11 @@ export function ProjectShowcase({ language, onLoaded }: { language: string; onLo
           {countries.map((c) => <option key={c} value={c}>{countryName(c, language)}</option>)}
         </select>
       </div>
-      <label className="mb-4 inline-flex items-center gap-2 text-sm text-foreground">
-        <input type="checkbox" checked={f.installments} onChange={(e) => setF((p) => ({ ...p, installments: e.target.checked }))} />{pp('onlyInstallments', language)}
-      </label>
+      {!installmentsOnly && (
+        <label className="mb-4 inline-flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" checked={f.installments} onChange={(e) => setF((p) => ({ ...p, installments: e.target.checked }))} />{pp('onlyInstallments', language)}
+        </label>
+      )}
 
       {shown.length === 0 ? <p className="text-sm text-muted-foreground">{pp('noResults', language)}</p> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
