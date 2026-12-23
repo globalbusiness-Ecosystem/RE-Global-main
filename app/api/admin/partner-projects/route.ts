@@ -6,7 +6,7 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { PROJECT_STATUSES, type ProjectStatus } from '@/lib/partner-projects';
 import { projectView } from '@/lib/partner-projects-server';
-import { buildListing, hidePatch, isSection, listingIdFor } from '@/lib/partner-listing';
+import { buildListing, hidePatch, isListingSection, listingIdFor } from '@/lib/partner-listing';
 
 export const dynamic = 'force-dynamic';
 const unauthorized = () => NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -57,8 +57,8 @@ export async function PUT(req: NextRequest) {
       const patch: Record<string, unknown> = { status: step.to, note, reviewedAt: now };
       if (step.to === 'approved' && !cur.approvedAt) patch.approvedAt = now;
       let listingId: string | null = null;
-      // Projects sent before sections existed have none: they stay in the partners showcase only.
-      if (step.to === 'approved' && isSection(cur.section)) {
+      // Instalment projects, and those sent before sections existed, get no listing: the showcase is where they appear.
+      if (step.to === 'approved' && isListingSection(cur.section)) {
         const partner = (await tx.get(adminDb.collection('partners').doc(String(cur.owner)))).data();
         const payAmountPi = body.payAmountPi !== undefined ? givenPi : cur.payAmountPi;
         const built = buildListing({ ...cur, projectId: id }, { existing: listing.exists ? listing.data() : null, partnerActive: partner?.status === 'approved', payAmountPi, now });

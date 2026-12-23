@@ -9,7 +9,7 @@ import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import type { PartnerRole } from '@/lib/partners';
 import { useFeedback } from './admin-feedback';
-import { needsPiAmount, type Section } from '@/lib/partner-listing';
+import { isListingSection, needsPiAmount, type Section } from '@/lib/partner-listing';
 
 type Row = {
   id: string; owner: string; company: string; role: PartnerRole; title: string; description: string; section: Section | null; totalShares: number | null; payAmountPi: number | null; kind: string; country: string; city: string;
@@ -48,7 +48,7 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
   }, [filter, fail]);
   useEffect(() => { setRows(null); load(); }, [load]);
 
-  const piNeeded = (p: Row) => !!p.section && needsPiAmount(p.currency) && (p.status === 'pending' || p.status === 'hidden');
+  const piNeeded = (p: Row) => isListingSection(p.section) && needsPiAmount(p.currency) && (p.status === 'pending' || p.status === 'hidden');
   const piValue = (p: Row) => piAmounts[p.id] ?? (p.payAmountPi ? String(p.payAmountPi) : '');
 
   const act = async (p: Row, s: (typeof STEPS)[ProjectStatus][number]) => {

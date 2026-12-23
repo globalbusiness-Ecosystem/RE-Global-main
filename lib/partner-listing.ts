@@ -1,12 +1,16 @@
-// Where an approved partner project is published: the section the partner chose, as a listing in the public catalogue. Pure rules.
+// Where an approved partner project is published, by the section the partner chose. Pure rules.
+// Every section but instalments is a listing in the public catalogue. The instalments page shows partner projects with a payment plan
+// straight from the showcase, so that section needs a plan and writes no listing.
 import { COUNTRIES } from './legal-profiles';
 
-export const SECTIONS = ['sale', 'rent', 'tokenized', 'hotel'] as const;
+export const SECTIONS = ['sale', 'rent', 'tokenized', 'hotel', 'offplan', 'installment'] as const;
 export type Section = (typeof SECTIONS)[number];
+export type ListingSection = Exclude<Section, 'installment'>;
 export const isSection = (v: unknown): v is Section => typeof v === 'string' && (SECTIONS as readonly string[]).includes(v);
+export const isListingSection = (v: unknown): v is ListingSection => isSection(v) && v !== 'installment';
 
 /** The listing `type` each section page shows. */
-export const SECTION_TYPE: Record<Section, 'buy' | 'rent' | 'tokenized' | 'hotel'> = { sale: 'buy', rent: 'rent', tokenized: 'tokenized', hotel: 'hotel' };
+export const SECTION_TYPE: Record<ListingSection, 'buy' | 'rent' | 'tokenized' | 'hotel' | 'offplan'> = { sale: 'buy', rent: 'rent', tokenized: 'tokenized', hotel: 'hotel', offplan: 'offplan' };
 
 export const MIN_SHARES = 2;
 export const MAX_PARTNER_SHARES = 1_000_000;
@@ -29,7 +33,7 @@ export function buildListing(
   project: Doc,
   opts: { existing: Doc | null; partnerActive: boolean; payAmountPi?: number; now: unknown },
 ): { ok: true; doc: Doc } | { ok: false; error: PublishError } {
-  const section = project.section as Section;
+  const section = project.section as ListingSection;
   const prev = opts.existing;
   if (!opts.partnerActive) return { ok: false, error: 'partner_inactive' };
   const type = SECTION_TYPE[section];
@@ -55,7 +59,7 @@ export function buildListing(
     ...(needsPiAmount(project.currency) ? { payAmountPi: pay } : {}),
     type,
     propertyType: PROPERTY_TYPE[project.kind] ?? 'apartment',
-    status: prev?.status === 'sold' ? 'sold' : 'available',
+    status: prev?.status === 'sold' ? 'sold' : section === 'offplan' ? 'under_construction' : 'available',
     bedrooms: 0, bathrooms: 0, area: 0,
     image: images[0] ?? '',
     images,

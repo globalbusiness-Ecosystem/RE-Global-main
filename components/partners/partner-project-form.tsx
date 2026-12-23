@@ -84,24 +84,26 @@ export function PartnerProjectForm({ language, project, onDone, onCancel }: { la
       <label className={label}>{pp('fTitle', language)}
         <input aria-label={pp('fTitle', language)} className={`${input} mt-1`} maxLength={100} value={f.title} onChange={(e) => set('title', e.target.value)} />
       </label>
-      <label className={label}>{pp('fSection', language)}
-        <select required aria-label={pp('fSection', language)} className={`${input} mt-1`} value={f.section} onChange={(e) => set('section', e.target.value)}>
-          <option value="" disabled>—</option>
-          {SECTIONS.map((s) => <option key={s} value={s}>{pp(`sec_${s}`, language)}</option>)}
-        </select>
-        <span className="text-xs">{pp('fSectionHint', language)}</span>
-      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={label}>{pp('fSection', language)}
+          <select required aria-label={pp('fSection', language)} className={`${input} mt-1`} value={f.section} onChange={(e) => set('section', e.target.value)}>
+            <option value="" disabled>—</option>
+            {SECTIONS.map((s) => <option key={s} value={s}>{pp(`sec_${s}`, language)}</option>)}
+          </select>
+          <span className="text-xs">{pp('fSectionHint', language)}</span>
+        </label>
+        <label className={label}>{pp('fKind', language)}
+          <select aria-label={pp('fKind', language)} className={`${input} mt-1`} value={f.kind} onChange={(e) => set('kind', e.target.value)}>
+            <option value="" disabled>—</option>
+            {PROJECT_KINDS.map((k) => <option key={k} value={k}>{pp(`k_${k}`, language)}</option>)}
+          </select>
+        </label>
+      </div>
       {f.section === 'tokenized' && (
         <label className={label}>{pp('fShares', language)}
           <input aria-label={pp('fShares', language)} dir="ltr" inputMode="numeric" className={`${input} mt-1`} value={f.totalShares} onChange={(e) => set('totalShares', e.target.value.replace(/\D/g, ''))} />
         </label>
       )}
-      <label className={label}>{pp('fKind', language)}
-        <select aria-label={pp('fKind', language)} className={`${input} mt-1`} value={f.kind} onChange={(e) => set('kind', e.target.value)}>
-          <option value="" disabled>—</option>
-          {PROJECT_KINDS.map((k) => <option key={k} value={k}>{pp(`k_${k}`, language)}</option>)}
-        </select>
-      </label>
       <div className="grid grid-cols-2 gap-3">
         <label className={label}>{pp('fCountry', language)}
           <select aria-label={pp('fCountry', language)} className={`${input} mt-1`} value={f.country} onChange={(e) => set('country', e.target.value)}>
