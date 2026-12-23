@@ -32,6 +32,9 @@ export async function resolveExpected(propertyId: string, metadata: unknown, opt
     unit = propertyPaymentAmount(d, rate);
     if (unit === null) throw new Error('Pi rate not set for a USD-priced property');
   }
+  // A listing that has a price we cannot turn into Pi (e.g. EGP with no Pi amount) must not be approved for the flat
+  // platform fee. `allowPast` is contract signing: that payment already went through, so it is not stranded here.
+  if (unit === null && Number(d.price) > 0 && !opts.allowPast) throw new BookingInputError('This listing has no price in Pi yet');
   const type = String(d.type ?? '');
   const totalShares = totalSharesOf(d);
   if (totalShares !== null && unit !== null) {

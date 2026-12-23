@@ -1,6 +1,7 @@
 'use client';
 import { qrp } from '@/lib/qr-pay-labels';
 import { pay } from '@/lib/payment-labels';
+import { tokenSaleCallbacks, type TokenSaleResult } from '@/lib/token-sale-client';
 import type { NavLanguage } from '@/lib/nav-i18n';
 
 import { useState } from 'react';
@@ -61,7 +62,7 @@ export function SimplePiPaymentButton({
       console.log('[v0] Intent created:', intentId, 'piAmount:', piAmount);
 
       // Step 3: Start Pi payment
-      const paymentResult = await new Promise<{ paymentId: string; txid?: string; status: string }>(
+      const paymentResult = await new Promise<TokenSaleResult>(
         (resolve, reject) => {
           window.Pi.createPayment(
             {
@@ -69,38 +70,14 @@ export function SimplePiPaymentButton({
               memo: 'Property Purchase',
               metadata: { propertyId, intentId },
             },
-            {
-              onReadyForServerApproval: async (paymentId: string) => {
-                console.log('[v0] Payment ready for approval:', paymentId);
-                fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/token-sale/approve`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${accessToken}`,
-                  },
-                  body: JSON.stringify({ intentId, piPaymentId: paymentId, piUsername }),
-                }).then(() => resolve({ paymentId, status: 'ready' }));
-              },
-              onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-                console.log('[v0] Payment completed:', paymentId, txid);
-                fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/token-sale/complete`, {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${accessToken}`,
-                  },
-                  body: JSON.stringify({ intentId, piPaymentId: paymentId, txid, piUsername }),
-                }).then(() => resolve({ paymentId, txid, status: 'completed' }));
-              },
-              onCancel: () => {
-                console.log('[v0] Payment cancelled');
-                reject(new Error('Payment cancelled by user'));
-              },
-              onError: (error: any) => {
-                console.log('[v0] Payment error:', error);
-                reject(error);
-              },
-            }
+            tokenSaleCallbacks({
+              base: `${process.env.NEXT_PUBLIC_API_URL}`,
+              accessToken,
+              intentId,
+              piUsername,
+              resolve,
+              reject,
+            })
           );
         }
       );
