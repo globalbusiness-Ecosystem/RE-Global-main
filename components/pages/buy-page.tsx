@@ -23,6 +23,7 @@ import { isExclusiveType } from '@/lib/property-lifecycle';
 import { LegalNotice } from '@/components/legal-notice';
 import { PaymentPreview } from '@/components/payment-preview';
 import { PropertyGuard } from '@/components/guard-card';
+import { ListingExtras } from '@/components/listing-extras';
 import { feeKindOf } from '@/lib/money-plan';
 import { usePiRate } from '@/lib/usePiRate';
 import { PropertyQRCode } from '@/components/property-qr-code';
@@ -404,6 +405,7 @@ export function FirebasePropertyModal({
           )}
 
           {/* Buy Button: same flow as every other page (pays, then the server signs and records the contract) */}
+          <ListingExtras info={prop} language={language} />
           <PropertyGuard propertyId={prop.id} language={language} />
           <LegalNotice country={prop.country} language={language} />
           <PaymentPreview propertyId={prop.id} country={prop.country} kind={feeKindOf(prop.type, Number((prop as { totalShares?: unknown }).totalShares) > 0)} language={language} />

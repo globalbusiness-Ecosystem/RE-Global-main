@@ -2,6 +2,7 @@
 // Every section but instalments is a listing in the public catalogue. The instalments page shows partner projects with a payment plan
 // straight from the showcase, so that section needs a plan and writes no listing.
 import { COUNTRIES } from './legal-profiles';
+import { parseVideoUrl } from './video-embed';
 
 export const SECTIONS = ['sale', 'rent', 'tokenized', 'hotel', 'offplan', 'installment'] as const;
 export type Section = (typeof SECTIONS)[number];
@@ -23,7 +24,7 @@ export const needsPiAmount = (currency: unknown) => currency !== 'PI' && currenc
 
 const PROPERTY_TYPE: Record<string, string> = { apartment: 'apartment', villa: 'villa', commercial: 'commercial', hotel: 'commercial', land: 'commercial', other: 'apartment' };
 // Set by sales, or by the team on the listing itself: a new approval must not erase them.
-const KEEP = ['createdAt', 'featured', 'sharesSold', 'soldTo', 'soldAt', 'soldPaymentId', 'lat', 'lng', 'shariah'];
+const KEEP = ['createdAt', 'featured', 'sharesSold', 'soldTo', 'soldAt', 'soldPaymentId'];
 
 type Doc = Record<string, any>;
 export type PublishError = 'partner_inactive' | 'pay_pi_required' | 'shares_required' | 'has_sales';
@@ -48,25 +49,40 @@ export function buildListing(
 
   const country = COUNTRIES[project.country as keyof typeof COUNTRIES];
   const images: string[] = Array.isArray(project.images) ? project.images : [];
+  const tr: Record<string, Doc> = project.translations ?? {};
+  const location = [project.address, project.city, country?.en].filter(Boolean).join(', ');
+  const locationAr = [project.address, project.city, country?.ar].filter(Boolean).join('، ');
+  // A video link plays as a video; any other link is a 360 panorama.
+  const tour = String(project.tourUrl ?? '');
+  const video = parseVideoUrl(tour);
+  const lat = project.lat ?? prev?.lat, lng = project.lng ?? prev?.lng;
   const doc: Doc = {
-    title: String(project.title ?? ''),
-    description: String(project.description ?? ''),
-    location: [project.city, country?.en].filter(Boolean).join(', '),
-    locationAr: [project.city, country?.ar].filter(Boolean).join('، '),
+    title: tr.en?.title || String(project.title ?? ''),
+    description: tr.en?.description || String(project.description ?? ''),
+    location: tr.en?.location || location,
+    locationAr: tr.ar?.location || locationAr,
+    ...(tr.ar?.title ? { titleAr: tr.ar.title } : {}),
+    ...(tr.ar?.description ? { descriptionAr: tr.ar.description } : {}),
+    ...(Object.keys(tr).length ? { translations: tr } : {}),
+    ...(lat !== undefined && lat !== null && lng !== undefined && lng !== null ? { lat, lng } : {}),
+    ...(project.shariah === true ? { shariah: true } : {}),
+    ...(project.brochureUrl ? { brochureUrl: project.brochureUrl } : {}),
+    ...(video ? { videoUrl: tour } : {}),
+    ...(section === 'hotel' || section === 'rent' ? project.stay ?? {} : {}),
     country: project.country,
     price: Number(project.price) || 0,
     currency: project.currency === 'PI' ? 'Pi' : project.currency,
     ...(needsPiAmount(project.currency) ? { payAmountPi: pay } : {}),
     type,
     propertyType: PROPERTY_TYPE[project.kind] ?? 'apartment',
-    status: prev?.status === 'sold' ? 'sold' : section === 'offplan' ? 'under_construction' : 'available',
-    bedrooms: 0, bathrooms: 0, area: 0,
+    status: prev?.status === 'sold' ? 'sold' : section === 'offplan' || project.condition === 'under_construction' ? 'under_construction' : 'available',
+    bedrooms: Number(project.bedrooms) || 0, bathrooms: Number(project.bathrooms) || 0, area: Number(project.area) || 0,
     image: images[0] ?? '',
     images,
-    vrUrl: '', contractUrl: '',
+    vrUrl: video ? '' : tour, contractUrl: '',
     tokenized: section === 'tokenized',
     ...(section === 'tokenized' ? { totalShares: shares } : {}),
-    amenities: { pool: false, gym: false, parking: false, security: false },
+    amenities: { pool: false, gym: false, parking: false, security: false, ...(project.amenities ?? {}) },
     featured: false,
     hidden: false,
     partner: { username: project.owner, company: project.company, projectId: project.projectId },

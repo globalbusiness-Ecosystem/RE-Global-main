@@ -12,6 +12,7 @@ import { Zap, Bed, Maximize2, Video, Heart, MapPin } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { UnifiedPaymentButton } from '@/components/unified-payment-button';
 import { PropertyGuard } from '@/components/guard-card';
+import { ListingExtras } from '@/components/listing-extras';
 import { SharePicker } from '@/components/share-picker';
 import { propertyPaymentAmount } from '@/lib/payment-rules';
 import { usePiRate } from '@/lib/usePiRate';
@@ -332,6 +333,7 @@ function FirebaseTokenizedModal({
           {totalShares !== null && (
             <SharePicker totalShares={totalShares} sharesSold={prop.sharesSold} totalPi={totalPi} language={language} onChange={setChosen} />
           )}
+          <ListingExtras info={prop} language={language} showBaths />
           <PropertyGuard propertyId={prop.id} language={language} />
           <UnifiedPaymentButton
             propertyId={prop.id}

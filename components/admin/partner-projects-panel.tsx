@@ -9,26 +9,31 @@ import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import type { PartnerRole } from '@/lib/partners';
 import { useFeedback } from './admin-feedback';
+import { osmLink } from '@/lib/geocode';
+import type { StayInfo } from '@/lib/stay-info';
 import { SECTIONS, isListingSection, needsPiAmount, type Section } from '@/lib/partner-listing';
 
 type Row = {
   id: string; owner: string; company: string; role: PartnerRole; title: string; description: string; section: Section | null; totalShares: number | null; payAmountPi: number | null; kind: string; country: string; city: string;
   price: number; currency: string; images: string[]; contact: string; installments: InstallmentPlan[]; status: ProjectStatus; note: string;
   updatedAt: string | null; submittedAt: string | null;
+  address: string; area: number; bedrooms: number; bathrooms: number; condition: 'available' | 'under_construction'; amenities: Record<string, boolean>;
+  shariah: boolean; tourUrl: string; brochureUrl: string; lat: number | null; lng: number | null; stay: StayInfo;
 };
-type Action = 'approve' | 'reject' | 'hide' | 'restore';
+type Action = 'approve' | 'request_info' | 'reject' | 'hide' | 'restore';
 
 type Key = keyof typeof PARTNERS;
 const isKey = (k: string): k is Key => k in PARTNERS;
-const TONE: Record<ProjectStatus, 'gold' | 'green' | 'red' | 'gray'> = { pending: 'gold', approved: 'green', rejected: 'red', hidden: 'gray', draft: 'gray' };
+const TONE: Record<ProjectStatus, 'gold' | 'green' | 'red' | 'gray'> = { needs_info: 'gold', pending: 'gold', approved: 'green', rejected: 'red', hidden: 'gray', draft: 'gray' };
 const STEPS: Record<ProjectStatus, { action: Action; label: Key; kind: 'gold' | 'ghost' | 'danger'; note: 'required' | 'optional' }[]> = {
-  pending: [{ action: 'approve', label: 'btnPublish', kind: 'gold', note: 'optional' }, { action: 'reject', label: 'btnReject', kind: 'danger', note: 'required' }],
+  pending: [{ action: 'approve', label: 'btnPublish', kind: 'gold', note: 'optional' }, { action: 'request_info', label: 'btnRequestInfo', kind: 'ghost', note: 'required' }, { action: 'reject', label: 'btnReject', kind: 'danger', note: 'required' }],
+  needs_info: [],
   approved: [{ action: 'hide', label: 'btnHide', kind: 'danger', note: 'required' }],
   hidden: [{ action: 'restore', label: 'btnRepublish', kind: 'gold', note: 'optional' }],
   rejected: [],
   draft: [],
 };
-const ORDER: ProjectStatus[] = ['pending', 'approved', 'hidden', 'rejected', 'draft'];
+const ORDER: ProjectStatus[] = ['pending', 'needs_info', 'approved', 'hidden', 'rejected', 'draft'];
 
 export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PARTNERS);
@@ -67,12 +72,16 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
     if (totalShares !== undefined && !(Number.isInteger(totalShares) && totalShares >= 2)) { fb.notify('error', t('err_shares_required')); return; }
     const ask = await fb.confirm({
       title: t(s.label), body: section ? t('confirmSection', { s: t(`section_${section}`) }) : publishing ? t('noSection') : undefined, confirmLabel: t(s.label), danger: s.kind === 'danger',
-      reasonLabel: t(s.note === 'required' ? 'promptReason' : 'promptPartnerNote'), requireReason: s.note === 'required',
+      reasonLabel: t(s.action === 'request_info' ? 'promptMissing' : s.note === 'required' ? 'promptReason' : 'promptPartnerNote'), requireReason: s.note === 'required',
     });
     if (!ask.ok) return;
     const note = ask.reason;
     setBusy(p.id);
-    try { await adminApi('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify({ id: p.id, action: s.action, note, payAmountPi, section, totalShares }) }); load(); }
+    try {
+      const done = await adminApi<{ translated?: boolean }>('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify({ id: p.id, action: s.action, note, payAmountPi, section, totalShares }) });
+      if (done.translated === false) fb.notify('error', t('notTranslated'));
+      load();
+    }
     catch (e) {
       const key = `err_${(e as Error).message}`;
       if (isKey(key)) fb.notify('error', t(key)); else fail(e);
@@ -122,6 +131,20 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
                       ))}
                     </div>
                   )}
+                  <div className="space-y-1 text-xs text-foreground/80" dir="auto">
+                    {p.address && <p>{t('addressLine', { a: p.address })}</p>}
+                    <p>{t('specsLine', { area: p.area || '-', beds: p.bedrooms || '-', baths: p.bathrooms || '-' })}</p>
+                    <p>{t(`conditionLine_${p.condition}`)}</p>
+                    {(Object.values(p.amenities).some(Boolean) || p.shariah) && (
+                      <p>{t('featuresLine', { list: [...(['pool', 'gym', 'parking', 'security'] as const).filter((k) => p.amenities[k]).map((k) => t(`feat_${k}`)), ...(p.shariah ? [t('feat_shariah')] : [])].join(' · ') })}</p>
+                    )}
+                    {Object.keys(p.stay).length > 0 && <p>{t('stayLine', { in: p.stay.checkInTime ?? '-', out: p.stay.checkOutTime ?? '-', guests: p.stay.maxGuests ?? '-', min: p.stay.minNights ?? '-', max: p.stay.maxNights ?? '-' })}</p>}
+                    <p className="flex flex-wrap gap-3">
+                      {p.tourUrl && <a href={p.tourUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('tourLink')}</a>}
+                      {p.brochureUrl && <a href={p.brochureUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('brochureLink')}</a>}
+                      {osmLink(p.lat, p.lng) && <a href={osmLink(p.lat, p.lng)!} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('mapLink')}</a>}
+                    </p>
+                  </div>
                   {p.contact && <p className="text-xs text-foreground/80">☎️ <span dir="ltr">{p.contact}</span></p>}
                   {p.installments.length === 0 ? <p className="text-xs text-muted-foreground">{t('noPlans')}</p> : (
                     <ul className="space-y-1 text-xs text-foreground/80">
