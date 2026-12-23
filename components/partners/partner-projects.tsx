@@ -6,9 +6,12 @@ import { formatMoney } from '@/lib/format';
 import { pt, countryName } from '@/lib/partners-i18n';
 import { pp } from '@/lib/partner-projects-i18n';
 import { MAX_PROJECTS } from '@/lib/partner-projects';
+import { isListingSection, listingIdFor } from '@/lib/partner-listing';
+import { PropertyQRCode } from '@/components/property-qr-code';
 import { PartnerProjectForm, type MyProject } from './partner-project-form';
 
 const TONE: Record<string, string> = {
+  needs_info: 'bg-amber-500/20 text-amber-500',
   draft: 'bg-muted text-muted-foreground', pending: 'bg-amber-500/15 text-amber-500', approved: 'bg-emerald-500/15 text-emerald-500',
   rejected: 'bg-red-500/15 text-red-400', hidden: 'bg-muted text-muted-foreground',
 };
@@ -72,6 +75,12 @@ export function PartnerProjects({ language }: { language: string }) {
                   </div>
                   <p className="text-xs text-muted-foreground">{p.section ? `${pp(`sec_${p.section}`, language)} · ` : ''}{pp(`k_${p.kind}`, language)} · {p.city}, {countryName(p.country, language)} · {formatMoney(p.price, p.currency, language)}</p>
                   {p.note && (p.status === 'rejected' || p.status === 'hidden') && <p className="mt-1 text-xs text-red-400">{pp('teamNote', language)}: {p.note}</p>}
+                  {p.status === 'needs_info' && (
+                    <div role="alert" className="mt-2 rounded-md border border-amber-500/60 bg-amber-500/15 px-3 py-2 text-xs text-amber-500">
+                      {p.note && <p className="font-semibold" dir="auto">⚠️ {pp('teamNote', language)}: {p.note}</p>}
+                      <p>{pp('needsInfoHint', language)}</p>
+                    </div>
+                  )}
                   {p.status === 'hidden' && <p className="mt-1 text-xs text-muted-foreground">{pp('lockedMsg', language)}</p>}
                   {p.status !== 'hidden' && (
                     <div className="mt-2 flex gap-2">
@@ -80,6 +89,12 @@ export function PartnerProjects({ language }: { language: string }) {
                     </div>
                   )}
                 </div>
+                {p.status === 'approved' && isListingSection(p.section) && (
+                  <div className="shrink-0 text-center" title={pp('qrHint', language)}>
+                    <PropertyQRCode propertyId={listingIdFor(p.id)} size={56} className="rounded" />
+                    <p className="text-[10px] text-muted-foreground">QR</p>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

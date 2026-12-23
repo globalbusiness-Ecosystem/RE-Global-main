@@ -6,12 +6,33 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { PROJECT_STATUSES, type ProjectStatus } from '@/lib/partner-projects';
 import { projectView } from '@/lib/partner-projects-server';
+import { translateListing, type ListingTranslations } from '@/lib/listing-translate-server';
+import { COUNTRIES } from '@/lib/legal-profiles';
 import { MAX_PARTNER_SHARES, MIN_SHARES, buildListing, hidePatch, isListingSection, isSection, listingIdFor } from '@/lib/partner-listing';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 120; // publishing translates the text first
+const LANGUAGES = ['en', 'ar', 'fr', 'es', 'pt', 'ur', 'zh'] as const;
+const sourceText = (d: any) => ({
+  title: String(d.title ?? ''),
+  location: [d.address, d.city, COUNTRIES[d.country as keyof typeof COUNTRIES]?.en].filter(Boolean).join(', '),
+  description: String(d.description ?? ''),
+});
+
+// Translated outside the transaction. A failure never blocks publishing: the listing then shows the partner's own text.
+async function translationsFor(d: any): Promise<ListingTranslations | null> {
+  try {
+    const t = await translateListing(sourceText(d), LANGUAGES, { timeout: 90_000 });
+    return Object.keys(t).length ? t : null;
+  } catch (err) {
+    console.error('[admin/partner-projects] translation failed:', err);
+    return null;
+  }
+}
 const unauthorized = () => NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
 const NEXT: Record<string, { from: ProjectStatus[]; to: ProjectStatus }> = {
   approve: { from: ['pending'], to: 'approved' },
+  request_info: { from: ['pending'], to: 'needs_info' },
   reject: { from: ['pending'], to: 'rejected' },
   hide: { from: ['approved'], to: 'hidden' },
   restore: { from: ['hidden'], to: 'approved' },
@@ -34,7 +55,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { id, action: approve|reject|hide|restore, note?, payAmountPi?, section?, totalShares? } - section and totalShares let the admin
+// { id, action: approve|request_info|reject|hide|restore, note?, payAmountPi?, section?, totalShares? } - section and totalShares let the admin
 // confirm or change where an approval publishes the project. The note is shown to the partner (for example why a project was not approved).
 // Approving (or republishing) puts the project on the page of its section; rejecting or hiding takes it off. Both happen in one transaction.
 export async function PUT(req: NextRequest) {
@@ -44,6 +65,7 @@ export async function PUT(req: NextRequest) {
   const step = typeof body?.action === 'string' ? NEXT[body.action] : undefined;
   if (!id || !step) return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
   const note = typeof body.note === 'string' ? body.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 300) : '';
+  if (body.action === 'request_info' && !note) return NextResponse.json({ ok: false, error: 'Say what is missing' }, { status: 400 });
   const givenPi = Number(body.payAmountPi);
   if (body.payAmountPi !== undefined && !(Number.isFinite(givenPi) && givenPi > 0 && givenPi <= 1e9)) return NextResponse.json({ ok: false, error: 'Invalid Pi amount' }, { status: 400 });
   const publishing = step.to === 'approved';
@@ -54,6 +76,15 @@ export async function PUT(req: NextRequest) {
   try {
     const ref = adminDb.collection('partnerProjects').doc(id);
     const listingRef = adminDb.collection('properties').doc(listingIdFor(id));
+    let translated: { from: string; value: ListingTranslations } | null = null;
+    if (publishing) {
+      const before = (await ref.get()).data();
+      if (before && step.from.includes(before.status) && !before.translations) {
+        const from = JSON.stringify(sourceText(before)); // what is about to be translated
+        const value = await translationsFor(before);
+        if (value) translated = { from, value };
+      }
+    }
     const result = await adminDb.runTransaction(async (tx: any) => {
       const cur = (await tx.get(ref)).data();
       if (!cur) return { status: 404, error: 'Not found' };
@@ -63,8 +94,11 @@ export async function PUT(req: NextRequest) {
       const patch: Record<string, unknown> = { status: step.to, note, reviewedAt: now };
       if (step.to === 'approved' && !cur.approvedAt) patch.approvedAt = now;
       let listingId: string | null = null;
+      // Only use the translation if the partner did not change the text while it was being made.
+      const translations = cur.translations ?? (translated && translated.from === JSON.stringify(sourceText(cur)) ? translated.value : null);
+      if (publishing && translations) patch.translations = translations;
       // What the admin confirmed wins over what the partner chose.
-      const project = { ...cur, section: section ?? cur.section, totalShares: shares ?? cur.totalShares };
+      const project = { ...cur, translations, section: section ?? cur.section, totalShares: shares ?? cur.totalShares };
       if (section !== undefined) {
         if (section === 'installment' && !(Array.isArray(cur.installments) && cur.installments.length)) return { status: 409, error: 'plan_required' };
         patch.section = section;
@@ -83,12 +117,12 @@ export async function PUT(req: NextRequest) {
         tx.update(listingRef, hidePatch('review', now));
       }
       tx.update(ref, patch);
-      return { cur, listingId, section: project.section };
+      return { cur, listingId, section: project.section, translated: !!translations };
     });
     if ('error' in result) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
-    const { cur, listingId, section: published } = result;
+    const { cur, listingId, section: published, translated: hasTranslations } = result;
     await logAdmin(`partner.project.${body.action}`, { id, owner: cur.owner, title: String(cur.title ?? '').slice(0, 80), from: cur.status, to: step.to, ...(publishing && published ? { section: published, chosenByPartner: cur.section ?? null } : {}), ...(listingId ? { listingId } : {}) });
-    return NextResponse.json({ ok: true, status: step.to, listingId });
+    return NextResponse.json({ ok: true, status: step.to, listingId, ...(publishing ? { translated: hasTranslations } : {}) });
   } catch (err) {
     console.error('[admin/partner-projects] update error:', err);
     return NextResponse.json({ ok: false, error: 'Server error' }, { status: 500 });

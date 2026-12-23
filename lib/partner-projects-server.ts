@@ -19,6 +19,9 @@ export function projectView(id: string, d: Doc) {
     id, owner: String(d.owner ?? ''), company: String(d.company ?? ''), role: d.role, title: d.title, description: d.description, section: isSection(d.section) ? d.section : null, totalShares: Number(d.totalShares) || null, payAmountPi: Number(d.payAmountPi) || null, kind: d.kind, country: d.country, city: d.city,
     price, currency: d.currency, images: Array.isArray(d.images) ? d.images : [], contact: d.contact ?? '', installments: plans,
     plansView: plans.map((p) => ({ ...p, ...installmentSchedule(price, p) })), lowestMonthly: lowestMonthly(price, plans),
+    address: d.address ?? '', area: Number(d.area) || 0, bedrooms: Number(d.bedrooms) || 0, bathrooms: Number(d.bathrooms) || 0,
+    condition: d.condition === 'under_construction' ? 'under_construction' : 'available', amenities: d.amenities ?? {}, shariah: d.shariah === true,
+    tourUrl: d.tourUrl ?? '', brochureUrl: d.brochureUrl ?? '', lat: d.lat ?? null, lng: d.lng ?? null, stay: d.stay ?? {}, translations: d.translations ?? {},
     status: d.status as ProjectStatus, note: typeof d.note === 'string' ? d.note : '',
     createdAt: iso(d.createdAt), updatedAt: iso(d.updatedAt), submittedAt: iso(d.submittedAt), reviewedAt: iso(d.reviewedAt), approvedAt: iso(d.approvedAt),
   };
@@ -29,13 +32,14 @@ export async function listMyProjects(username: string) {
   return s.docs.map((d: any) => projectView(d.id, d.data())).sort((a: any, b: any) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 
-export type SaveResult = { ok: true; id: string; status: ProjectStatus } | { ok: false; status: number; error: 'not_partner' | 'limit' | 'not_found' | 'locked' | 'no_images' | 'bad_images' };
+export type SaveResult = { ok: true; id: string; status: ProjectStatus } | { ok: false; status: number; error: 'not_partner' | 'limit' | 'not_found' | 'locked' | 'no_images' | 'bad_images' | 'bad_brochure' };
 
 /** Creates (no id) or updates (id) a project of an approved partner. Needs a photo before it can be sent for review. */
 export async function saveProject(uid: string, username: string, input: ProjectInput, opts: { id?: string; submit: boolean }): Promise<SaveResult> {
   const partner = await getPartner(username);
   if (!partner || partner.status !== 'approved') return { ok: false, status: 403, error: 'not_partner' };
   if (!input.images.every((u) => isPartnerImage(u, storageBase()))) return { ok: false, status: 400, error: 'bad_images' };
+  if (input.brochureUrl && !isPartnerImage(input.brochureUrl, storageBase())) return { ok: false, status: 400, error: 'bad_brochure' };
   if (opts.submit && input.images.length === 0) return { ok: false, status: 400, error: 'no_images' };
   const now = Timestamp.now();
   const fields = { ...input, owner: username, uid, company: partner.company, role: partner.role, updatedAt: now };
@@ -57,7 +61,8 @@ export async function saveProject(uid: string, username: string, input: ProjectI
     const listing = adminDb.collection('properties').doc(listingIdFor(opts.id!));
     if ((await tx.get(listing)).exists) tx.update(listing, hidePatch('review', now));
     // A Pi amount set for the old price no longer applies.
-    tx.update(ref, { ...fields, payAmountPi: null, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
+    // Translations belong to the approved text, so they are made again at the next approval.
+    tx.update(ref, { ...fields, payAmountPi: null, translations: null, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
     return { ok: true, id: opts.id!, status };
   });
 }
@@ -94,7 +99,13 @@ export function publicProject(id: string, d: Doc, full: boolean) {
   return {
     id: v.id, company: v.company, role: v.role, title: v.title, description: full ? v.description : String(v.description).slice(0, 180), kind: v.kind, country: v.country, city: v.city,
     price: v.price, currency: v.currency, images: full ? v.images : v.images.slice(0, 1), lowestMonthly: v.lowestMonthly, hasInstallments: v.installments.length > 0,
-    ...(full ? { contact: v.contact, plansView: v.plansView } : {}), approvedAt: v.approvedAt,
+    area: v.area, bedrooms: v.bedrooms,
+    // A card only needs the translated name; the descriptions go with the full view.
+    translations: full ? v.translations : Object.fromEntries(Object.entries(v.translations as Record<string, { title?: string }>).map(([l, t]) => [l, { title: t.title }])),
+    ...(full ? {
+      contact: v.contact, plansView: v.plansView, address: v.address, bathrooms: v.bathrooms, amenities: v.amenities, shariah: v.shariah,
+      condition: v.condition, tourUrl: v.tourUrl, brochureUrl: v.brochureUrl,
+    } : {}), approvedAt: v.approvedAt,
   };
 }
 

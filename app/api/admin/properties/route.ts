@@ -88,7 +88,7 @@ export async function PATCH(req: NextRequest) {
     // Keep the sale record (set by a completed purchase) when the admin edits the listing.
     const prev = (snap.data() ?? {}) as Record<string, unknown>;
     const keep: Record<string, unknown> = {};
-    for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold']) if (prev[k] !== undefined) keep[k] = prev[k];
+    for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl']) if (prev[k] !== undefined) keep[k] = prev[k];
     // A save that does not mention the flag (an old client) must not erase it.
     if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
     const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;

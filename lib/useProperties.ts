@@ -36,6 +36,10 @@ export interface Property {
   maxGuests?: number;
   minNights?: number;
   maxNights?: number;
+  amenities?: Record<string, boolean>;
+  shariah?: boolean;
+  videoUrl?: string;
+  brochureUrl?: string;
 }
 
 export function useProperties() {

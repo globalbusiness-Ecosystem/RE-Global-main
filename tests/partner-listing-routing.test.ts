@@ -35,6 +35,8 @@ vi.mock('@/lib/firebase-admin', () => ({
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toMillis: () => 1000 }) } }));
+const translate = vi.fn(async (): Promise<Record<string, any>> => ({}));
+vi.mock('@/lib/listing-translate-server', () => ({ translateListing: (...a: unknown[]) => (translate as any)(...a) }));
 vi.mock('@/lib/admin-guard', () => ({ isAdminRequest: async () => true }));
 vi.mock('@/lib/admin-audit', () => ({ logAdmin: async () => {} }));
 vi.mock('@/lib/partners-server', () => ({ getPartner: async (u: string) => store.get(`partners/${u}`) ?? null, publicProfile: (d: any) => d }));

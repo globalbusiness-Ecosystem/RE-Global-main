@@ -69,7 +69,7 @@ export function ProjectShowcase({ language, onLoaded, installmentsOnly = false }
                 {p.lowestMonthly !== null && <span className="absolute bottom-2 start-2 rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">{pp('fromMonthly', language).replace('{n}', formatMoney(p.lowestMonthly, p.currency, language))}</span>}
               </div>
               <div className="space-y-1 p-3">
-                <h3 className="truncate font-semibold text-foreground">{p.title}</h3>
+                <h3 className="truncate font-semibold text-foreground">{p.translations?.[language]?.title || p.title}</h3>
                 <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /><span className="truncate">{p.city}, {countryName(p.country, language)}</span></p>
                 <p className="text-lg font-bold text-accent">{formatMoney(p.price, p.currency, language)}</p>
                 <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground"><span className="truncate">{pp('byPartner', language)} {p.company}</span><VerifiedBadge language={language} size={14} /></p>

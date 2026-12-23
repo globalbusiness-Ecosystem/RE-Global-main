@@ -12,6 +12,7 @@ import { MapPin, Bed, Maximize2, Video, Heart } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { UnifiedPaymentButton } from '@/components/unified-payment-button';
 import { PropertyGuard } from '@/components/guard-card';
+import { ListingExtras } from '@/components/listing-extras';
 import { BookingPicker } from '@/components/booking-picker';
 import { bookingStrings } from '@/lib/booking-i18n';
 import { StayFacts } from '@/components/stay-facts';
@@ -218,6 +219,7 @@ function FirebaseHotelModal({
           {unitPi !== null && (
             <BookingPicker propertyId={prop.id} type="hotel" unitPi={unitPi} language={language} maxGuests={prop.maxGuests} minNights={prop.minNights} maxNights={prop.maxNights} onChange={setChosen} />
           )}
+          <ListingExtras info={prop} language={language} showBaths />
           <PropertyGuard propertyId={prop.id} language={language} />
           {chosen ? (
             <UnifiedPaymentButton
