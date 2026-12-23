@@ -3,6 +3,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
 import { getPartner } from '@/lib/partners-server';
 import { MAX_PROJECTS, installmentSchedule, isPartnerImage, lowestMonthly, statusAfterSave, type InstallmentPlan, type ProjectInput, type ProjectStatus } from '@/lib/partner-projects';
+import { hidePatch, isSection, listingIdFor } from '@/lib/partner-listing';
 
 type Doc = Record<string, any>;
 const COLLECTION = 'partnerProjects';
@@ -15,7 +16,7 @@ export function projectView(id: string, d: Doc) {
   const price = Number(d.price) || 0;
   const plans: InstallmentPlan[] = Array.isArray(d.installments) ? d.installments : [];
   return {
-    id, owner: String(d.owner ?? ''), company: String(d.company ?? ''), role: d.role, title: d.title, description: d.description, kind: d.kind, country: d.country, city: d.city,
+    id, owner: String(d.owner ?? ''), company: String(d.company ?? ''), role: d.role, title: d.title, description: d.description, section: isSection(d.section) ? d.section : null, totalShares: Number(d.totalShares) || null, payAmountPi: Number(d.payAmountPi) || null, kind: d.kind, country: d.country, city: d.city,
     price, currency: d.currency, images: Array.isArray(d.images) ? d.images : [], contact: d.contact ?? '', installments: plans,
     plansView: plans.map((p) => ({ ...p, ...installmentSchedule(price, p) })), lowestMonthly: lowestMonthly(price, plans),
     status: d.status as ProjectStatus, note: typeof d.note === 'string' ? d.note : '',
@@ -52,17 +53,39 @@ export async function saveProject(uid: string, username: string, input: ProjectI
     if (!cur || cur.owner !== username) return { ok: false, status: 404, error: 'not_found' };
     const status = statusAfterSave(cur.status, opts.submit);
     if (!status) return { ok: false, status: 409, error: 'locked' };
-    tx.update(ref, { ...fields, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
+    // A changed project leaves the public section page until the team approves it again.
+    const listing = adminDb.collection('properties').doc(listingIdFor(opts.id!));
+    if ((await tx.get(listing)).exists) tx.update(listing, hidePatch('review', now));
+    // A Pi amount set for the old price no longer applies.
+    tx.update(ref, { ...fields, payAmountPi: null, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
     return { ok: true, id: opts.id!, status };
   });
 }
 
 export async function deleteProject(username: string, id: string): Promise<boolean> {
   const ref = adminDb.collection(COLLECTION).doc(id);
-  const snap = await ref.get();
-  if (!snap.exists || (snap.data() as Doc).owner !== username) return false;
-  await ref.delete();
-  return true;
+  const listing = adminDb.collection('properties').doc(listingIdFor(id));
+  return adminDb.runTransaction(async (tx: any): Promise<boolean> => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || (snap.data() as Doc).owner !== username) return false;
+    // The listing is hidden, not deleted: it may carry a sale record.
+    if ((await tx.get(listing)).exists) tx.update(listing, hidePatch('owner', Timestamp.now()));
+    tx.delete(ref);
+    return true;
+  });
+}
+
+/** Takes a suspended partner's listings off the section pages, or puts back the ones the suspension hid. */
+export async function setPartnerListingsSuspended(username: string, suspended: boolean): Promise<void> {
+  const projects = await adminDb.collection(COLLECTION).where('owner', '==', username).limit(MAX_PROJECTS + 5).get();
+  for (const p of projects.docs) {
+    const ref = adminDb.collection('properties').doc(listingIdFor(p.id));
+    const snap = await ref.get();
+    if (!snap.exists) continue;
+    const cur = snap.data() as Doc;
+    if (suspended && cur.hidden !== true) await ref.update(hidePatch('suspended', Timestamp.now()));
+    else if (!suspended && cur.hiddenBy === 'suspended' && (p.data() as Doc).status === 'approved') await ref.update({ hidden: false, hiddenBy: null, updatedAt: Timestamp.now() });
+  }
 }
 
 // The public showcase: approved projects of partners who are still approved. Contact details are only what the partner chose to show.
