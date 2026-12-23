@@ -1,0 +1,211 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+// A small in-memory Firestore: enough for the routes under test.
+const store = new Map<string, Record<string, any>>();
+const snap = (path: string) => ({ id: path.split('/')[1], exists: store.has(path), data: () => store.get(path) });
+function docRef(col: string, id: string) {
+  const path = `${col}/${id}`;
+  return {
+    id,
+    path,
+    get: async () => snap(path),
+    set: async (v: any, o?: { merge?: boolean }) => void store.set(path, o?.merge ? { ...store.get(path), ...v } : v),
+    update: async (v: any) => void store.set(path, { ...store.get(path), ...v }),
+    delete: async () => void store.delete(path),
+  };
+}
+function query(col: string, filters: [string, unknown][] = []) {
+  return {
+    doc: (id: string) => docRef(col, id),
+    where: (f: string, _op: string, v: unknown) => query(col, [...filters, [f, v]]),
+    limit: () => query(col, filters),
+    get: async () => {
+      const docs = [...store.entries()].filter(([p, d]) => p.startsWith(`${col}/`) && filters.every(([f, v]) => d[f] === v)).map(([p]) => snap(p));
+      return { docs, size: docs.length };
+    },
+  };
+}
+vi.mock('@/lib/firebase-admin', () => ({
+  adminDb: {
+    collection: (c: string) => query(c),
+    runTransaction: async (fn: (tx: any) => unknown) => fn({
+      get: (r: any) => r.get(), set: (r: any, v: any) => r.set(v), update: (r: any, v: any) => r.update(v), delete: (r: any) => r.delete(),
+    }),
+  },
+}));
+vi.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toMillis: () => 1000 }) } }));
+vi.mock('@/lib/admin-guard', () => ({ isAdminRequest: async () => true }));
+vi.mock('@/lib/admin-audit', () => ({ logAdmin: async () => {} }));
+vi.mock('@/lib/partners-server', () => ({ getPartner: async (u: string) => store.get(`partners/${u}`) ?? null, publicProfile: (d: any) => d }));
+vi.mock('@/lib/partners-notify', () => ({ notifyPartner: async () => false }));
+
+import { PUT as review } from '@/app/api/admin/partner-projects/route';
+import { PUT as reviewPartner } from '@/app/api/admin/partners/route';
+import { deleteProject, saveProject } from '@/lib/partner-projects-server';
+import { SECTIONS, SECTION_TYPE, listingIdFor, needsPiAmount } from '@/lib/partner-listing';
+import { parseProject, type ProjectInput } from '@/lib/partner-projects';
+import { toPublicListing } from '@/lib/public-listings';
+import { totalSharesOf } from '@/lib/share-rules';
+import { propertyPaymentAmount } from '@/lib/payment-rules';
+
+const input = (patch: Record<string, unknown> = {}) => ({
+  title: 'Nile View Tower', description: 'A 20-floor residential tower on the Nile corniche with a pool.', section: 'sale', kind: 'apartment',
+  country: 'EG', city: 'Cairo', price: 250000, currency: 'USD', images: ['https://x.supabase.co/storage/v1/object/public/properties/partners/acme/1.jpg'], contact: '', installments: [], ...patch,
+});
+const project = (patch: Record<string, unknown> = {}) => ({ ...input(), totalShares: null, owner: 'acme', company: 'Acme', status: 'pending', ...patch });
+const call = async (handler: (r: any) => Promise<Response>, body: unknown) => {
+  const res = await handler({ json: async () => body });
+  return { status: res.status, body: await res.json() };
+};
+const act = (action: string, extra: Record<string, unknown> = {}) => call(review, { id: 'p1', action, ...extra });
+const listing = () => store.get(`properties/${listingIdFor('p1')}`);
+
+beforeEach(() => {
+  store.clear();
+  store.set('partners/acme', { status: 'approved', company: 'Acme', role: 'developer' });
+  store.set('partnerProjects/p1', project());
+});
+
+describe('the partner chooses a section', () => {
+  it('is required and limited to sale, rent, tokenization and hotels', () => {
+    for (const bad of [undefined, '', 'offplan', 'buy']) expect(parseProject(input({ section: bad }))).toEqual({ ok: false, error: 'section' });
+    for (const s of SECTIONS) expect(parseProject(input({ section: s, totalShares: 100 })).ok).toBe(true);
+  });
+  it('tokenization needs a share count; the other sections drop it', () => {
+    for (const bad of [undefined, 0, 1, 2.5]) expect(parseProject(input({ section: 'tokenized', totalShares: bad }))).toEqual({ ok: false, error: 'shares' });
+    const rent = parseProject(input({ section: 'rent', totalShares: 100 }));
+    expect(rent.ok && rent.value.totalShares).toBeNull();
+  });
+  it('the form offers the choice and sends it', () => {
+    const form = readFileSync('components/partners/partner-project-form.tsx', 'utf8');
+    expect(form).toContain('SECTIONS.map(');
+    expect(form).toContain('section: project?.section');
+  });
+});
+
+describe('approval publishes to the section page', () => {
+  const PAGES = { sale: 'buy', rent: 'rent', tokenized: 'tokenized', hotel: 'hotel' } as const;
+
+  it.each(SECTIONS)('%s: appears on that page and on no other', async (section) => {
+    store.set('partnerProjects/p1', project({ section, totalShares: section === 'tokenized' ? 100 : null }));
+    expect((await act('approve')).status).toBe(200);
+    const d = listing()!;
+    expect(d.type).toBe(PAGES[section]);
+    expect(toPublicListing(listingIdFor('p1'), d)?.type).toBe(PAGES[section]);
+    // The page filters the catalogue by exactly this type.
+    for (const s of SECTIONS) {
+      const page = readFileSync(`components/pages/${SECTION_TYPE[s]}-page.tsx`, 'utf8');
+      expect(page).toContain(`properties.filter(p => p.type === '${SECTION_TYPE[s]}')`);
+    }
+    // useProperties() orders by createdAt, so a listing without it never shows up.
+    expect(d.createdAt).toBeTruthy();
+    expect(d.hidden).toBe(false);
+    if (section === 'tokenized') expect(totalSharesOf(d)).toBe(100);
+  });
+
+  it('nothing is published before approval, or when the project is rejected', async () => {
+    expect(listing()).toBeUndefined();
+    await act('reject', { note: 'no' });
+    expect(listing()).toBeUndefined();
+  });
+
+  it('a second approval is refused and does not add another listing', async () => {
+    await act('approve');
+    expect((await act('approve')).status).toBe(409);
+    expect([...store.keys()].filter((k) => k.startsWith('properties/'))).toHaveLength(1);
+  });
+
+  it('a project sent before sections existed is approved for the showcase only', async () => {
+    store.set('partnerProjects/p1', project({ section: undefined }));
+    expect((await act('approve')).body).toMatchObject({ ok: true, listingId: null });
+    expect(listing()).toBeUndefined();
+  });
+
+  it('a partner who is no longer approved gets nothing published', async () => {
+    store.set('partners/acme', { status: 'suspended' });
+    expect(await act('approve')).toMatchObject({ status: 409, body: { error: 'partner_inactive' } });
+    expect(store.get('partnerProjects/p1')!.status).toBe('pending');
+    expect(listing()).toBeUndefined();
+  });
+});
+
+describe('money', () => {
+  it('a currency the platform cannot turn into Pi is published only with a Pi amount', async () => {
+    store.set('partnerProjects/p1', project({ currency: 'EGP' }));
+    expect(await act('approve')).toMatchObject({ status: 409, body: { error: 'pay_pi_required' } });
+    expect(listing()).toBeUndefined();
+    expect((await act('approve', { payAmountPi: -5 })).status).toBe(400);
+    expect((await act('approve', { payAmountPi: 800 })).status).toBe(200);
+    expect(propertyPaymentAmount(listing())).toBe(800);
+  });
+  it('a Pi price is stored the way the catalogue writes it, and needs no extra amount', async () => {
+    expect([needsPiAmount('PI'), needsPiAmount('USD'), needsPiAmount('EUR')]).toEqual([false, false, true]);
+    store.set('partnerProjects/p1', project({ currency: 'PI', price: 900 }));
+    await act('approve');
+    expect(listing()).toMatchObject({ currency: 'Pi', price: 900 });
+  });
+});
+
+describe('taking a listing down and putting it back', () => {
+  process.env.SUPABASE_URL = 'https://x.supabase.co';
+  const save = async (patch: Record<string, unknown> = {}) => {
+    expect(await saveProject('uid', 'acme', parsedInput(patch), { id: 'p1', submit: true })).toMatchObject({ ok: true, status: 'pending' });
+  };
+  const parsedInput = (patch: Record<string, unknown>): ProjectInput => {
+    const r = parseProject(input(patch));
+    if (!r.ok) throw new Error(r.error);
+    return r.value;
+  };
+
+  it('an edit hides it until it is approved again, then it moves to the new section', async () => {
+    await act('approve');
+    await save({ section: 'hotel' });
+    expect(listing()!.hidden).toBe(true);
+    await act('approve');
+    expect(listing()).toMatchObject({ hidden: false, type: 'hotel' });
+  });
+  it('the admin hiding or republishing a project does the same to the listing', async () => {
+    await act('approve');
+    await act('hide', { note: 'x' });
+    expect(toPublicListing('x', listing())).toBeNull();
+    await act('restore');
+    expect(listing()!.hidden).toBe(false);
+  });
+  it('a sale record survives a new approval and the section cannot change', async () => {
+    await act('approve');
+    Object.assign(listing()!, { status: 'sold', soldPaymentId: 'pay1' });
+    await save();
+    await act('approve');
+    expect(listing()).toMatchObject({ status: 'sold', soldPaymentId: 'pay1' });
+    await save({ section: 'rent' });
+    expect(await act('approve')).toMatchObject({ status: 409, body: { error: 'has_sales' } });
+    expect(listing()).toMatchObject({ type: 'buy', hidden: true });
+  });
+  it('shares cannot drop below those already sold', async () => {
+    store.set('partnerProjects/p1', project({ section: 'tokenized', totalShares: 100 }));
+    await act('approve');
+    listing()!.sharesSold = 40;
+    await save({ section: 'tokenized', totalShares: 10 });
+    expect(await act('approve')).toMatchObject({ status: 409, body: { error: 'has_sales' } });
+  });
+  it('deleting the project hides the listing', async () => {
+    await act('approve');
+    expect(await deleteProject('acme', 'p1')).toBe(true);
+    expect(listing()!.hidden).toBe(true);
+  });
+  it('suspending the partner hides the listing and reinstating brings it back', async () => {
+    await act('approve');
+    expect((await call(reviewPartner, { username: 'acme', action: 'suspend' })).status).toBe(200);
+    expect(listing()!.hidden).toBe(true);
+    expect((await call(reviewPartner, { username: 'acme', action: 'reinstate' })).status).toBe(200);
+    expect(listing()!.hidden).toBe(false);
+  });
+  it('reinstating does not bring back a listing hidden for another reason', async () => {
+    await act('approve');
+    await act('hide', { note: 'x' });
+    await call(reviewPartner, { username: 'acme', action: 'suspend' });
+    await call(reviewPartner, { username: 'acme', action: 'reinstate' });
+    expect(listing()!.hidden).toBe(true);
+  });
+});

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { parseProject, parsePlan, installmentSchedule, lowestMonthly, statusAfterSave, isPartnerImage, MAX_IMAGES } from '@/lib/partner-projects';
 
 const base = {
-  title: 'Nile View Tower', description: 'A 20-floor residential tower on the Nile corniche with a pool.', kind: 'apartment', country: 'EG', city: 'Cairo',
+  title: 'Nile View Tower', description: 'A 20-floor residential tower on the Nile corniche with a pool.', section: 'sale', kind: 'apartment', country: 'EG', city: 'Cairo',
   price: 2500000, currency: 'EGP', images: ['https://x.supabase.co/storage/v1/object/public/properties/partners/acme/1.jpg'], contact: '+20 100 123 4567',
   installments: [{ label: '5 years', downPct: 10, months: 60, extraPct: 0 }],
 };

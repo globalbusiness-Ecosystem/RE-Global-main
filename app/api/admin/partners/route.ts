@@ -6,6 +6,7 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { PARTNER_STATUSES, type PartnerStatus } from '@/lib/partners';
 import { getPartner, publicProfile } from '@/lib/partners-server';
+import { setPartnerListingsSuspended } from '@/lib/partner-projects-server';
 import { notifyPartner } from '@/lib/partners-notify';
 import type { PartnerMailKind } from '@/lib/partners-mail';
 
@@ -50,6 +51,8 @@ export async function PUT(req: NextRequest) {
     if (!step.from.includes(cur.status)) return NextResponse.json({ ok: false, error: 'This step is not allowed from the current status' }, { status: 409 });
     const patch: Record<string, unknown> = { status: step.to, note, reviewedAt: Timestamp.now(), updatedAt: Timestamp.now() };
     if (step.to === 'approved' && !cur.approvedAt) patch.approvedAt = Timestamp.now();
+    // Before the status is written, so a failure here leaves the step free to be tried again.
+    if (body.action === 'suspend' || body.action === 'reinstate') await setPartnerListingsSuspended(username, body.action === 'suspend');
     await adminDb.collection('partners').doc(username).set(patch, { merge: true });
     await logAdmin(`partner.${body.action}`, { username, role: cur.role, from: cur.status, to: step.to });
     const mailed = await notifyPartner(username, MAIL[body.action], { note });

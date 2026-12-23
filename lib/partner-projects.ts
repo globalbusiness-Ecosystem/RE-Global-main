@@ -1,4 +1,5 @@
 import { COUNTRIES } from './legal-profiles';
+import { MAX_PARTNER_SHARES, MIN_SHARES, isSection, type Section } from './partner-listing';
 
 // A partner's own projects (their portfolio). A project is written by an approved partner, reviewed by the admin, and only then shown to everyone.
 export const PROJECT_KINDS = ['apartment', 'villa', 'land', 'commercial', 'hotel', 'other'] as const;
@@ -16,10 +17,10 @@ export const MAX_PLANS = 3;
 export type InstallmentPlan = { label: string; downPct: number; months: number; extraPct: number };
 
 export type ProjectInput = {
-  title: string; description: string; kind: ProjectKind; country: string; city: string; price: number; currency: ProjectCurrency;
+  title: string; description: string; section: Section; totalShares: number | null; kind: ProjectKind; country: string; city: string; price: number; currency: ProjectCurrency;
   images: string[]; contact: string; installments: InstallmentPlan[];
 };
-export type ProjectError = 'title' | 'description' | 'kind' | 'country' | 'city' | 'price' | 'currency' | 'images' | 'contact' | 'plan';
+export type ProjectError = 'title' | 'description' | 'section' | 'shares' | 'kind' | 'country' | 'city' | 'price' | 'currency' | 'images' | 'contact' | 'plan';
 
 const line = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 // Free text keeps its line breaks (at most one empty line in a row).
@@ -45,6 +46,9 @@ export function parseProject(raw: unknown): { ok: true; value: ProjectInput } | 
   if (title.length < 3) return { ok: false, error: 'title' };
   const description = text(r.description, 2000);
   if (description.length < 20) return { ok: false, error: 'description' };
+  if (!isSection(r.section)) return { ok: false, error: 'section' };
+  const shares = r.section === 'tokenized' ? num(r.totalShares) : null;
+  if (shares !== null && !(Number.isInteger(shares) && shares >= MIN_SHARES && shares <= MAX_PARTNER_SHARES)) return { ok: false, error: 'shares' };
   if (!isKind(r.kind)) return { ok: false, error: 'kind' };
   const country = typeof r.country === 'string' ? r.country.trim().toUpperCase() : '';
   if (!Object.prototype.hasOwnProperty.call(COUNTRIES, country)) return { ok: false, error: 'country' };
@@ -66,7 +70,7 @@ export function parseProject(raw: unknown): { ok: true; value: ProjectInput } | 
     if (!plan) return { ok: false, error: 'plan' };
     installments.push(plan);
   }
-  return { ok: true, value: { title, description, kind: r.kind, country, city, price: round2(price), currency: r.currency, images, contact, installments } };
+  return { ok: true, value: { title, description, section: r.section, totalShares: shares, kind: r.kind, country, city, price: round2(price), currency: r.currency, images, contact, installments } };
 }
 
 /** What a plan means in money: the up-front part, the financed part, the monthly payment and the total the buyer pays. */

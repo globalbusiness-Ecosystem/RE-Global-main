@@ -7,9 +7,10 @@ import { countryName } from '@/lib/partners-i18n';
 import { pp, projectErrorKey } from '@/lib/partner-projects-i18n';
 import { PROJECT_KINDS, PROJECT_CURRENCIES, MAX_IMAGES, MAX_PLANS, type InstallmentPlan, type ProjectKind, type ProjectCurrency, type ProjectStatus } from '@/lib/partner-projects';
 import { InstallmentTable } from './installment-table';
+import { SECTIONS, type Section } from '@/lib/partner-listing';
 
 export type MyProject = {
-  id: string; title: string; description: string; kind: ProjectKind; country: string; city: string; price: number; currency: ProjectCurrency;
+  id: string; title: string; description: string; section: Section | null; totalShares: number | null; kind: ProjectKind; country: string; city: string; price: number; currency: ProjectCurrency;
   images: string[]; contact: string; installments: InstallmentPlan[]; status: ProjectStatus; note: string; lowestMonthly: number | null;
 };
 
@@ -27,6 +28,7 @@ export function PartnerProjectForm({ language, project, onDone, onCancel }: { la
   const { accessToken } = usePiAuth();
   const [f, setF] = useState({
     title: project?.title ?? '', description: project?.description ?? '', kind: project?.kind ?? '', country: project?.country ?? '', city: project?.city ?? '',
+    section: project?.section ?? '', totalShares: project?.totalShares ? String(project.totalShares) : '',
     price: project ? String(project.price) : '', currency: project?.currency ?? 'USD', contact: project?.contact ?? '',
   });
   const [images, setImages] = useState<string[]>(project?.images ?? []);
@@ -82,6 +84,18 @@ export function PartnerProjectForm({ language, project, onDone, onCancel }: { la
       <label className={label}>{pp('fTitle', language)}
         <input aria-label={pp('fTitle', language)} className={`${input} mt-1`} maxLength={100} value={f.title} onChange={(e) => set('title', e.target.value)} />
       </label>
+      <label className={label}>{pp('fSection', language)}
+        <select required aria-label={pp('fSection', language)} className={`${input} mt-1`} value={f.section} onChange={(e) => set('section', e.target.value)}>
+          <option value="" disabled>—</option>
+          {SECTIONS.map((s) => <option key={s} value={s}>{pp(`sec_${s}`, language)}</option>)}
+        </select>
+        <span className="text-xs">{pp('fSectionHint', language)}</span>
+      </label>
+      {f.section === 'tokenized' && (
+        <label className={label}>{pp('fShares', language)}
+          <input aria-label={pp('fShares', language)} dir="ltr" inputMode="numeric" className={`${input} mt-1`} value={f.totalShares} onChange={(e) => set('totalShares', e.target.value.replace(/\D/g, ''))} />
+        </label>
+      )}
       <label className={label}>{pp('fKind', language)}
         <select aria-label={pp('fKind', language)} className={`${input} mt-1`} value={f.kind} onChange={(e) => set('kind', e.target.value)}>
           <option value="" disabled>—</option>
@@ -101,6 +115,7 @@ export function PartnerProjectForm({ language, project, onDone, onCancel }: { la
       </div>
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <label className={label}>{pp('fPrice', language)}
+          {f.section && <span className="block text-xs">{pp(`price_${f.section as Section}`, language)}</span>}
           <input aria-label={pp('fPrice', language)} dir="ltr" inputMode="decimal" className={`${input} mt-1`} value={f.price} onChange={(e) => set('price', e.target.value.replace(/[^0-9.]/g, ''))} />
         </label>
         <label className={label}>{pp('fCurrency', language)}

@@ -70,7 +70,7 @@ export function PartnerProjects({ language }: { language: string }) {
                     <p className="truncate font-medium text-foreground">{p.title}</p>
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TONE[p.status]}`}>{pp(`st_${p.status}`, language)}</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{pp(`k_${p.kind}`, language)} · {p.city}, {countryName(p.country, language)} · {formatMoney(p.price, p.currency, language)}</p>
+                  <p className="text-xs text-muted-foreground">{p.section ? `${pp(`sec_${p.section}`, language)} · ` : ''}{pp(`k_${p.kind}`, language)} · {p.city}, {countryName(p.country, language)} · {formatMoney(p.price, p.currency, language)}</p>
                   {p.note && (p.status === 'rejected' || p.status === 'hidden') && <p className="mt-1 text-xs text-red-400">{pp('teamNote', language)}: {p.note}</p>}
                   {p.status === 'hidden' && <p className="mt-1 text-xs text-muted-foreground">{pp('lockedMsg', language)}</p>}
                   {p.status !== 'hidden' && (
