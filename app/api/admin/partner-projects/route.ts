@@ -6,7 +6,7 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { PROJECT_STATUSES, type ProjectStatus } from '@/lib/partner-projects';
 import { projectView } from '@/lib/partner-projects-server';
-import { buildListing, hidePatch, isListingSection, listingIdFor } from '@/lib/partner-listing';
+import { MAX_PARTNER_SHARES, MIN_SHARES, buildListing, hidePatch, isListingSection, isSection, listingIdFor } from '@/lib/partner-listing';
 
 export const dynamic = 'force-dynamic';
 const unauthorized = () => NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -34,7 +34,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// { id, action: approve|reject|hide|restore, note?, payAmountPi? } - the note is shown to the partner (for example why a project was not approved).
+// { id, action: approve|reject|hide|restore, note?, payAmountPi?, section?, totalShares? } - section and totalShares let the admin
+// confirm or change where an approval publishes the project. The note is shown to the partner (for example why a project was not approved).
 // Approving (or republishing) puts the project on the page of its section; rejecting or hiding takes it off. Both happen in one transaction.
 export async function PUT(req: NextRequest) {
   if (!(await isAdminRequest(req))) return unauthorized();
@@ -45,6 +46,11 @@ export async function PUT(req: NextRequest) {
   const note = typeof body.note === 'string' ? body.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 300) : '';
   const givenPi = Number(body.payAmountPi);
   if (body.payAmountPi !== undefined && !(Number.isFinite(givenPi) && givenPi > 0 && givenPi <= 1e9)) return NextResponse.json({ ok: false, error: 'Invalid Pi amount' }, { status: 400 });
+  const publishing = step.to === 'approved';
+  const section = publishing ? body.section : undefined;
+  if (section !== undefined && !isSection(section)) return NextResponse.json({ ok: false, error: 'Invalid section' }, { status: 400 });
+  const shares = publishing && body.totalShares !== undefined ? Number(body.totalShares) : undefined;
+  if (shares !== undefined && !(Number.isInteger(shares) && shares >= MIN_SHARES && shares <= MAX_PARTNER_SHARES)) return NextResponse.json({ ok: false, error: 'Invalid share count' }, { status: 400 });
   try {
     const ref = adminDb.collection('partnerProjects').doc(id);
     const listingRef = adminDb.collection('properties').doc(listingIdFor(id));
@@ -57,24 +63,31 @@ export async function PUT(req: NextRequest) {
       const patch: Record<string, unknown> = { status: step.to, note, reviewedAt: now };
       if (step.to === 'approved' && !cur.approvedAt) patch.approvedAt = now;
       let listingId: string | null = null;
+      // What the admin confirmed wins over what the partner chose.
+      const project = { ...cur, section: section ?? cur.section, totalShares: shares ?? cur.totalShares };
+      if (section !== undefined) {
+        if (section === 'installment' && !(Array.isArray(cur.installments) && cur.installments.length)) return { status: 409, error: 'plan_required' };
+        patch.section = section;
+        patch.totalShares = section === 'tokenized' ? project.totalShares ?? null : null;
+      }
       // Instalment projects, and those sent before sections existed, get no listing: the showcase is where they appear.
-      if (step.to === 'approved' && isListingSection(cur.section)) {
+      if (publishing && isListingSection(project.section)) {
         const partner = (await tx.get(adminDb.collection('partners').doc(String(cur.owner)))).data();
         const payAmountPi = body.payAmountPi !== undefined ? givenPi : cur.payAmountPi;
-        const built = buildListing({ ...cur, projectId: id }, { existing: listing.exists ? listing.data() : null, partnerActive: partner?.status === 'approved', payAmountPi, now });
+        const built = buildListing({ ...project, projectId: id }, { existing: listing.exists ? listing.data() : null, partnerActive: partner?.status === 'approved', payAmountPi, now });
         if (!built.ok) return { status: 409, error: built.error };
         tx.set(listingRef, built.doc);
         if (built.doc.payAmountPi) patch.payAmountPi = built.doc.payAmountPi;
         listingId = listingRef.id;
-      } else if (step.to !== 'approved' && listing.exists) {
+      } else if (listing.exists) {
         tx.update(listingRef, hidePatch('review', now));
       }
       tx.update(ref, patch);
-      return { cur, listingId };
+      return { cur, listingId, section: project.section };
     });
     if ('error' in result) return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
-    const { cur, listingId } = result;
-    await logAdmin(`partner.project.${body.action}`, { id, owner: cur.owner, title: String(cur.title ?? '').slice(0, 80), from: cur.status, to: step.to, ...(listingId ? { listingId, section: cur.section } : {}) });
+    const { cur, listingId, section: published } = result;
+    await logAdmin(`partner.project.${body.action}`, { id, owner: cur.owner, title: String(cur.title ?? '').slice(0, 80), from: cur.status, to: step.to, ...(publishing && published ? { section: published, chosenByPartner: cur.section ?? null } : {}), ...(listingId ? { listingId } : {}) });
     return NextResponse.json({ ok: true, status: step.to, listingId });
   } catch (err) {
     console.error('[admin/partner-projects] update error:', err);

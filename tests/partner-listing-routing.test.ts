@@ -159,6 +159,45 @@ describe('approval publishes to the section page', () => {
   });
 });
 
+describe('the admin confirms or changes the section', () => {
+  it.each(LISTED)('publishes to %s whatever the partner chose', async (section) => {
+    store.set('partnerProjects/p1', project({ section: section === 'sale' ? 'rent' : 'sale' }));
+    expect((await act('approve', { section, totalShares: 50 })).status).toBe(200);
+    expect(listing()!.type).toBe(SECTION_TYPE[section]);
+    expect(store.get('partnerProjects/p1')).toMatchObject({ section, totalShares: section === 'tokenized' ? 50 : null });
+  });
+  it('gives a section to a project sent before sections existed', async () => {
+    store.set('partnerProjects/p1', project({ section: undefined }));
+    await act('approve', { section: 'hotel' });
+    expect(listing()!.type).toBe('hotel');
+  });
+  it('can move a project to instalments only when it has a plan', async () => {
+    expect(await act('approve', { section: 'installment' })).toMatchObject({ status: 409, body: { error: 'plan_required' } });
+    store.set('partnerProjects/p1', project({ installments: [PLAN] }));
+    expect((await act('approve', { section: 'installment' })).body).toMatchObject({ ok: true, listingId: null });
+    expect(listing()).toBeUndefined();
+  });
+  it('a republish into instalments leaves the old listing hidden', async () => {
+    store.set('partnerProjects/p1', project({ installments: [PLAN] }));
+    await act('approve');
+    await act('hide', { note: 'x' });
+    await act('restore', { section: 'installment' });
+    expect(listing()!.hidden).toBe(true);
+  });
+  it('refuses an unknown section, a bad share count, and tokenization without shares', async () => {
+    expect((await act('approve', { section: 'castle' })).status).toBe(400);
+    expect((await act('approve', { section: 'tokenized', totalShares: 1 })).status).toBe(400);
+    expect(await act('approve', { section: 'tokenized' })).toMatchObject({ status: 409, body: { error: 'shares_required' } });
+    expect(store.get('partnerProjects/p1')).toMatchObject({ status: 'pending', section: 'sale' });
+    expect(listing()).toBeUndefined();
+  });
+  it('the review card offers all six sections', () => {
+    const panel = readFileSync('components/admin/partner-projects-panel.tsx', 'utf8');
+    expect(panel).toContain('SECTIONS.map(');
+    expect(panel).toContain('note, payAmountPi, section, totalShares');
+  });
+});
+
 describe('money', () => {
   it('a currency the platform cannot turn into Pi is published only with a Pi amount', async () => {
     store.set('partnerProjects/p1', project({ currency: 'EGP' }));

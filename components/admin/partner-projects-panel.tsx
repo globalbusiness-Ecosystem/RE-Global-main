@@ -9,7 +9,7 @@ import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import type { PartnerRole } from '@/lib/partners';
 import { useFeedback } from './admin-feedback';
-import { isListingSection, needsPiAmount, type Section } from '@/lib/partner-listing';
+import { SECTIONS, isListingSection, needsPiAmount, type Section } from '@/lib/partner-listing';
 
 type Row = {
   id: string; owner: string; company: string; role: PartnerRole; title: string; description: string; section: Section | null; totalShares: number | null; payAmountPi: number | null; kind: string; country: string; city: string;
@@ -48,21 +48,31 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
   }, [filter, fail]);
   useEffect(() => { setRows(null); load(); }, [load]);
 
-  const piNeeded = (p: Row) => isListingSection(p.section) && needsPiAmount(p.currency) && (p.status === 'pending' || p.status === 'hidden');
+  const [sections, setSections] = useState<Record<string, Section>>({});
+  const [shareCounts, setShareCounts] = useState<Record<string, string>>({});
+  // The section can be confirmed or changed on the steps that publish (approve and republish).
+  const canPublish = (p: Row) => p.status === 'pending' || p.status === 'hidden';
+  const sectionOf = (p: Row): Section | null => sections[p.id] ?? p.section;
+  const sharesValue = (p: Row) => shareCounts[p.id] ?? (p.totalShares ? String(p.totalShares) : '');
+  const piNeeded = (p: Row) => canPublish(p) && isListingSection(sectionOf(p)) && needsPiAmount(p.currency);
   const piValue = (p: Row) => piAmounts[p.id] ?? (p.payAmountPi ? String(p.payAmountPi) : '');
 
   const act = async (p: Row, s: (typeof STEPS)[ProjectStatus][number]) => {
     const publishing = s.action === 'approve' || s.action === 'restore';
     const payAmountPi = publishing && piNeeded(p) ? Number(piValue(p)) : undefined;
     if (payAmountPi !== undefined && !(payAmountPi > 0)) { fb.notify('error', t('err_pay_pi_required')); return; }
+    const section = publishing ? sectionOf(p) ?? undefined : undefined;
+    if (section === 'installment' && p.installments.length === 0) { fb.notify('error', t('err_plan_required')); return; }
+    const totalShares = section === 'tokenized' ? Number(sharesValue(p)) : undefined;
+    if (totalShares !== undefined && !(Number.isInteger(totalShares) && totalShares >= 2)) { fb.notify('error', t('err_shares_required')); return; }
     const ask = await fb.confirm({
-      title: t(s.label), confirmLabel: t(s.label), danger: s.kind === 'danger',
+      title: t(s.label), body: section ? t('confirmSection', { s: t(`section_${section}`) }) : publishing ? t('noSection') : undefined, confirmLabel: t(s.label), danger: s.kind === 'danger',
       reasonLabel: t(s.note === 'required' ? 'promptReason' : 'promptPartnerNote'), requireReason: s.note === 'required',
     });
     if (!ask.ok) return;
     const note = ask.reason;
     setBusy(p.id);
-    try { await adminApi('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify({ id: p.id, action: s.action, note, payAmountPi }) }); load(); }
+    try { await adminApi('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify({ id: p.id, action: s.action, note, payAmountPi, section, totalShares }) }); load(); }
     catch (e) {
       const key = `err_${(e as Error).message}`;
       if (isKey(key)) fb.notify('error', t(key)); else fail(e);
@@ -123,7 +133,21 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
                   )}
                 </div>
               )}
-              {p.section === 'tokenized' && p.totalShares && <p className="mt-2 text-xs text-foreground/80">{t('sharesLine', { n: p.totalShares })}</p>}
+              {canPublish(p) && (
+                <label className="mt-2 block text-xs text-muted-foreground">{t('sectionLabel')}
+                  <select className={`${inputCls} mt-1`} value={sectionOf(p) ?? ''} onChange={(e) => setSections((m) => ({ ...m, [p.id]: e.target.value as Section }))}>
+                    <option value="" disabled>{t('noSection')}</option>
+                    {SECTIONS.map((k) => <option key={k} value={k}>{t(`section_${k}`)}</option>)}
+                  </select>
+                  {sectionOf(p) && <span className="mt-1 block">{t(`priceMeans_${sectionOf(p)!}`, { price: formatMoney(p.price, p.currency, lang) })}</span>}
+                </label>
+              )}
+              {canPublish(p) && sectionOf(p) === 'tokenized' && (
+                <label className="mt-2 block text-xs text-muted-foreground">{t('sharesLabel')}
+                  <input dir="ltr" inputMode="numeric" className={`${inputCls} mt-1`} value={sharesValue(p)} onChange={(e) => setShareCounts((m) => ({ ...m, [p.id]: e.target.value.replace(/\D/g, '') }))} />
+                </label>
+              )}
+              {!canPublish(p) && p.section === 'tokenized' && p.totalShares && <p className="mt-2 text-xs text-foreground/80">{t('sharesLine', { n: p.totalShares })}</p>}
               {piNeeded(p) && (
                 <label className="mt-2 block text-xs text-muted-foreground">{t('payPiLabel')}
                   <input dir="ltr" inputMode="decimal" className={`${inputCls} mt-1`} value={piValue(p)} onChange={(e) => setPiAmounts((m) => ({ ...m, [p.id]: e.target.value.replace(/[^0-9.]/g, '') }))} />
