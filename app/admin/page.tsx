@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import DashboardTab from '@/components/admin/dashboard-tab';
 import PropertiesTab from '@/components/admin/properties-tab';
 import PaymentsTab from '@/components/admin/payments-tab';
+import PartnersTab from '@/components/admin/partners-tab';
 import TrustTab from '@/components/admin/trust-tab';
 import EscrowTab from '@/components/admin/escrow-tab';
 import UsersTab from '@/components/admin/users-tab';
@@ -31,6 +32,7 @@ const TABS = [
   { id: 'alerts', icon: '🔔', label: 'التنبيهات' },
   { id: 'properties', icon: '🏠', label: 'العقارات' },
   { id: 'payments', icon: '💳', label: 'المدفوعات' },
+  { id: 'partners', icon: '🤝', label: 'الشركاء' },
   { id: 'trust', icon: '🪪', label: 'الهوية والامتثال' },
   { id: 'escrow', icon: '🔏', label: 'الضمان' },
   { id: 'users', icon: '👥', label: 'المستخدمون' },
@@ -261,6 +263,7 @@ export default function AdminDashboard() {
           {tab === 'alerts' && <AlertsTab onUnauthorized={expired} goto={go} />}
           {tab === 'properties' && <PropertiesTab onUnauthorized={expired} />}
           {tab === 'payments' && <PaymentsTab onUnauthorized={expired} />}
+          {tab === 'partners' && <PartnersTab onUnauthorized={expired} />}
           {tab === 'trust' && <TrustTab onUnauthorized={expired} role={role} />}
           {tab === 'escrow' && role === 'owner' && <EscrowTab onUnauthorized={expired} />}
           {tab === 'users' && <UsersTab onUnauthorized={expired} />}

@@ -39,7 +39,7 @@ describe('admin referral tool', () => {
     expect(route).toContain('syncCommissions(partnerAcc.username, partner)');
   });
   it('is shown in the partners sub-tab', () => {
-    expect(src('components/admin/payments-tab.tsx')).toContain('<PartnerReferralsPanel');
+    expect(src('components/admin/partners-tab.tsx')).toContain('<PartnerReferralsPanel');
     expect(src('components/admin/partner-referrals-panel.tsx')).toContain('/api/admin/partner-referrals');
   });
 });

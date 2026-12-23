@@ -15,15 +15,10 @@ import OccupancyPanel from './occupancy-panel';
 import ArrivalsPanel from './arrivals-panel';
 import HoldingsPanel from './holdings-panel';
 import PaymentsList from './payments-list';
-import PartnerApplicationsPanel from './partner-applications-panel';
-import PartnerProgramSettings from './partner-program-settings';
-import PartnerCommissionsPanel from './partner-commissions-panel';
-import PartnerReferralsPanel from './partner-referrals-panel';
-import PartnerProjectsPanel from './partner-projects-panel';
 import MoneyPlanPanel from './money-plan-panel';
 import SubTabs from './sub-tabs';
 
-// Two groups, each in one run: money (payments, payouts, income, the Pi rate, shares, partners) and stays (bookings, reviews and policies).
+// Two groups, each in one run: money (payments, payouts, income, the Pi rate, shares) and stays (bookings, reviews and policies).
 // Identity, compliance and card orders have their own section now (trust-tab.tsx).
 export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const u = onUnauthorized;
@@ -46,7 +41,6 @@ export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => 
             </>
           ),
         },
-        { id: 'partners', icon: '🤝', label: 'الشركاء', group: 'money', render: () => (<><PartnerApplicationsPanel onUnauthorized={u} /><div className="mt-4"><PartnerProjectsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerProgramSettings onUnauthorized={u} /></div><div className="mt-4"><PartnerCommissionsPanel onUnauthorized={u} /></div><div className="mt-4"><PartnerReferralsPanel onUnauthorized={u} /></div></>) },
         {
           id: 'bookings', icon: '🛏️', label: 'الحجوزات', group: 'stays',
           render: () => (

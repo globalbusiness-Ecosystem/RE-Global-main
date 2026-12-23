@@ -12,8 +12,9 @@ describe('partner admin panels', () => {
     for (const s of PARTNER_STATUSES) { expect(PARTNERS[`pstatus_${s}` as keyof typeof PARTNERS], s).toBeTruthy(); expect(PARTNER_STATUS_TONE[s]).toBeTruthy(); }
     for (const s of COMMISSION_STATUSES) { expect(PARTNERS[`cstatus_${s}` as keyof typeof PARTNERS], s).toBeTruthy(); expect(COMMISSION_STATUS_TONE[s]).toBeTruthy(); }
   });
-  it('they sit in the payments section of the admin panel', () => {
-    const s = src('components/admin/payments-tab.tsx');
+  it('they sit in the partners section of the admin panel, not under payments', () => {
+    const s = src('components/admin/partners-tab.tsx');
+    expect(src('components/admin/payments-tab.tsx')).not.toContain('Partner');
     for (const c of ['PartnerApplicationsPanel', 'PartnerProgramSettings', 'PartnerCommissionsPanel']) expect(s, c).toContain(`<${c} onUnauthorized`);
   });
   it('the review buttons offer only the steps the server allows', () => {

@@ -35,7 +35,7 @@ describe('partner workspace wiring', () => {
     expect(form).toContain('InstallmentTable');
   });
   it('lets the admin review projects from the partners tab', () => {
-    expect(src('components/admin/payments-tab.tsx')).toContain('<PartnerProjectsPanel');
+    expect(src('components/admin/partners-tab.tsx')).toContain('<PartnerProjectsPanel');
     const panel = src('components/admin/partner-projects-panel.tsx');
     expect(panel).toContain('/api/admin/partner-projects');
     for (const a of ['approve', 'reject', 'hide', 'restore']) expect(panel).toContain(`'${a}'`);
