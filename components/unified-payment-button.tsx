@@ -6,6 +6,7 @@ import type { NavLanguage } from '@/lib/nav-i18n';
 import { useState } from 'react';
 import Link from 'next/link';
 import { isPiBrowser } from '@/lib/pi-env';
+import { piCreatePayment, bridgeActive } from '@/lib/pi-bridge';
 import { payMethod } from '@/lib/pay-method';
 import { pm } from '@/lib/pay-method-labels';
 import { CardPayButton } from '@/components/card-pay-button';
@@ -64,7 +65,7 @@ export function UnifiedPaymentButton({
   };
 
   const handlePayment = async () => {
-    if (!window.Pi || typeof window.Pi.createPayment !== 'function') {
+    if (!bridgeActive() && (!window.Pi || typeof window.Pi.createPayment !== 'function')) {
       setPaymentState({
         status: 'error',
         message: pay('piUnavailable', language),
@@ -97,7 +98,7 @@ export function UnifiedPaymentButton({
       
       // Create payment with Pi.createPayment()
       const paymentResult = await new Promise<{ paymentId: string; txid?: string; status: string }>((resolve, reject) => {
-        window.Pi.createPayment(
+        piCreatePayment(
           {
             amount: paymentAmount,
             memo: paymentMemo,

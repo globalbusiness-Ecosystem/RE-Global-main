@@ -34,7 +34,7 @@ describe('step-up confirmation: wiring', () => {
   it('payment asks before the Pi sheet and forwards the token on approval', () => {
     const s = src('components/unified-payment-button.tsx');
     expect(s.indexOf('ensureStepUp()')).toBeGreaterThan(-1);
-    expect(s.indexOf('ensureStepUp()')).toBeLessThan(s.indexOf('window.Pi.createPayment('));
+    expect(s.indexOf('ensureStepUp()')).toBeLessThan(s.indexOf('piCreatePayment('));
     expect(s).toMatch(/STEPUP_HEADER/);
   });
   it('card checkout and erase retry through stepUpFetch', () => {

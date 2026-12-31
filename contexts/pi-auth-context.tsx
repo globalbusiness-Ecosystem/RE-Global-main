@@ -15,6 +15,7 @@ import { auth as firebaseAuth, trackFirebaseSignIn } from "@/lib/firebase";
 import { signInWithCustomToken, onIdTokenChanged } from "firebase/auth";
 import { setApiToken } from "@/lib/api-token";
 import { isPiBrowser as detectPiBrowser } from "@/lib/pi-env";
+import { ensureBridge, bridgeAuthenticate } from "@/lib/pi-bridge";
 import type {
   Product,
   SDKLiteInstance,
@@ -259,20 +260,30 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
     try {
       setAuthMessage("Loading Pi SDK...");
       await loadPiSDK();
-      setAuthMessage("Initializing Pi Network...");
-      await window.Pi.init({
-        version: "2.0",
-        sandbox: PI_NETWORK_CONFIG.SANDBOX,
-      });
-      setAuthMessage("Authenticating with Pi...");
+      // Framed by the registered Pi app page: that page signs in and pays for us (lib/pi-bridge.ts). Anywhere else, exactly as before.
+      const viaHost = await ensureBridge();
       let incompletePayment: any = null;
-      const authResult = await window.Pi.authenticate(
-        ['payments', 'username'],
-        (payment: any) => {
-          console.log('[PiAuth] Incomplete payment found:', payment);
-          incompletePayment = payment;
-        }
-      );
+      let authResult: { accessToken: string; user: { uid: string; username: string } };
+      if (viaHost) {
+        setAuthMessage("Authenticating with Pi...");
+        const r = await bridgeAuthenticate(['payments', 'username']);
+        incompletePayment = r.incomplete;
+        authResult = { accessToken: r.accessToken, user: r.user };
+      } else {
+        setAuthMessage("Initializing Pi Network...");
+        await window.Pi.init({
+          version: "2.0",
+          sandbox: PI_NETWORK_CONFIG.SANDBOX,
+        });
+        setAuthMessage("Authenticating with Pi...");
+        authResult = await window.Pi.authenticate(
+          ['payments', 'username'],
+          (payment: any) => {
+            console.log('[PiAuth] Incomplete payment found:', payment);
+            incompletePayment = payment;
+          }
+        );
+      }
       console.log('[PiAuth] Authenticated:', authResult.user.username);
       setUsername(authResult.user.username);
       setAccessToken(authResult.accessToken);
@@ -335,6 +346,14 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
         uid: authResult.user.uid,
         username: authResult.user.username,
       });
+
+      if (viaHost) {
+        // The Pi in-app product store lives in the host page's SDK, not here. Sign-in and payments work through the host.
+        setIsAuthenticated(true);
+        setRestoredPurchases([]);
+        requestLocation();
+        return;
+      }
 
       setAuthMessage("Loading SDKLite...");
       await loadSDKLite();

@@ -4,6 +4,7 @@ import { pay } from '@/lib/payment-labels';
 import type { NavLanguage } from '@/lib/nav-i18n';
 
 import { useState } from 'react';
+import { piCreatePayment, piAuthenticate, bridgeActive } from '@/lib/pi-bridge';
 import { ShoppingCart } from 'lucide-react';
 
 interface SimplePiPaymentButtonProps {
@@ -28,7 +29,7 @@ export function SimplePiPaymentButton({
   const [errorMessage, setErrorMessage] = useState('');
 
   const handlePayment = async () => {
-    if (!window.Pi || typeof window.Pi.createPayment !== 'function') {
+    if (!bridgeActive() && (!window.Pi || typeof window.Pi.createPayment !== 'function')) {
       setErrorMessage(pay('piUnavailable', language));
       return;
     }
@@ -38,7 +39,7 @@ export function SimplePiPaymentButton({
 
     try {
       // Step 1: Authenticate with Pi Network to get accessToken
-      const authResult = await window.Pi.authenticate(['payments'], () => {});
+      const authResult = await piAuthenticate(['payments']);
       const accessToken = authResult.accessToken;
       const piUsername = authResult.user.username;
       console.log('[v0] Pi authenticated:', piUsername);
@@ -63,7 +64,7 @@ export function SimplePiPaymentButton({
       // Step 3: Start Pi payment
       const paymentResult = await new Promise<{ paymentId: string; txid?: string; status: string }>(
         (resolve, reject) => {
-          window.Pi.createPayment(
+          piCreatePayment(
             {
               amount: piAmount,
               memo: 'Property Purchase',
