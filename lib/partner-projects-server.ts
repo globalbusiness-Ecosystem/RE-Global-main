@@ -22,6 +22,7 @@ export function projectView(id: string, d: Doc) {
     address: d.address ?? '', area: Number(d.area) || 0, bedrooms: Number(d.bedrooms) || 0, bathrooms: Number(d.bathrooms) || 0,
     condition: d.condition === 'under_construction' ? 'under_construction' : 'available', amenities: d.amenities ?? {}, shariah: d.shariah === true,
     tourUrl: d.tourUrl ?? '', brochureUrl: d.brochureUrl ?? '', lat: d.lat ?? null, lng: d.lng ?? null, stay: d.stay ?? {}, translations: d.translations ?? {},
+    customUrl: d.customUrl ?? '', featured: d.adminOverride?.featured === true,
     status: d.status as ProjectStatus, note: typeof d.note === 'string' ? d.note : '',
     createdAt: iso(d.createdAt), updatedAt: iso(d.updatedAt), submittedAt: iso(d.submittedAt), reviewedAt: iso(d.reviewedAt), approvedAt: iso(d.approvedAt),
   };
@@ -38,7 +39,10 @@ export type SaveResult = { ok: true; id: string; status: ProjectStatus } | { ok:
 export async function saveProject(uid: string, username: string, input: ProjectInput, opts: { id?: string; submit: boolean }): Promise<SaveResult> {
   const partner = await getPartner(username);
   if (!partner || partner.status !== 'approved') return { ok: false, status: 403, error: 'not_partner' };
-  if (!input.images.every((u) => isPartnerImage(u, storageBase()))) return { ok: false, status: 400, error: 'bad_images' };
+  // Photos the team already put on the project stay acceptable when the partner edits it.
+  const current = opts.id ? (((await adminDb.collection(COLLECTION).doc(opts.id).get()).data() as Doc | undefined) ?? null) : null;
+  const kept: string[] = current?.owner === username && Array.isArray(current.images) ? current.images : [];
+  if (!input.images.every((u) => kept.includes(u) || isPartnerImage(u, storageBase()))) return { ok: false, status: 400, error: 'bad_images' };
   if (input.brochureUrl && !isPartnerImage(input.brochureUrl, storageBase())) return { ok: false, status: 400, error: 'bad_brochure' };
   if (opts.submit && input.images.length === 0) return { ok: false, status: 400, error: 'no_images' };
   const now = Timestamp.now();
@@ -62,7 +66,7 @@ export async function saveProject(uid: string, username: string, input: ProjectI
     if ((await tx.get(listing)).exists) tx.update(listing, hidePatch('review', now));
     // A Pi amount set for the old price no longer applies.
     // Translations belong to the approved text, so they are made again at the next approval.
-    tx.update(ref, { ...fields, payAmountPi: null, translations: null, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
+    tx.update(ref, { ...fields, payAmountPi: null, translations: null, adminOverride: null, status, ...(status === 'pending' && cur.status !== 'pending' ? { submittedAt: now, note: '' } : {}) });
     return { ok: true, id: opts.id!, status };
   });
 }
@@ -104,7 +108,7 @@ export function publicProject(id: string, d: Doc, full: boolean) {
     translations: full ? v.translations : Object.fromEntries(Object.entries(v.translations as Record<string, { title?: string }>).map(([l, t]) => [l, { title: t.title }])),
     ...(full ? {
       contact: v.contact, plansView: v.plansView, address: v.address, bathrooms: v.bathrooms, amenities: v.amenities, shariah: v.shariah,
-      condition: v.condition, tourUrl: v.tourUrl, brochureUrl: v.brochureUrl,
+      condition: v.condition, tourUrl: v.tourUrl, brochureUrl: v.brochureUrl, customUrl: v.customUrl,
     } : {}), approvedAt: v.approvedAt,
   };
 }

@@ -32,20 +32,22 @@ export type PublishError = 'partner_inactive' | 'pay_pi_required' | 'shares_requ
 /** The listing to write for an approved project, or why it cannot be published. `existing` is the listing from an earlier approval. */
 export function buildListing(
   project: Doc,
-  opts: { existing: Doc | null; partnerActive: boolean; payAmountPi?: number; now: unknown },
+  // preview: what the admin's full edit opens with, before the project is publishable.
+  opts: { existing: Doc | null; partnerActive: boolean; payAmountPi?: number; now: unknown; preview?: boolean },
 ): { ok: true; doc: Doc } | { ok: false; error: PublishError } {
   const section = project.section as ListingSection;
   const prev = opts.existing;
-  if (!opts.partnerActive) return { ok: false, error: 'partner_inactive' };
-  const type = SECTION_TYPE[section];
+  const check = !opts.preview;
+  if (check && !opts.partnerActive) return { ok: false, error: 'partner_inactive' };
+  const type = SECTION_TYPE[section] ?? 'installment';
   const pay = Number(opts.payAmountPi);
   const hasPay = Number.isFinite(pay) && pay > 0;
-  if (needsPiAmount(project.currency) && !hasPay) return { ok: false, error: 'pay_pi_required' };
+  if (check && needsPiAmount(project.currency) && !hasPay) return { ok: false, error: 'pay_pi_required' };
   const shares = Number(project.totalShares);
-  if (section === 'tokenized' && !(Number.isInteger(shares) && shares >= MIN_SHARES)) return { ok: false, error: 'shares_required' };
+  if (check && section === 'tokenized' && !(Number.isInteger(shares) && shares >= MIN_SHARES)) return { ok: false, error: 'shares_required' };
   const sharesSold = Number(prev?.sharesSold) || 0;
-  if (prev && (prev.status === 'sold' || sharesSold > 0) && prev.type !== type) return { ok: false, error: 'has_sales' };
-  if (sharesSold > 0 && (section !== 'tokenized' || shares < sharesSold)) return { ok: false, error: 'has_sales' };
+  if (check && prev && (prev.status === 'sold' || sharesSold > 0) && prev.type !== type) return { ok: false, error: 'has_sales' };
+  if (check && sharesSold > 0 && (section !== 'tokenized' || shares < sharesSold)) return { ok: false, error: 'has_sales' };
 
   const country = COUNTRIES[project.country as keyof typeof COUNTRIES];
   const images: string[] = Array.isArray(project.images) ? project.images : [];
@@ -72,7 +74,7 @@ export function buildListing(
     country: project.country,
     price: Number(project.price) || 0,
     currency: project.currency === 'PI' ? 'Pi' : project.currency,
-    ...(needsPiAmount(project.currency) ? { payAmountPi: pay } : {}),
+    ...(hasPay ? { payAmountPi: pay } : {}),
     type,
     propertyType: PROPERTY_TYPE[project.kind] ?? 'apartment',
     status: prev?.status === 'sold' ? 'sold' : section === 'offplan' || project.condition === 'under_construction' ? 'under_construction' : 'available',
@@ -86,13 +88,16 @@ export function buildListing(
     featured: false,
     hidden: false,
     partner: { username: project.owner, company: project.company, projectId: project.projectId },
+    ...(project.installments?.length ? { installments: project.installments } : {}),
+    ...(project.customUrl ? { customUrl: project.customUrl } : {}),
     createdAt: opts.now,
     updatedAt: opts.now,
   };
+  Object.assign(doc, project.adminOverride ?? {});
   for (const k of KEEP) if (prev?.[k] !== undefined) doc[k] = prev[k];
   return { ok: true, doc };
 }
 
 /** Why a listing was taken off the public pages. Only 'suspended' is undone by itself, when the partner is reinstated. */
-export type HiddenBy = 'review' | 'owner' | 'suspended';
+export type HiddenBy = 'review' | 'owner' | 'suspended' | 'admin' | 'installment';
 export const hidePatch = (by: HiddenBy, now: unknown) => ({ hidden: true, hiddenBy: by, updatedAt: now });

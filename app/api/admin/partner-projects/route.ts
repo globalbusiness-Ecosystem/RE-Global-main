@@ -6,6 +6,9 @@ import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { PROJECT_STATUSES, type ProjectStatus } from '@/lib/partner-projects';
 import { projectView } from '@/lib/partner-projects-server';
+import { parsePropertyInput } from '@/lib/admin-property';
+import { projectPatchFrom, typeOfSection } from '@/lib/property-control';
+import { changePartnerProject } from '@/lib/property-control-server';
 import { translateListing, type ListingTranslations } from '@/lib/listing-translate-server';
 import { COUNTRIES } from '@/lib/legal-profiles';
 import { MAX_PARTNER_SHARES, MIN_SHARES, buildListing, hidePatch, isListingSection, isSection, listingIdFor } from '@/lib/partner-listing';
@@ -41,6 +44,8 @@ const NEXT: Record<string, { from: ProjectStatus[]; to: ProjectStatus }> = {
 // ?status=pending|approved|rejected|hidden|draft (all when empty): the partners' projects with counts, newest first.
 export async function GET(req: NextRequest) {
   if (!(await isAdminRequest(req))) return unauthorized();
+  const draft = req.nextUrl.searchParams.get('draft') ?? '';
+  if (draft) return editDraft(draft);
   const status = req.nextUrl.searchParams.get('status') ?? '';
   try {
     const s = await adminDb.collection('partnerProjects').limit(500).get();
@@ -55,6 +60,42 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// ?draft=id: the project in the shape of the admin's property form, for the full edit.
+async function editDraft(id: string) {
+  if (id.includes('/')) return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
+  try {
+    const cur = (await adminDb.collection('partnerProjects').doc(id).get()).data();
+    if (!cur) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
+    const listing = (await adminDb.collection('properties').doc(listingIdFor(id)).get()).data() ?? null;
+    const section = isSection(cur.section) ? cur.section : 'sale';
+    const built = buildListing({ ...cur, section, projectId: id }, { existing: listing, partnerActive: true, payAmountPi: cur.payAmountPi, now: null, preview: true });
+    if (!built.ok) return NextResponse.json({ ok: false, error: built.error }, { status: 409 });
+    const { createdAt: _c, updatedAt: _u, ...doc } = built.doc;
+    return NextResponse.json({ ok: true, property: { ...doc, type: typeOfSection(section) } }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (err) {
+    console.error('[admin/partner-projects] draft error:', err);
+    return NextResponse.json({ ok: false, error: 'Server error' }, { status: 500 });
+  }
+}
+
+// The full edit and the one-click move: the admin's own changes, at any status.
+async function control(body: { action: string; section?: unknown; property?: unknown }, id: string) {
+  let change: Record<string, unknown>;
+  if (body.action === 'move') {
+    if (!isSection(body.section)) return NextResponse.json({ ok: false, error: 'Invalid section' }, { status: 400 });
+    change = { section: body.section };
+  } else {
+    const parsed = parsePropertyInput(body.property);
+    if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
+    change = projectPatchFrom(parsed.doc);
+  }
+  const done = await changePartnerProject(id, () => change);
+  if (!done.ok) return NextResponse.json({ ok: false, error: done.error }, { status: done.status });
+  await logAdmin(`partner.project.${body.action}`, { id, ...(body.action === 'move' ? { section: body.section } : { title: String(change.title ?? '').slice(0, 80) }) });
+  return NextResponse.json({ ok: true });
+}
+
+// { id, action: edit, property } | { id, action: move, section }
 // { id, action: approve|request_info|reject|hide|restore, note?, payAmountPi?, section?, totalShares? } - section and totalShares let the admin
 // confirm or change where an approval publishes the project. The note is shown to the partner (for example why a project was not approved).
 // Approving (or republishing) puts the project on the page of its section; rejecting or hiding takes it off. Both happen in one transaction.
@@ -62,6 +103,14 @@ export async function PUT(req: NextRequest) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const body = await req.json().catch(() => null);
   const id = typeof body?.id === 'string' && !body.id.includes('/') ? body.id : '';
+  if (id && (body?.action === 'edit' || body?.action === 'move')) {
+    try {
+      return await control(body, id);
+    } catch (err) {
+      console.error('[admin/partner-projects] control error:', err);
+      return NextResponse.json({ ok: false, error: 'Server error' }, { status: 500 });
+    }
+  }
   const step = typeof body?.action === 'string' ? NEXT[body.action] : undefined;
   if (!id || !step) return NextResponse.json({ ok: false, error: 'Bad request' }, { status: 400 });
   const note = typeof body.note === 'string' ? body.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 300) : '';

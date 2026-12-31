@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, inputCls, GOLD } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
-import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
+import { PARTNERS, PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
+import { SectionSwitch } from './section-switch';
+import { sectionOfType, type Section } from '@/lib/property-control';
 import PropertyForm from './property-form';
 import DisplaySettings from './display-settings';
 import ToursSettings from './tours-settings';
@@ -18,6 +20,7 @@ const isKey = (k: string): k is Key => k in PROPS;
 export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const { lang, t } = useLabels(PROPS);
   const fb = useFeedback();
+  const { t: tp } = useLabels(PARTNERS);
   const [items, setItems] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -26,7 +29,11 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
   const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<any | null | undefined>(undefined); // undefined = closed, null = new
 
-  const fail = useCallback((e: unknown) => (e instanceof UnauthorizedError ? onUnauthorized() : fb.notify('error', '❌ ' + (e instanceof Error ? e.message : ''))), [onUnauthorized, fb]);
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof UnauthorizedError) return onUnauthorized();
+    const m = e instanceof Error ? e.message : '';
+    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m));
+  }, [onUnauthorized, fb, t]);
 
   const load = useCallback(() => {
     adminApi<{ properties: any[] }>('/api/admin/properties')
@@ -52,6 +59,14 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
     adminApi('/api/admin/properties?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ patch: p }) })
       .then(() => setItems((cur) => (cur || []).map((x) => (x.id === id ? { ...x, ...p } : x))))
       .catch(fail);
+
+  const move = (id: string, section: Section) =>
+    adminApi('/api/admin/properties?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ move: section }) })
+      .then(load)
+      .catch((e) => {
+        const key = e?.message === 'has_sales' ? 'err_has_sales_move' : `err_${e?.message}`;
+        if (key in PARTNERS) fb.notify('error', tp(key as keyof typeof PARTNERS)); else fail(e);
+      });
 
   const remove = async (p: any) => {
     if (!(await fb.confirm({ title: t('delAsk', { title: p.title }), danger: true })).ok) return;
@@ -107,12 +122,13 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
               {listingGaps(p).map((g) => <Badge key={g} tone={CRITICAL_GAPS.includes(g) ? 'red' : undefined}>{t(`gap_${g}` as Key)}</Badge>)}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <Btn small kind="ghost" onClick={() => setEditing(p)}>{t('edit')}</Btn>
+              <Btn small onClick={() => setEditing(p)}>{tp('fullEdit')}</Btn>
               <Btn small kind="ghost" onClick={() => patch(p.id, { featured: !p.featured })}>{p.featured ? t('unfeature') : t('feature')}</Btn>
               <Btn small kind="ghost" onClick={() => patch(p.id, { hidden: !p.hidden })}>{p.hidden ? t('show') : t('hide')}</Btn>
               <Btn small kind="ghost" onClick={() => patch(p.id, { status: p.status === 'sold' ? 'available' : 'sold' })}>{p.status === 'sold' ? t('setAvail') : t('setSold')}</Btn>
               <Btn small kind="danger" onClick={() => remove(p)}>{t('del')}</Btn>
             </div>
+            <SectionSwitch current={sectionOfType(p.type)} price={Number(p.price) || 0} currency={p.currency} onMove={(s) => move(p.id, s)} />
           </div>
         </div>
       ))}

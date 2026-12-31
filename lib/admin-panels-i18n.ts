@@ -21,6 +21,7 @@ export const TYPE_NAMES: Record<string, Bi> = {
   abroad: { ar: 'خارج البلاد', en: 'Abroad' },
   offplan: { ar: 'أوف بلان', en: 'Off-plan' },
   invest: { ar: 'استثمار', en: 'Investment' },
+  installment: { ar: 'تقسيط', en: 'Installments' },
   resale: { ar: 'إعادة بيع حصص', en: 'Share resale' },
 };
 export const typeLabel = (type: string, lang: AdminLang): string => TYPE_NAMES[type]?.[lang] ?? type;
@@ -619,6 +620,12 @@ export const PARTNERS = {
   tourLink: { ar: '🎥 رابط الفيديو / الجولة', en: '🎥 Video / tour link' },
   brochureLink: { ar: '📄 كتالوج PDF', en: '📄 PDF brochure' },
   mapLink: { ar: '📍 الموقع على الخريطة', en: '📍 Location on the map' },
+  moveTo: { ar: 'انقل إلى:', en: 'Move to:' },
+  moveAsk: { ar: 'نقل العقار إلى قسم «{s}»؟', en: 'Move this property to “{s}”?' },
+  err_has_sales_move: { ar: 'العقار عليه مبيعات، فلا يمكن نقله.', en: 'This listing has sales, so it cannot be moved.' },
+  err_review_pending: { ar: 'للشريك نسخة قيد المراجعة. راجعها من مشاريع الشركاء.', en: 'The partner has a version waiting for review. Handle it under partner projects.' },
+  fullEdit: { ar: '✏️ تعديل كامل', en: '✏️ Full edit' },
+  customLink: { ar: '🔗 رابط العقار', en: '🔗 Property link' },
   sharesLine: { ar: 'عدد الحصص: {n}', en: 'Shares: {n}' },
   payPiLabel: { ar: 'المبلغ بالـ Pi (مطلوب للنشر)', en: 'Amount in Pi (needed to publish)' },
   err_pay_pi_required: { ar: 'اكتب المبلغ بالـ Pi قبل النشر.', en: 'Enter the amount in Pi before publishing.' },
@@ -942,6 +949,15 @@ export const SEC = {
 } as const satisfies Record<string, Bi>;
 
 export const PROPS = {
+  instalmentProject: { ar: 'العقار ده معروض بالتقسيط. عدّله من «مشاريع الشركاء».', en: 'This property is offered in instalments. Edit it under partner projects.' },
+  f_customUrl: { ar: 'الرابط / الدومين الخاص بالعقار (https://)', en: 'The property’s own link / domain (https://)' },
+  plansTitle: { ar: 'خطط التقسيط', en: 'Instalment plans' },
+  plan_label: { ar: 'اسم الخطة', en: 'Plan name' },
+  plan_downPct: { ar: 'المقدم %', en: 'Down %' },
+  plan_months: { ar: 'عدد الأشهر', en: 'Months' },
+  plan_extraPct: { ar: 'الزيادة %', en: 'Extra %' },
+  planAdd: { ar: '+ إضافة خطة', en: '+ Add a plan' },
+  planRemove: { ar: 'حذف الخطة', en: 'Remove plan' },
   loading: { ar: '...جاري التحميل', en: 'Loading…' },
   title: { ar: 'العقارات ({n})', en: 'Properties ({n})' },
   newBtn: { ar: '➕ عقار جديد', en: '➕ New property' },

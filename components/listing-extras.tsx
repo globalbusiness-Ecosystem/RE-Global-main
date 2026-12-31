@@ -5,12 +5,13 @@ import { embedUrl, parseVideoUrl } from '@/lib/video-embed';
 
 export type ListingExtraFacts = {
   images?: string[]; image?: string; amenities?: Record<string, boolean>; shariah?: boolean; videoUrl?: string; brochureUrl?: string; bathrooms?: number;
+  customUrl?: string; installments?: { label: string; downPct: number; months: number; extraPct: number }[];
 };
 
 const chip = 'rounded-full border border-accent/30 px-3 py-1 text-xs';
 
 // What a listing has beyond its price and main photo. Used by every detail window, for admin and partner listings alike.
-export function ListingExtras({ info, language, showBaths = false, showPhotos = true }: { info: ListingExtraFacts; language: string; showBaths?: boolean; showPhotos?: boolean }) {
+export function ListingExtras({ info, language, showBaths = false, showPhotos = true, showPlans = true }: { info: ListingExtraFacts; language: string; showBaths?: boolean; showPhotos?: boolean; showPlans?: boolean }) {
   const [shot, setShot] = useState('');
   const photos = showPhotos ? (info.images ?? []).filter((u) => u && u !== info.image) : [];
   const features = (['pool', 'gym', 'parking', 'security'] as const).filter((k) => info.amenities?.[k]).map((k) => ex(`am_${k}`, language));
@@ -18,7 +19,9 @@ export function ListingExtras({ info, language, showBaths = false, showPhotos = 
   if (showBaths && info.bathrooms) features.push(ex('baths', language).replace('{n}', String(info.bathrooms)));
   const video = parseVideoUrl(info.videoUrl);
   const brochure = /^https:\/\//.test(info.brochureUrl ?? '') ? info.brochureUrl : '';
-  if (!photos.length && !features.length && !video && !brochure) return null;
+  const website = /^https:\/\//.test(info.customUrl ?? '') ? info.customUrl : '';
+  const plans = showPlans ? info.installments ?? [] : [];
+  if (!photos.length && !features.length && !video && !brochure && !website && !plans.length) return null;
 
   return (
     <div className="space-y-3">
@@ -41,6 +44,15 @@ export function ListingExtras({ info, language, showBaths = false, showPhotos = 
           <div className="flex flex-wrap gap-2">{features.map((x) => <span key={x} className={chip}>{x}</span>)}</div>
         </div>
       )}
+      {plans.length > 0 && (
+        <div>
+          <p className="mb-1 text-xs font-semibold text-accent">{ex('plans', language)}</p>
+          <ul className="space-y-1 text-xs">
+            {plans.map((p, i) => <li key={i} dir="auto">{p.label ? `${p.label}: ` : ''}{ex('planLine', language).replace('{down}', String(p.downPct)).replace('{months}', String(p.months)).replace('{extra}', String(p.extraPct))}</li>)}
+          </ul>
+        </div>
+      )}
+      {website && <a href={website} target="_blank" rel="noopener noreferrer" className="block text-xs font-semibold text-accent underline">🔗 {ex('website', language)}</a>}
       {video && (
         <div>
           <p className="mb-1 text-xs font-semibold text-accent">{ex('video', language)}</p>

@@ -22,11 +22,14 @@ import { COUNTRIES } from '@/lib/legal-profiles';
 const COUNTRY_CODES = ['', ...Object.keys(COUNTRIES)];
 
 type Tr = Record<string, Record<string, string>>;
+type Plan = { label: string; downPct: string; months: string; extraPct: string };
+const toPlanRow = (p: Partial<Record<keyof Plan, unknown>>): Plan => ({ label: String(p.label ?? ''), downPct: String(p.downPct ?? ''), months: String(p.months ?? ''), extraPct: String(p.extraPct ?? '0') });
 
 function blank() {
   return {
     title: '', price: '', payAmountPi: '', cardPrice: '', totalShares: '', currency: 'Pi', location: '', country: '', type: 'buy', propertyType: 'apartment', status: 'available',
     bedrooms: '', bathrooms: '', area: '', lat: '', lng: '', description: '', image: '', images: [] as string[],
+    customUrl: '', installments: [] as Plan[],
     vrUrl: '', contractUrl: '', tokenized: false, featured: false, hidden: false, shariah: false,
     checkInTime: '', checkOutTime: '', maxGuests: '', minNights: '', maxNights: '',
     amenities: { pool: false, gym: false, parking: false, security: false } as Record<string, boolean>,
@@ -42,6 +45,7 @@ function fromProperty(p: any) {
     bedrooms: p.bedrooms ? String(p.bedrooms) : '', bathrooms: p.bathrooms ? String(p.bathrooms) : '', area: p.area ? String(p.area) : '',
     lat: p.lat !== undefined ? String(p.lat) : '', lng: p.lng !== undefined ? String(p.lng) : '',
     description: p.description || '', image: p.image || '', images: (Array.isArray(p.images) ? p.images : []) as string[],
+    customUrl: p.customUrl || '', installments: (Array.isArray(p.installments) ? p.installments.map(toPlanRow) : []) as Plan[],
     vrUrl: p.vrUrl || '', contractUrl: p.contractUrl || '', tokenized: p.tokenized === true, featured: p.featured === true,
     checkInTime: p.checkInTime || '', checkOutTime: p.checkOutTime || '', maxGuests: p.maxGuests ? String(p.maxGuests) : '',
     minNights: p.minNights ? String(p.minNights) : '', maxNights: p.maxNights ? String(p.maxNights) : '',
@@ -68,11 +72,15 @@ function shrink(file: File, failMsg: string, maxDim = 1600): Promise<Blob> {
   });
 }
 
-export default function PropertyForm({ initial, onSaved, onCancel }: { initial: any | null; onSaved: () => void; onCancel: () => void }) {
+// `submit` sends the same fields somewhere else: the full edit of a partner project, which may not have a listing yet.
+export default function PropertyForm({ initial, onSaved, onCancel, submit }: { initial: any | null; onSaved: () => void; onCancel: () => void; submit?: (body: Record<string, unknown>) => Promise<unknown> }) {
   const { lang, t } = useLabels(PROPS);
   const fb = useFeedback();
-  const err = (e: unknown, fallback: string) => fb.notify('error', '❌ ' + ((e instanceof Error && e.message) || fallback));
-  const editing = !!initial?.id;
+  const err = (e: unknown, fallback: string) => {
+    const m = (e instanceof Error && e.message) || fallback;
+    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m));
+  };
+  const editing = !!initial?.id || !!submit;
   const [form, setForm] = useState(() => (initial ? fromProperty(initial) : blank()));
   const [tr, setTr] = useState<Tr>(() => (initial?.translations as Tr) || {});
   const [busy, setBusy] = useState(false);
@@ -171,13 +179,14 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
     if (!hasValidCoords(form.lat, form.lng) && !(await fb.confirm({ title: t('aNoCoords') })).ok) return;
     setSaving(true);
     try {
-      const body = JSON.stringify({
+      const fields = {
         ...form, translations: tr,
         titleAr: tr.ar?.title || '', locationAr: tr.ar?.location || '', descriptionAr: tr.ar?.description || '',
         price: Number(form.price) || 0, bedrooms: Number(form.bedrooms) || 0, bathrooms: Number(form.bathrooms) || 0, area: Number(form.area) || 0,
-      });
-      await adminApi(editing ? '/api/admin/properties?id=' + encodeURIComponent(initial.id) : '/api/admin/properties', {
-        method: editing ? 'PATCH' : 'POST', body,
+      };
+      if (submit) await submit(fields);
+      else await adminApi(editing ? '/api/admin/properties?id=' + encodeURIComponent(initial.id) : '/api/admin/properties', {
+        method: editing ? 'PATCH' : 'POST', body: JSON.stringify(fields),
       });
       onSaved();
     } catch (e) {
@@ -201,7 +210,7 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">{text('title', t('f_title'))}</div>
         {text('price', t('f_price'), 'number')}
-        {select('currency', t('f_currency'), [['Pi', 'Pi'], ['USD', t('cur_usd')], ['EGP', 'EGP']])}
+        {select('currency', t('f_currency'), [['Pi', 'Pi'], ['USD', t('cur_usd')], ...['EGP', 'EUR', 'GBP', 'AED', 'SAR'].map((c): [string, string] => [c, c])])}
         <div className="sm:col-span-2">{text('totalShares', t('f_shares'), 'number')}</div>
         <div className="sm:col-span-2">{text('payAmountPi', t('f_pay'), 'number')}</div>
         <div className="sm:col-span-2">{text('cardPrice', t('f_card'), 'number')}</div>
@@ -232,6 +241,21 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
             <textarea rows={4} className={inputCls} value={form.description} onChange={(e) => set({ description: e.target.value })} />
           </Field>
         </div>
+      </div>
+
+      <div className="mt-4 space-y-3 rounded-xl border border-accent/30 p-3">
+        {text('customUrl', t('f_customUrl'), 'url')}
+        <p className="text-sm font-bold" style={{ color: GOLD }}>{t('plansTitle')}</p>
+        {form.installments.map((p, i) => (
+          <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {(['label', 'downPct', 'months', 'extraPct'] as const).map((k) => (
+              <input key={k} className={inputCls} placeholder={t(`plan_${k}`)} aria-label={t(`plan_${k}`)} inputMode={k === 'label' ? undefined : 'decimal'} value={p[k]}
+                onChange={(e) => set({ installments: form.installments.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)) })} />
+            ))}
+            <Btn small kind="danger" onClick={() => set({ installments: form.installments.filter((_, j) => j !== i) })}>{t('planRemove')}</Btn>
+          </div>
+        ))}
+        {form.installments.length < 3 && <Btn small kind="ghost" onClick={() => set({ installments: [...form.installments, { label: '', downPct: '10', months: '60', extraPct: '0' }] })}>{t('planAdd')}</Btn>}
       </div>
 
       <div className="mt-4 rounded-xl border border-accent/30 p-3">
@@ -298,11 +322,11 @@ export default function PropertyForm({ initial, onSaved, onCancel }: { initial: 
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.tokenized} onChange={(e) => set({ tokenized: e.target.checked })} />{t('c_tokenized')}</label>
         <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.featured} onChange={(e) => set({ featured: e.target.checked })} />{t('c_featured')}</label>
-        <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.hidden} onChange={(e) => set({ hidden: e.target.checked })} />{t('c_hidden')}</label>
+        {!submit && <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.hidden} onChange={(e) => set({ hidden: e.target.checked })} />{t('c_hidden')}</label>}
         <label className="flex items-center gap-1.5 text-foreground"><input type="checkbox" checked={form.shariah} onChange={(e) => set({ shariah: e.target.checked })} />{t('c_shariah')}</label>
       </div>
 
-      {editing && <PropertyOwnerPanel propertyId={initial.id} />}
+      {!submit && editing && <PropertyOwnerPanel propertyId={initial.id} />}
 
       <div className="mt-5 flex gap-2">
         <Btn onClick={save} disabled={saving || busy}>{saving ? t('saving') : editing ? t('saveEdit') : t('saveNew')}</Btn>

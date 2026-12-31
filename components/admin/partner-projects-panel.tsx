@@ -9,6 +9,8 @@ import { useLabels } from './admin-lang';
 import { PARTNERS } from '@/lib/admin-panels-i18n';
 import type { PartnerRole } from '@/lib/partners';
 import { useFeedback } from './admin-feedback';
+import PropertyForm from './property-form';
+import { SectionSwitch } from './section-switch';
 import { osmLink } from '@/lib/geocode';
 import type { StayInfo } from '@/lib/stay-info';
 import { SECTIONS, isListingSection, needsPiAmount, type Section } from '@/lib/partner-listing';
@@ -17,7 +19,7 @@ type Row = {
   id: string; owner: string; company: string; role: PartnerRole; title: string; description: string; section: Section | null; totalShares: number | null; payAmountPi: number | null; kind: string; country: string; city: string;
   price: number; currency: string; images: string[]; contact: string; installments: InstallmentPlan[]; status: ProjectStatus; note: string;
   updatedAt: string | null; submittedAt: string | null;
-  address: string; area: number; bedrooms: number; bathrooms: number; condition: 'available' | 'under_construction'; amenities: Record<string, boolean>;
+  customUrl: string; address: string; area: number; bedrooms: number; bathrooms: number; condition: 'available' | 'under_construction'; amenities: Record<string, boolean>;
   shariah: boolean; tourUrl: string; brochureUrl: string; lat: number | null; lng: number | null; stay: StayInfo;
 };
 type Action = 'approve' | 'request_info' | 'reject' | 'hide' | 'restore';
@@ -28,7 +30,7 @@ const TONE: Record<ProjectStatus, 'gold' | 'green' | 'red' | 'gray'> = { needs_i
 const STEPS: Record<ProjectStatus, { action: Action; label: Key; kind: 'gold' | 'ghost' | 'danger'; note: 'required' | 'optional' }[]> = {
   pending: [{ action: 'approve', label: 'btnPublish', kind: 'gold', note: 'optional' }, { action: 'request_info', label: 'btnRequestInfo', kind: 'ghost', note: 'required' }, { action: 'reject', label: 'btnReject', kind: 'danger', note: 'required' }],
   needs_info: [],
-  approved: [{ action: 'hide', label: 'btnHide', kind: 'danger', note: 'required' }],
+  approved: [{ action: 'hide', label: 'btnHide', kind: 'danger', note: 'optional' }],
   hidden: [{ action: 'restore', label: 'btnRepublish', kind: 'gold', note: 'optional' }],
   rejected: [],
   draft: [],
@@ -45,6 +47,7 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [open, setOpen] = useState('');
+  const [editing, setEditing] = useState<{ id: string; property: Record<string, unknown> } | null>(null);
   const [piAmounts, setPiAmounts] = useState<Record<string, string>>({});
 
   const fail = useCallback((e: unknown) => { if (e instanceof UnauthorizedError) onUnauthorized(); else setError((e as Error).message); }, [onUnauthorized]);
@@ -61,6 +64,24 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
   const sharesValue = (p: Row) => shareCounts[p.id] ?? (p.totalShares ? String(p.totalShares) : '');
   const piNeeded = (p: Row) => canPublish(p) && isListingSection(sectionOf(p)) && needsPiAmount(p.currency);
   const piValue = (p: Row) => piAmounts[p.id] ?? (p.payAmountPi ? String(p.payAmountPi) : '');
+
+  const send = (body: Record<string, unknown>) => adminApi('/api/admin/partner-projects', { method: 'PUT', body: JSON.stringify(body) });
+  const explain = (e: unknown) => {
+    const m = (e as Error).message;
+    const key = m === 'has_sales' ? 'err_has_sales_move' : `err_${m}`;
+    if (isKey(key)) fb.notify('error', t(key)); else fail(e);
+  };
+  const openEdit = async (p: Row) => {
+    try {
+      const d = await adminApi<{ property: Record<string, unknown> }>(`/api/admin/partner-projects?draft=${encodeURIComponent(p.id)}`);
+      setEditing({ id: p.id, property: d.property });
+    } catch (e) { explain(e); }
+  };
+  const move = async (p: Row, section: Section) => {
+    setBusy(p.id);
+    try { await send({ id: p.id, action: 'move', section }); setSections((m) => { const n = { ...m }; delete n[p.id]; return n; }); load(); }
+    catch (e) { explain(e); } finally { setBusy(''); }
+  };
 
   const act = async (p: Row, s: (typeof STEPS)[ProjectStatus][number]) => {
     const publishing = s.action === 'approve' || s.action === 'restore';
@@ -87,6 +108,11 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
       if (isKey(key)) fb.notify('error', t(key)); else fail(e);
     } finally { setBusy(''); }
   };
+
+  if (editing) {
+    return <PropertyForm initial={editing.property} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }}
+      submit={(property) => send({ id: editing.id, action: 'edit', property })} />;
+  }
 
   return (
     <Card title={t('pjTitle')}>
@@ -141,6 +167,7 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
                     {Object.keys(p.stay).length > 0 && <p>{t('stayLine', { in: p.stay.checkInTime ?? '-', out: p.stay.checkOutTime ?? '-', guests: p.stay.maxGuests ?? '-', min: p.stay.minNights ?? '-', max: p.stay.maxNights ?? '-' })}</p>}
                     <p className="flex flex-wrap gap-3">
                       {p.tourUrl && <a href={p.tourUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('tourLink')}</a>}
+                      {p.customUrl && <a href={p.customUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('customLink')}</a>}
                       {p.brochureUrl && <a href={p.brochureUrl} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('brochureLink')}</a>}
                       {osmLink(p.lat, p.lng) && <a href={osmLink(p.lat, p.lng)!} target="_blank" rel="noopener noreferrer" className="text-accent underline">{t('mapLink')}</a>}
                     </p>
@@ -177,6 +204,8 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
                 </label>
               )}
               {p.note && <p className="mt-2 rounded-md bg-muted p-2 text-xs text-foreground/80">📝 {p.note}</p>}
+              <SectionSwitch current={p.section} price={p.price} currency={p.currency} disabled={busy === p.id} onMove={(s) => void move(p, s)} />
+              <div className="mt-2"><Btn small onClick={() => void openEdit(p)}>{t('fullEdit')}</Btn></div>
               {STEPS[p.status].length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {STEPS[p.status].map((s) => <Btn key={s.action} small kind={s.kind} disabled={busy === p.id} onClick={() => act(p, s)}>{t(s.label)}</Btn>)}

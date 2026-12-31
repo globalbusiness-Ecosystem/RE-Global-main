@@ -40,6 +40,8 @@ export interface Property {
   shariah?: boolean;
   videoUrl?: string;
   brochureUrl?: string;
+  customUrl?: string;
+  installments?: { label: string; downPct: number; months: number; extraPct: number }[];
 }
 
 export function useProperties() {

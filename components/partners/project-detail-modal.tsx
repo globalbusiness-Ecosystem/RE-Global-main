@@ -18,7 +18,7 @@ import type { PartnerRole } from '@/lib/partners';
 export type PublicProject = {
   id: string; company: string; role: PartnerRole; title: string; description: string; kind: string; country: string; city: string; price: number; currency: string;
   images: string[]; lowestMonthly: number | null; hasInstallments: boolean; contact?: string; plansView?: (InstallmentPlan & Record<string, number>)[];
-  area?: number; bedrooms?: number; address?: string; condition?: string; tourUrl?: string; brochureUrl?: string;
+  customUrl?: string; area?: number; bedrooms?: number; address?: string; condition?: string; tourUrl?: string; brochureUrl?: string;
   translations?: Record<string, { title?: string; description?: string; location?: string }>;
 } & Pick<ListingExtraFacts, 'amenities' | 'shariah' | 'bathrooms'>;
 
@@ -88,7 +88,7 @@ export function ProjectDetailModal({ id, language, onClose }: { id: string; lang
                 {!!p.bedrooms && <span>{ex('beds', language).replace('{n}', String(p.bedrooms))}</span>}
                 {p.condition === 'under_construction' && <span>{ex('construction', language)}</span>}
               </p>
-              <ListingExtras info={{ ...p, images: [], videoUrl: p.tourUrl }} language={language} showBaths />
+              <ListingExtras info={{ ...p, images: [], videoUrl: p.tourUrl }} language={language} showBaths showPlans={false} />
               {p.tourUrl && !parseVideoUrl(p.tourUrl) && panoramaSrc(p.tourUrl) && (
                 <a href={panoramaSrc(p.tourUrl)!} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-accent underline">🎥 360°</a>
               )}

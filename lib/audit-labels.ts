@@ -4,7 +4,7 @@ import type { AdminLang } from '@/lib/admin-i18n';
 import { pathLabel } from '@/lib/audit-paths';
 
 export const AUDIT_LABELS: Record<string, string> = {
-  'property.create': 'إضافة عقار', 'property.edit': 'تعديل عقار', 'property.toggle': 'تغيير حالة عقار', 'property.delete': 'حذف عقار',
+  'property.create': 'إضافة عقار', 'property.edit': 'تعديل عقار', 'property.toggle': 'تغيير حالة عقار', 'property.move': 'نقل عقار لقسم آخر', 'property.delete': 'حذف عقار',
   'user.ban': 'حظر مستخدم', 'user.unban': 'إلغاء حظر مستخدم',
   'rewards.rules': 'تعديل برنامج المكافآت', 'booking.cancel': 'إلغاء حجز', 'booking.block': 'إغلاق أيام على عقار', 'booking.unblock': 'فتح أيام كانت مغلقة', 'booking.policy': 'تعديل سياسة الإلغاء', 'notify.test': 'إرسال إيميل تجريبي', 'review.reply': 'رد على تقييم ضيف', 'review.reply.clear': 'حذف رد على تقييم', 'review.hide': 'إخفاء تقييم ضيف', 'review.show': 'إظهار تقييم ضيف', 'shares.cancel': 'إلغاء حصص مستثمر', 'market.listing.cancel': 'إلغاء عرض في سوق الحصص',
   'market.fee': 'تعديل عمولة إعادة البيع', 'pricing.rate': 'تعديل سعر Pi/USD', 'payout.paid': 'تعليم مستحق كمدفوع',
@@ -14,7 +14,7 @@ export const AUDIT_LABELS: Record<string, string> = {
 };
 
 export const AUDIT_LABELS_EN: Record<string, string> = {
-  'property.create': 'Property added', 'property.edit': 'Property edited', 'property.toggle': 'Property status changed', 'property.delete': 'Property deleted',
+  'property.create': 'Property added', 'property.edit': 'Property edited', 'property.toggle': 'Property status changed', 'property.move': 'Property moved to another section', 'property.delete': 'Property deleted',
   'user.ban': 'User banned', 'user.unban': 'User unbanned',
   'rewards.rules': 'Rewards program edited', 'booking.cancel': 'Booking cancelled', 'booking.block': 'Dates closed on a property', 'booking.unblock': 'Closed dates reopened', 'booking.policy': 'Cancellation policy edited', 'notify.test': 'Test e-mail sent', 'review.reply': 'Replied to a guest review', 'review.reply.clear': 'Review reply deleted', 'review.hide': 'Guest review hidden', 'review.show': 'Guest review shown', 'shares.cancel': 'Investor shares cancelled', 'market.listing.cancel': 'Shares market listing cancelled',
   'market.fee': 'Resale fee edited', 'pricing.rate': 'Pi/USD rate edited', 'payout.paid': 'Payout marked as paid',

@@ -5,6 +5,8 @@ import { adminDb } from '@/lib/firebase-admin';
 import { isAdminRequest } from '@/lib/admin-guard';
 import { parsePropertyInput, STATUSES } from '@/lib/admin-property';
 import { logAdmin } from '@/lib/admin-audit';
+import { SECTIONS, type Section } from '@/lib/property-control';
+import { isInstalmentProject, moveListing, syncProjectFromListing, syncProjectToggle } from '@/lib/property-control-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +55,8 @@ export async function POST(req: NextRequest) {
 }
 
 // Two shapes:
-//   { patch: { hidden?, featured?, status? } }  -> quick toggles
+//   { patch: { hidden?, featured?, status? } }  -> quick toggles (hidden freezes it: off the site and not payable)
+//   { move: section }                          -> move to another section
 //   { ...fullPropertyFields }                    -> full edit (replaces the listing, keeps createdAt)
 export async function PATCH(req: NextRequest) {
   if (!(await isAdminRequest(req))) return unauthorized();
@@ -64,6 +67,13 @@ export async function PATCH(req: NextRequest) {
 
   const ref = adminDb.collection('properties').doc(id);
   try {
+    if (b.move !== undefined) {
+      if (!SECTIONS.includes(b.move as Section)) return bad('Invalid section');
+      const moved = await moveListing(id, b.move as Section);
+      if (!moved.ok) return NextResponse.json({ ok: false, error: moved.error }, { status: moved.status });
+      await logAdmin('property.move', { id, section: b.move });
+      return NextResponse.json({ ok: true });
+    }
     if (b.patch && typeof b.patch === 'object') {
       const update: Record<string, unknown> = {};
       if (typeof b.patch.hidden === 'boolean') update.hidden = b.patch.hidden;
@@ -75,7 +85,10 @@ export async function PATCH(req: NextRequest) {
       if (Object.keys(update).length === 0) return bad('Nothing to update');
       const snap = await ref.get();
       if (!snap.exists) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
-      await ref.update({ ...update, updatedAt: Timestamp.now() });
+      // 'admin' marks a freeze by the team, so reinstating a partner does not undo it.
+      if (update.hidden === false && (await isInstalmentProject(id))) return bad('instalment_project');
+      await ref.update({ ...update, ...(update.hidden === true ? { hiddenBy: 'admin' } : {}), updatedAt: Timestamp.now() });
+      await syncProjectToggle(id, update);
       await logAdmin('property.toggle', { id, ...update });
       return NextResponse.json({ ok: true });
     }
@@ -84,6 +97,7 @@ export async function PATCH(req: NextRequest) {
     if (!parsed.ok) return bad(parsed.error);
     const snap = await ref.get();
     if (!snap.exists) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
+    if (await isInstalmentProject(id)) return bad('instalment_project');
     const createdAt = snap.data()?.createdAt ?? Timestamp.now();
     // Keep the sale record (set by a completed purchase) when the admin edits the listing.
     const prev = (snap.data() ?? {}) as Record<string, unknown>;
@@ -93,10 +107,17 @@ export async function PATCH(req: NextRequest) {
     if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
     const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;
     const shariahChange = shariahNow !== (prev.shariah === true) ? { shariah: shariahNow } : {};
+    // An old client that does not know these fields must not erase them.
+    for (const k of ['installments', 'customUrl'] as const) if (b[k] === undefined && prev[k] !== undefined) keep[k] = prev[k];
     const sharesSold = Number(prev.sharesSold) || 0;
+    if ((prev.status === 'sold' || sharesSold > 0) && parsed.doc.type !== prev.type) return bad('has_sales');
     const newTotal = Number(parsed.doc.totalShares) || 0;
     if (sharesSold > 0 && newTotal < sharesSold) return bad(`Total shares cannot be lower than the ${sharesSold} shares already sold`);
-    await ref.set({ ...parsed.doc, ...keep, createdAt, updatedAt: Timestamp.now() });
+    // Why it was hidden is remembered while it stays hidden, so reinstating a partner still works.
+    if (parsed.doc.hidden === true) keep.hiddenBy = prev.hidden === true ? (prev.hiddenBy ?? 'admin') : 'admin';
+    const saved = { ...parsed.doc, ...keep };
+    await ref.set({ ...saved, createdAt, updatedAt: Timestamp.now() });
+    await syncProjectFromListing(id, saved, prev.hidden === true);
     await logAdmin('property.edit', { id, title: parsed.doc.title, ...shariahChange });
     return NextResponse.json({ ok: true });
   } catch (err) {
