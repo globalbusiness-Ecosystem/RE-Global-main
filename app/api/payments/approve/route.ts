@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   }
   let quote: Quote;
   try {
-    quote = await resolveExpected(String(ctx.payment.metadata?.propertyId ?? ''), ctx.payment.metadata);
+    quote = await resolveExpected(String(ctx.payment.metadata?.propertyId ?? ''), ctx.payment.metadata, { newPayment: true });
   } catch (e) {
     if (e instanceof BookingInputError) return NextResponse.json({ error: e.message }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
     return NextResponse.json({ error: 'Could not verify the property price, try again' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });

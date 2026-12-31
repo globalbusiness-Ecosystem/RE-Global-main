@@ -18,7 +18,7 @@ export type Quote = {
 // Like lookupExpectedAmount, but understands dated listings: for a rent / hotel property the
 // expected amount is the price for the dates in the payment metadata.
 // Throws BookingInputError for bad dates, any other Error when the server cannot decide (fail closed).
-export async function resolveExpected(propertyId: string, metadata: unknown, opts: { allowPast?: boolean } = {}): Promise<Quote> {
+export async function resolveExpected(propertyId: string, metadata: unknown, opts: { allowPast?: boolean; newPayment?: boolean } = {}): Promise<Quote> {
   if (!propertyId || propertyId.includes('/')) return { amount: null };
   const snap = await Promise.race([
     adminDb.collection('properties').doc(propertyId).get(),
@@ -26,6 +26,8 @@ export async function resolveExpected(propertyId: string, metadata: unknown, opt
   ]);
   if (!snap.exists) return { amount: null };
   const d = snap.data() as Record<string, unknown>;
+  // A frozen listing, or one offered in instalments, takes no new payment. Money already sent is still recorded.
+  if (opts.newPayment && (d.hidden === true || d.type === 'installment')) throw new BookingInputError('This property is not open for payment');
   let unit = propertyPaymentAmount(d);
   if (unit === null && isUsdPegged(d.currency)) {
     const rate = await getPiUsdRate();

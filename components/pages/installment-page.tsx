@@ -3,6 +3,7 @@ import type { NavLanguage } from '@/lib/nav-i18n';
 
 import { ProjectShowcase } from '@/components/partners/project-showcase';
 import { pp } from '@/lib/partner-projects-i18n';
+import { FirestoreListings } from '@/components/firestore-listings';
 
 interface InstallmentPageProps {
   language: NavLanguage;
@@ -25,6 +26,7 @@ export default function InstallmentPage({ language, onBack, showBackButton }: In
         </div>
         <p className="mt-2 text-foreground">{pp('instTagline', language)}</p>
       </header>
+      <FirestoreListings listingType="installment" language={language} />
       <ProjectShowcase language={language} installmentsOnly />
     </main>
   );

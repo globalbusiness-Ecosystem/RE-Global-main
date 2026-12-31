@@ -1,9 +1,12 @@
-const TYPES = ['buy', 'rent', 'hotel', 'tokenized', 'abroad', 'offplan', 'invest'];
+const TYPES = ['buy', 'rent', 'hotel', 'tokenized', 'abroad', 'offplan', 'invest', 'installment'];
 const PROPERTY_TYPES = ['apartment', 'villa', 'penthouse', 'commercial'];
 export const STATUSES = ['available', 'sold', 'under_construction'];
 import { isCountry } from '@/lib/legal-profiles';
 import { parseStayInfo } from '@/lib/stay-info';
-const CURRENCIES = ['Pi', 'USD', 'EGP'];
+import { MAX_PLANS, parsePlan } from '@/lib/partner-projects';
+const CURRENCIES = ['Pi', 'USD', 'EGP', 'EUR', 'GBP', 'AED', 'SAR'];
+// Currencies added for partner listings: the platform cannot turn them into Pi, so the Pi amount must be given.
+const NEEDS_PI_AMOUNT = ['EUR', 'GBP', 'AED', 'SAR'];
 const LANGS = ['en', 'ar', 'fr', 'es', 'pt', 'ur', 'zh'];
 
 function str(v: unknown, max: number, multiline = false): string {
@@ -104,6 +107,16 @@ export function parsePropertyInput(b: any): ParsedProperty {
   const pay = num(b.payAmountPi, 0, 1e9);
   if (pay === null) return fail('Invalid payment amount');
   if (pay > 0) doc.payAmountPi = pay;
+  if (NEEDS_PI_AMOUNT.includes(b.currency) && !(pay > 0) && b.type !== 'installment') return fail('Enter the payment amount in Pi for this currency');
+  // The property's own website or page.
+  const customUrl = str(b.customUrl, 480);
+  if (customUrl && !/^https:\/\/[^\s"'<>]+$/.test(customUrl)) return fail('The property link must start with https://');
+  if (customUrl) doc.customUrl = customUrl;
+  const plansIn: unknown[] = Array.isArray(b.installments) ? b.installments : [];
+  const plans = plansIn.map(parsePlan);
+  if (plansIn.length > MAX_PLANS || plans.some((p) => !p)) return fail('Check the instalment plans: down payment 0-90%, 2-240 months, extra 0-100%');
+  if (plans.length) doc.installments = plans;
+  if (b.type === 'installment' && !plans.length) return fail('The instalments section needs at least one plan');
   // Price for card payments, in the currency of the listing's country.
   const card = num(b.cardPrice, 0, 1e9);
   if (card === null) return fail('Invalid card price');

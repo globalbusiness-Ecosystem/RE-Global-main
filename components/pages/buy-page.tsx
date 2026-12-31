@@ -416,7 +416,7 @@ export function FirebasePropertyModal({
             </a>
           </div>
 
-          {isSold ? (
+          {prop.type === 'installment' ? null : isSold ? (
             <div className="w-full rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-center text-sm text-red-300">
               {bp('sold', language)}
             </div>
