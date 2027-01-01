@@ -1919,7 +1919,7 @@ export const TXS = {
   r_bad_signature: { ar: 'التوقيع مش سليم: مش من محفظة الموقّع أو لشبكة تانية.', en: 'The signature is not valid: not from the source wallet, or for another network.' },
   x_auth_unsigned: { ar: 'فيه تفويضات لسه ما اتوقّعتش من: {a}. مش هتتبعت.', en: 'Authorisations are still unsigned from: {a}. It will not be sent.' },
   x_already_sent: { ar: 'المعاملة دي اتبعتت قبل كده. المعاملة بتتبعت مرة واحدة بس.', en: 'This transaction was already sent. A transaction is sent only once.' },
-  x_unreachable: { ar: 'الشبكة ما ردّتش. ما اتبعتش حاجة. حاول تاني.', en: 'The network did not answer. Nothing was sent. Try again.' },
+  x_unreachable: { ar: 'الشبكة ما ردّتش، فمش معروف وصلت ولا لأ. إعادة إرسال نفس المعاملة الموقّعة آمنة، وما تعملش معاملة جديدة قبل ما تتأكد.', en: 'The network did not answer, so it is not known whether it arrived. Sending the same signed transaction again is safe; do not build a new one before checking.' },
   x_ERROR: { ar: 'الشبكة رفضت المعاملة.', en: 'The network refused the transaction.' },
   x_TRY_AGAIN_LATER: { ar: 'الشبكة مشغولة. ما اتبعتش حاجة. حاول بعد شوية.', en: 'The network is busy. Nothing was sent. Try again shortly.' },
   err: { ar: 'حصل خطأ', en: 'Something went wrong' },

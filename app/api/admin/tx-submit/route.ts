@@ -5,7 +5,7 @@ import { logAdmin } from '@/lib/admin-audit';
 import { adminDb } from '@/lib/firebase-admin';
 import { isContractId, NETWORKS } from '@/lib/escrow-config';
 import { listDeployed } from '@/lib/deployed-contracts-server';
-import { inspectSigned, isFinalStatus, isHash } from '@/lib/tx-inspect';
+import { inspectSigned, isFinalStatus, isHash, type TxStatus } from '@/lib/tx-inspect';
 import { readStatus, sendSigned } from '@/lib/tx-submit-server';
 
 export const dynamic = 'force-dynamic';
@@ -36,15 +36,32 @@ export async function POST(req: NextRequest) {
     if (!r.ok) return NextResponse.json({ ok: true, result: { checked: false, reason: r.reason } }, { headers: HEADERS });
     if (o.action === 'inspect') return NextResponse.json({ ok: true, result: { checked: true, info: r.info } }, { headers: HEADERS });
     if (r.info.unsignedAuth.length) return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: false, reason: 'auth_unsigned' } }, { headers: HEADERS });
-    const existing = await col().doc(r.info.hash).get();
-    if (existing.exists) return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: false, reason: 'already_sent', record: existing.data() } }, { headers: HEADERS });
     const who = await adminWho(req);
+    const ref = col().doc(r.info.hash);
+    const record = { contractId, hash: r.info.hash, fn: r.info.fn, source: r.info.source, by: who?.name ?? '', at: new Date().toISOString(), status: 'PENDING' as TxStatus, ledger: null as number | null, error: '' };
+    // The record is claimed BEFORE sending, so a crash or a lost answer never leaves a sent transaction with no trace, and two presses send once.
+    const existing = await adminDb.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (d.exists && d.data()?.status !== 'TRY_AGAIN_LATER') return d.data();
+      tx.set(ref, record);
+      return null;
+    });
+    if (existing) return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: false, reason: 'already_sent', record: existing } }, { headers: HEADERS });
     const sent = await sendSigned(xdrText);
-    if (!sent) return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: false, reason: 'unreachable' } }, { headers: HEADERS });
-    const record = { contractId, hash: r.info.hash, fn: r.info.fn, source: r.info.source, by: who?.name ?? '', at: new Date().toISOString(), status: sent.status, ledger: null as number | null, error: sent.error };
-    if (sent.status !== 'TRY_AGAIN_LATER') await col().doc(r.info.hash).set(record);
-    await logAdmin('txsubmit.send', { contractId, hash: r.info.hash, fn: r.info.fn, source: r.info.source, status: sent.status, by: who?.name ?? '' });
-    return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: sent.status === 'PENDING', reason: sent.status === 'PENDING' ? '' : sent.status, record } }, { headers: HEADERS });
+    // No answer: it may or may not have arrived. TRY_AGAIN_LATER is not final, so the same signed transaction may be sent again
+    // (the network takes it at most once) and the status check still finds it if it did arrive.
+    let after = { status: sent?.status ?? ('TRY_AGAIN_LATER' as TxStatus), ledger: null as number | null, error: sent?.error ?? '' };
+    // A refusal is believed only if the network does not know the transaction: a second send of a done one is refused too.
+    if (sent?.status === 'ERROR') {
+      const s = await readStatus(r.info.hash);
+      if (s.status === 'SUCCESS' || s.status === 'FAILED') after = { status: s.status, ledger: s.ledger, error: s.error };
+    }
+    Object.assign(record, after);
+    await ref.update(after);
+    await logAdmin('txsubmit.send', { contractId, hash: r.info.hash, fn: r.info.fn, source: r.info.source, status: sent ? record.status : 'NO_ANSWER', by: who?.name ?? '' });
+    if (!sent) return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: false, reason: 'unreachable', record } }, { headers: HEADERS });
+    const ok = record.status === 'PENDING' || record.status === 'SUCCESS';
+    return NextResponse.json({ ok: true, result: { checked: true, info: r.info, sent: ok, reason: ok ? '' : record.status, record } }, { headers: HEADERS });
   } catch (err) {
     console.error('[admin/tx-submit] error:', err);
     return bad('Server error', 500);
