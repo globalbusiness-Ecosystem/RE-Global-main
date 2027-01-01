@@ -47,10 +47,14 @@ function showBridgeDiagnostic() {
     const strays: string[] = [];
     const raw = (ev: MessageEvent) => {
       const d = ev.data as Msg | null;
-      if (d && typeof d === 'object' && d[BRIDGE_TAG] === 1) strays.push(`${ev.origin}${ev.source === window.parent ? '(parent)' : ''}`);
+      if (d && typeof d === 'object' && d[BRIDGE_TAG] === 1) strays.push(`${ev.origin}(${ev.source === window.parent ? 'parent' : ev.source === window.top ? 'top' : 'other'})`);
     };
     window.addEventListener('message', raw);
-    try { window.parent.postMessage({ t: 'hello', [BRIDGE_TAG]: 1 }, '*'); } catch { /* no parent */ }
+    const targets: Window[] = [];
+    try { targets.push(window.parent); } catch { /* none */ }
+    try { if (window.parent.parent && !targets.includes(window.parent.parent)) targets.push(window.parent.parent); } catch { /* none */ }
+    try { if (window.top && !targets.includes(window.top)) targets.push(window.top); } catch { /* none */ }
+    for (const w of targets) { try { w.postMessage({ t: 'hello', [BRIDGE_TAG]: 1 }, '*'); } catch { /* no access */ } }
     setTimeout(() => {
       window.removeEventListener('message', raw);
       const anc = (window.location as unknown as { ancestorOrigins?: ArrayLike<string> }).ancestorOrigins;
@@ -59,7 +63,7 @@ function showBridgeDiagnostic() {
       const el = document.createElement('div');
       el.setAttribute('dir', 'ltr');
       el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:70px;z-index:2147483647;background:#400;color:#fff;font:11px/1.4 monospace;padding:8px;border-radius:8px;word-break:break-all';
-      el.textContent = `bridge: host did not answer | expected: ${PI_HOST_ORIGINS.join(',')} | ancestors: ${list} | referrer: ${ref || 'none'} | Pi: ${typeof (window as unknown as { Pi?: unknown }).Pi} | replies: ${strays.join(',') || 'none'} (tap to close)`;
+      el.textContent = `bridge: host did not answer | expected: ${PI_HOST_ORIGINS.join(',')} | ancestors: ${list} | referrer: ${ref || 'none'} | Pi: ${typeof (window as unknown as { Pi?: unknown }).Pi} | targets: ${targets.length} | parent=top: ${String(window.parent === window.top)} | replies: ${strays.join(',') || 'none'} (tap to close)`;
       el.onclick = () => el.remove();
       document.body.appendChild(el);
     }, 1500);
