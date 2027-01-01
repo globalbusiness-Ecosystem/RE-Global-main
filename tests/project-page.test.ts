@@ -13,13 +13,14 @@ const db = vi.hoisted(() => {
       return { docs: [...docs.keys()].filter((k) => k.startsWith(`${col}/`) && filters.every(([f, v]) => docs.get(k)[f] === v)).map(snap) };
     },
   });
-  return { docs, state, adminDb: { collection: (c: string) => query(c) } };
+  const getAll = async (...refs: { get: () => Promise<unknown> }[]) => Promise.all(refs.map((r) => r.get()));
+  return { docs, state, adminDb: { collection: (c: string) => query(c), getAll } };
 });
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/firebase-admin', () => ({ adminDb: db.adminDb }));
 
 import { getPublicProject, listPublicProjectIds, projectOfUnit } from '@/lib/project-page-server';
-import { byFloor, filterUnits, parseUnitFilter, toPublicUnit, unitParam, type PublicUnit } from '@/lib/project-page';
+import { byFloor, filterOptions, filterUnits, fitFilter, parseUnitFilter, toPublicUnit, unitParam, unitStats, type PublicUnit } from '@/lib/project-page';
 import { PAGE_TEXT, SECTION_NAMES, STATE_NAMES } from '@/lib/project-page-labels';
 import { sitemapEntries } from '@/lib/sitemap-entries';
 
@@ -59,6 +60,31 @@ describe('what the public sees', () => {
       expect(await listPublicProjectIds()).toEqual([]);
     });
   }
+});
+
+describe('reserved units', () => {
+  it('shows a unit held for a buyer as reserved until the hold ends', async () => {
+    db.docs.set('property_reservations/unit-p1-a', { uid: 'x', expiresAt: { toMillis: () => Date.now() + 60_000 } });
+    const held = await getPublicProject('p1');
+    expect(held?.units[0].state).toBe('reserved');
+    expect(JSON.stringify(held)).not.toContain('uid');
+    db.docs.set('property_reservations/unit-p1-a', { uid: 'x', expiresAt: { toMillis: () => 1 } });
+    expect((await getPublicProject('p1'))?.units[0].state).toBe('available');
+  });
+});
+
+describe('the explorer choices', () => {
+  const units = [
+    unit(1, 1, { building: 'A' }), unit(2, 1, { building: 'A', unitType: 'clinic' }), unit(9, 1, { building: 'B' }),
+  ].map((u, i) => toPublicUnit(`u${i}`, u) as PublicUnit);
+  it('offers only the floors of the chosen building and drops a choice that no longer fits', () => {
+    expect(filterOptions(units, { building: 'A' }, 'floorCode')).toEqual(['1', '2']);
+    expect(fitFilter(units, { building: 'B', floorCode: '2' })).toEqual({ building: 'B' });
+  });
+  it('groups by building in the project order and counts', () => {
+    expect(byFloor(units, ['B', 'A']).map((g) => `${g.building}${g.floorCode}`)).toEqual(['B9', 'A2', 'A1']);
+    expect(unitStats(units)).toMatchObject({ total: 3, available: 3, reserved: 0, sold: 0 });
+  });
 });
 
 describe('floors and filters', () => {

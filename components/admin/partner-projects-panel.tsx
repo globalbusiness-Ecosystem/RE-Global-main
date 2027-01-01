@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { PROJECT_STATUSES, installmentSchedule, type ProjectStatus, type InstallmentPlan } from '@/lib/partner-projects';
+import { PROJECT_STATUSES, installmentSchedule, AMENITY_KEYS, type ProjectStatus, type InstallmentPlan } from '@/lib/partner-projects';
 import { COUNTRIES } from '@/lib/legal-profiles';
 import { formatMoney } from '@/lib/format';
 import { adminApi, UnauthorizedError, Btn, Card, Badge, Empty, fmtDate, inputCls } from './admin-ui';
@@ -162,7 +162,7 @@ export default function PartnerProjectsPanel({ onUnauthorized }: { onUnauthorize
                     <p>{t('specsLine', { area: p.area || '-', beds: p.bedrooms || '-', baths: p.bathrooms || '-' })}</p>
                     <p>{t(`conditionLine_${p.condition}`)}</p>
                     {(Object.values(p.amenities).some(Boolean) || p.shariah) && (
-                      <p>{t('featuresLine', { list: [...(['pool', 'gym', 'parking', 'security'] as const).filter((k) => p.amenities[k]).map((k) => t(`feat_${k}`)), ...(p.shariah ? [t('feat_shariah')] : [])].join(' · ') })}</p>
+                      <p>{t('featuresLine', { list: [...AMENITY_KEYS.filter((k) => p.amenities[k]).map((k) => t(`feat_${k}`)), ...(p.shariah ? [t('feat_shariah')] : [])].join(' · ') })}</p>
                     )}
                     {Object.keys(p.stay).length > 0 && <p>{t('stayLine', { in: p.stay.checkInTime ?? '-', out: p.stay.checkOutTime ?? '-', guests: p.stay.maxGuests ?? '-', min: p.stay.minNights ?? '-', max: p.stay.maxNights ?? '-' })}</p>}
                     <p className="flex flex-wrap gap-3">

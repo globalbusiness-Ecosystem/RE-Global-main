@@ -84,7 +84,7 @@ export function buildListing(
     vrUrl: video ? '' : tour, contractUrl: '',
     tokenized: section === 'tokenized',
     ...(section === 'tokenized' ? { totalShares: shares } : {}),
-    amenities: { pool: false, gym: false, parking: false, security: false, ...(project.amenities ?? {}) },
+    amenities: { pool: false, gym: false, parking: false, security: false, ac: false, elevator: false, ...(project.amenities ?? {}) },
     featured: false,
     hidden: false,
     partner: { username: project.owner, company: project.company, projectId: project.projectId },

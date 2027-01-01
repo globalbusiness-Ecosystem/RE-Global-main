@@ -29,7 +29,7 @@ const db = vi.hoisted(() => {
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/firebase-admin', () => ({ adminDb: db.adminDb }));
 
-import { createProject, importUnits, setProjectVisible, setUnitListingsSuspended, unitMayShow } from '@/lib/projects-server';
+import { createProject, editProject, importUnits, listProjects, syncUnits, setProjectVisible, setUnitListingsSuspended, unitMayShow } from '@/lib/projects-server';
 import { parseCsv, parseUnitCode, readUnitsCsv, unitCodeOf, unitProtection, type UnitState } from '@/lib/project-units';
 
 const HEAD = 'floor,number,type,area,price,currency,section\n';
@@ -44,9 +44,9 @@ beforeEach(() => db.reset());
 describe('unit codes are unique', () => {
   it('builds and reads the code format', () => {
     expect(unitCodeOf('NILE', 0, 7)).toBe('NILE-F0-U007');
-    expect(parseUnitCode('NILE', 'NILE-F12-U100')).toEqual({ floor: 12, unitNumber: 100 });
+    expect(parseUnitCode('NILE', 'NILE-F12-U100')).toEqual({ building: '', floor: '12', unitNumber: 100 });
     expect(unitCodeOf('NILE', -2, 7)).toBe('NILE-B2-U007');
-    expect(parseUnitCode('NILE', 'NILE-B2-U007')).toEqual({ floor: -2, unitNumber: 7 });
+    expect(parseUnitCode('NILE', 'NILE-B2-U007')).toEqual({ building: '', floor: 'B2', unitNumber: 7 });
     for (const bad of ['NILE-B0-U001', 'NILE-F-1-U001', 'OTHER-F1-U001', 'NILE-F01-U001', 'NILE-F1-U000', 'NILE-F1-U1']) expect(parseUnitCode('NILE', bad), bad).toBeNull();
   });
   it('two projects never share a short code, also when created at the same moment', async () => {
@@ -168,5 +168,36 @@ describe('publishing and partner approval', () => {
     await setUnitListingsSuspended('sam', false);
     expect(unit().hidden).toBe(false);
     expect(db.docs.get('properties/unit-auto1-NILE-F4-U001')).toMatchObject({ hidden: true, hiddenBy: 'project' });
+  });
+});
+
+describe('a project with buildings', () => {
+  const mall = { code: 'MALL', name: { en: 'Mall' }, use: 'commercial', floors: 2, basements: 0 };
+  const row = 'building,floor,number,type,area,price,currency,section\nMALL,G,1,commercial,80,1000,Pi,sale\n';
+  const id = 'unit-auto1-NILE-MALL-G-U001';
+  const make = () => createProject(project({ buildings: [mall] }));
+
+  it('counts units by place, and a batch never writes over an existing code', async () => {
+    await make();
+    await load(row);
+    const again = await importUnits('auto1', row.replace(',1000,', ',9,'), { confirm: true, hidden: true, createOnly: true });
+    expect(again.ok && again.rows[0].errors).toEqual(['exists']);
+    expect(db.docs.get(`properties/${id}`).price).toBe(1000);
+    expect((await listProjects())[0].tally).toEqual([{ building: 'MALL', floor: 'G', type: 'commercial', n: 1, last: 1 }]);
+  });
+  it('keeps a building and floors that have units', async () => {
+    await make();
+    await load(row);
+    expect(await editProject('auto1', project())).toMatchObject({ ok: false, error: 'in_use' });
+    expect(await editProject('auto1', project({ buildings: [{ ...mall, floors: 0 }] }))).toEqual({ ok: true });
+  });
+  it('gives units the new project details, but leaves a sold one alone', async () => {
+    await make();
+    await load(row + 'MALL,1,1,commercial,80,1000,Pi,sale\n');
+    db.docs.set(`properties/${id}`, { ...db.docs.get(`properties/${id}`), status: 'sold' });
+    await editProject('auto1', project({ buildings: [mall], lat: 30, lng: 31, amenities: { elevator: true } }));
+    expect(await syncUnits('auto1')).toEqual({ ok: true, changed: 1, skipped: 1 });
+    expect(db.docs.get(`properties/${id}`).lat).toBeUndefined();
+    expect(db.docs.get('properties/unit-auto1-NILE-MALL-F1-U001')).toMatchObject({ lat: 30, lng: 31, price: 1000, hidden: true, amenities: { elevator: true } });
   });
 });

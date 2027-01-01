@@ -254,7 +254,7 @@ const RentPropertyCard = memo(({
 RentPropertyCard.displayName = 'RentPropertyCard';
 
 // ─── Firebase Property Detail Modal ───────────────────────────────────────────
-function FirebaseRentModal({
+export function FirebaseRentModal({
   prop,
   language,
   onClose,

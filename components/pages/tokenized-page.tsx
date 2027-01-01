@@ -247,7 +247,7 @@ const tokenizedProperties = [
 ];
 
 // ─── Firebase Property Detail Modal ───────────────────────────────────────────
-function FirebaseTokenizedModal({
+export function FirebaseTokenizedModal({
   prop,
   language,
   onClose,
