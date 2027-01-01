@@ -7,6 +7,7 @@ import { holdShares } from '@/lib/share-inventory';
 import { reserveListing, releaseListing } from '@/lib/share-market';
 import { MARKET_ERRORS } from '@/lib/market-rules';
 import { SHARE_ERRORS } from '@/lib/share-rules';
+import { saveIntent } from '@/lib/payment-intent';
 import { authorizePayment, piPaymentAction } from '@/lib/pi-payment-guard';
 import { reserveForPayment } from '@/lib/property-reserve';
 import { RESERVE_ERRORS } from '@/lib/property-lifecycle';
@@ -52,6 +53,12 @@ export async function POST(req: NextRequest) {
   const intent = checkPropertyPaymentIntent(ctx.payment, quote.amount);
   if (!intent.ok) {
     return NextResponse.json({ error: intent.error }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
+  // The price approved here is the one the purchase is recorded against, whatever the listing says later.
+  try {
+    await saveIntent(ctx.paymentId, String(ctx.payment.metadata?.propertyId ?? ''), quote);
+  } catch {
+    return NextResponse.json({ error: 'Could not record the price, try again' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
   // Listings sold by shares (invest / tokenized): hold the shares for this buyer, or refuse if they ran out.
   if (quote.shares) {

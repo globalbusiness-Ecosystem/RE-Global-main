@@ -19,7 +19,7 @@ describe('distribution calculates and saves drafts; only approve creates payouts
     }
     const server = read('lib/distribution-server.ts');
     expect(server.match(/collection\('payouts'\)/g)?.length).toBe(1);
-    expect([...new Set([...server.matchAll(/adminDb\.collection\('([a-z_]+)'\)/g)].map((m) => m[1]))].sort()).toEqual(['distributions', 'kyc', 'payouts', 'properties', 'share_holdings', 'share_transfers']);
+    expect([...new Set([...server.matchAll(/adminDb\.collection\('([a-z_]+)'\)/g)].map((m) => m[1]))].sort()).toEqual(['distribution_locks', 'distributions', 'kyc', 'payouts', 'properties', 'share_holdings', 'share_transfers']);
     expect(server).toContain("tx.update(ref, { status: 'cancelled'");
   });
   it('the ledger counts only confirmed purchases and transfers', () => {

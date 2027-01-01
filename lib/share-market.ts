@@ -35,6 +35,8 @@ export async function createListing(a: { uid: string; username: string; property
     const [lock, prop, pos, set] = await Promise.all([tx.get(lockRef), tx.get(propRef), readPosition(tx, a.uid, a.propertyId), tx.get(adminDb.collection('settings').doc('market'))]);
     void lock;
     if (!prop.exists) return { ok: false as const, status: 404, error: 'Property not found' };
+    // A frozen listing takes no money, on the secondary market too.
+    if (prop.data()?.hidden === true) return { ok: false as const, status: 409, error: 'This property is not open for trading now' };
     const parsed = parseListingInput({ shares: a.shares, pricePerShare: a.pricePerShare }, pos.available);
     if (!parsed.ok) return { ok: false as const, status: 400, error: parsed.error };
     const ref = adminDb.collection('share_listings').doc();
@@ -72,6 +74,9 @@ export async function reserveListing(listingId: unknown, buyerUid: string, payme
     const d = s.data() as Record<string, unknown>;
     const v = decideBuy(d, buyerUid, Date.now());
     if (!v.ok) return { ok: false as const, status: 409, code: v.code, error: v.code };
+    if ((await tx.get(adminDb.collection('properties').doc(String(d.propertyId)))).data()?.hidden === true) {
+      return { ok: false as const, status: 409, error: 'This property is not open for trading now' };
+    }
     const total = listingTotal(num(d.shares), num(d.pricePerShare));
     if (total === null) return { ok: false as const, status: 500, error: 'Bad listing price' };
     tx.update(ref, { reservedBy: buyerUid, reservedPaymentId: paymentId, reservedUntilMs: Date.now() + LISTING_RESERVE_MS });

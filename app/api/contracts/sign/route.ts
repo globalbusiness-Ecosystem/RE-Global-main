@@ -7,6 +7,7 @@ import { publicOf } from '@/lib/signing-keys';
 import { rateLimited } from '@/lib/rate-guard';
 import { kycBlock } from '@/lib/kyc-gate';
 import { resolveExpected, BookingInputError, type Quote } from '@/lib/property-price';
+import { readIntent } from '@/lib/payment-intent';
 import { confirmBooking } from '@/lib/booking-calendar';
 import { confirmShares } from '@/lib/share-inventory';
 import { finalizeSale } from '@/lib/property-reserve';
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   let quote: Quote;
   try {
-    quote = await resolveExpected(propertyId, payment.metadata, { allowPast: true });
+    quote = (await readIntent(paymentId, propertyId)) ?? (await resolveExpected(propertyId, payment.metadata, { allowPast: true }));
   } catch (e) {
     if (e instanceof BookingInputError) return NextResponse.json({ error: e.message }, { status: 400 });
     return NextResponse.json({ error: 'Could not verify the property price' }, { status: 503 });
