@@ -18,7 +18,7 @@ export function validDate(iso: string | undefined): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-export function sitemapEntries(base: string, listings: PublicListing[]): MetadataRoute.Sitemap {
+export function sitemapEntries(base: string, listings: PublicListing[], projectIds: string[] = []): MetadataRoute.Sitemap {
   const countries = [...new Set(listings.map((l) => l.country).filter((c) => c in COUNTRIES))];
   return [
     { url: `${base}/`, changeFrequency: 'daily', priority: 1 },
@@ -30,6 +30,10 @@ export function sitemapEntries(base: string, listings: PublicListing[]): Metadat
       const url = `${base}/p/${l.id}`;
       const lastModified = validDate(l.updatedAt);
       return { url, changeFrequency: 'weekly' as const, priority: 0.7, ...(lastModified ? { lastModified } : {}), alternates: { languages: languageLinks(url) } };
+    }),
+    ...projectIds.map((id) => {
+      const url = `${base}/projects/${id}`;
+      return { url, changeFrequency: 'weekly' as const, priority: 0.7, alternates: { languages: languageLinks(url) } };
     }),
     { url: `${base}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/terms`, changeFrequency: 'yearly', priority: 0.3 },

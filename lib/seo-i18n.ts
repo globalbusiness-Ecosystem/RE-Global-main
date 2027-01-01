@@ -42,3 +42,6 @@ export function seoAlternates(path: string): Record<string, string> {
   out['x-default'] = path;
   return out;
 }
+
+/** The query that keeps a public link in the page's language. English is the address without one. */
+export const langQuery = (l: SeoLang) => (l === 'en' ? '' : `?lang=${l}`);
