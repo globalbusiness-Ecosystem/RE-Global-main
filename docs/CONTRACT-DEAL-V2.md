@@ -20,7 +20,7 @@ The escrow of Phase 325 has one buyer, one seller, one token, one payment. Real 
 10. **Immutable.** No upgrade function. A bug is fixed by deploying a new version; old deals finish on the old one.
 11. **Arbiters.** 1 to 9, a threshold, changed only by `queue_arbiters` (threshold signatures) and `apply_arbiters` after 48 hours, as in v1. Arbiters decide disputes, pause, and manage the token list. They hold no money and can send money only as in point 7.
 
-### Added by the security review of 2027-01-01 (needs the owner's yes; nothing is deployed, so each can still be changed)
+### Added by the security review of 2027-01-01 (approved by the owner on 2027-01-01; nothing is deployed on chain)
 - **NEW 4, a recipient that cannot receive.** A payee, the fee address or the buyer may be unable to receive (no trustline, frozen by the token issuer, account gone). Before, one such address made the whole payment fail, and money could stay locked for good, also past the 60-day rule. Now every other piece is paid, the deal moves to its next state, and the undelivered piece is kept in the contract under that address (`owed`). `claim(token, who)` sends it to `who` and to nobody else; anyone may call it and a pause never stops it. Nothing can redirect or take it back.
 - **NEW 5, a lower cap drops a queued raise.** `lower_caps` removes a raise of that token that is still waiting its 48 hours, so an emergency lowering cannot be undone by applying an old request.
 - **Events for the 48-hour window.** Queuing and cancelling a token or an arbiter change now emit events (`q_token`, `x_token`, `q_arbs`, `x_arbs`), with the proposed values and the time they may be applied.
