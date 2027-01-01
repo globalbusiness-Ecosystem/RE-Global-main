@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Home } from 'lucide-react';
 import { usePiAuth } from '@/contexts/pi-auth-context';
 import { formatPropertyPrice } from '@/lib/price-format';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
 import { pendingOwed } from '@/lib/market-rules';
 import { MyBookingsList, type Booked } from '@/components/my-bookings-list';
 import type { AssetSection, AssetCounts } from '@/lib/contracts-tabs';
@@ -116,7 +116,7 @@ export function MyProperties({ language, section, onCounts }: { language: string
               <p className="text-xs text-gray-400">{h.shares} / {h.totalShares} {al('sharesWord', language)} ({Math.round((h.shares / h.totalShares) * 10000) / 100}%)</p>
             </div>
             <div className="text-right shrink-0">
-              <p className="text-accent text-sm font-bold">{h.amount} π</p>
+              <p className="text-accent text-sm font-bold">{formatMoney(h.amount, 'Pi', language)}</p>
               <p className={`text-[11px] ${h.status === 'review' ? 'text-yellow-400' : h.status === 'cancelled' ? 'text-red-400' : 'text-green-400'}`}>
                 {h.status === 'review' ? al('underReview', language) : h.status === 'cancelled' ? al('cancelledRefund', language) : al('confirmed', language)}
               </p>
@@ -154,7 +154,7 @@ export function MyProperties({ language, section, onCounts }: { language: string
           <div key={p.id} className="flex items-center justify-between gap-3 rounded-md border border-white/10 p-3">
             <p className="text-white text-sm">{p.kind === 'refund' ? al('refund', language) : al('shareProceeds', language)}</p>
             <div className="text-right shrink-0">
-              <p className="text-accent text-sm font-bold">{p.amount} π</p>
+              <p className="text-accent text-sm font-bold">{formatMoney(p.amount, 'Pi', language)}</p>
               <p className={`text-[11px] ${p.status === 'paid' ? 'text-green-400' : 'text-yellow-400'}`}>{p.status === 'paid' ? al('paid', language) : al('pending', language)}</p>
             </div>
           </div>

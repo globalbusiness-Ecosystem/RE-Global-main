@@ -27,7 +27,7 @@ Contracts (run inside `contracts/`):
 ```bash
 cargo test --workspace --locked                 # unit tests + security lab
 cargo clippy --workspace --all-targets --locked
-cargo build --release --locked --target wasm32v1-none -p re-escrow -p re-shares -p re-deal
+cargo build --release --locked --target wasm32v1-none -p re-escrow -p re-shares -p re-deal -p re-project
 ```
 
 From the root: `node scripts/audit-surface.mjs` regenerates `docs/AUDIT-SURFACE.md` (required after changing contract entry points, or a test fails), and `node scripts/lab-mutate.mjs [--list | --only id,id]` runs mutation testing.
@@ -50,7 +50,7 @@ From the root: `node scripts/audit-surface.mjs` regenerates `docs/AUDIT-SURFACE.
 
 **Real money is gated.** `PLATFORM_MODE` caps the mode chosen in the admin, and anything missing or unreadable means `SANDBOX` (`docs/PLATFORM-MODE.md`). Real-money features also keep their own switches.
 
-**Contracts.** `contracts/deal` is the version meant for deployment; `contracts/escrow` is the older reference, `shares` holds fractional ownership, `lab` runs the attack scenarios in `contracts/scenarios/*.json`, and `ownership-registry` is outside the workspace. Read `docs/CONTRACT-DEAL-V2.md` before changing behaviour: the design is written first.
+**Contracts.** `contracts/deal` is the version meant for deployment; `contracts/escrow` is the older reference, `shares` holds fractional ownership, `lab` runs the attack scenarios in `contracts/scenarios/*.json`, and `project` is a per-building register of units (`docs/CONTRACT-PROJECT.md`; not deployed, the app does not call it), and `ownership-registry` is outside the workspace. Read `docs/CONTRACT-DEAL-V2.md` before changing behaviour: the design is written first.
 
 ## Rules enforced by tests
 

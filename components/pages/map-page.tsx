@@ -826,7 +826,7 @@ export default function MapPage({ language = 'en', onPropertySelect, onBack }: M
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-accent font-bold text-lg">{selectedProperty.price}π</div>
+                <div className="text-accent font-bold text-lg"><bdi dir="ltr">{selectedProperty.price}π</bdi></div>
                 <button
                   onClick={() => setSelectedProperty(null)}
                   className="mt-2 p-1 hover:bg-accent/20 rounded transition"

@@ -60,7 +60,7 @@ export default function MarketAdminPanel({ onUnauthorized }: { onUnauthorized: (
           <div key={l.id} className="rounded-xl border border-border bg-card p-3">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 truncate font-bold text-foreground">{l.propertyTitle}</p>
-              <span className="shrink-0 text-xs text-foreground/80">{l.shares} × {l.pricePerShare} π</span>
+              <span className="shrink-0 text-xs text-foreground/80"><bdi dir="ltr">{l.shares} × {l.pricePerShare} π</bdi></span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
               <Badge tone={l.status === 'open' ? 'gold' : l.status === 'sold' ? 'green' : 'gray'}>{isKey(`status_${l.status}`) ? t(`status_${l.status}` as Key) : l.status}</Badge>

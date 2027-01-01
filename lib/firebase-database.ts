@@ -111,6 +111,8 @@ export interface SmartContract {
   inspectionCertHash?: string;
   // The tie to a smart contract on the chain, once a deal is opened for this contract (see lib/onchain-link.ts).
   onchain?: { contractId: string; dealId?: string };
+  // Set when what was bought is a unit of a building project.
+  unit?: { projectId: string; code: string; number: number; floorCode: string; building: string };
   createdAt: Date;
   updatedAt: Date;
 }

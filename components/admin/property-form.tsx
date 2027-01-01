@@ -78,7 +78,7 @@ export default function PropertyForm({ initial, onSaved, onCancel, submit }: { i
   const fb = useFeedback();
   const err = (e: unknown, fallback: string) => {
     const m = (e instanceof Error && e.message) || fallback;
-    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m === 'project_unpublished' ? t('projectUnpublished') : m));
+    fb.notify('error', '❌ ' + (m === 'shares_required' ? t('sharesRequired') : m === 'instalment_project' ? t('instalmentProject') : m === 'project_unpublished' ? t('projectUnpublished') : m));
   };
   const editing = !!initial?.id || !!submit;
   const [form, setForm] = useState(() => (initial ? fromProperty(initial) : blank()));

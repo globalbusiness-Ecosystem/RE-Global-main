@@ -1,11 +1,11 @@
-import { formatMoney, formatNumber } from '@/lib/format';
+import { formatMoney, formatNumber, ltrIn } from '@/lib/format';
 
 // How a listing's price is shown, according to the currency the admin priced it in.
 export function formatPropertyPrice(p: { price?: unknown; currency?: unknown }, lang?: string): string {
   if (!Number.isFinite(Number(p.price)) || p.price === '' || p.price === null) {
     const raw = String(p.price ?? '');
     const c = typeof p.currency === 'string' ? p.currency.toUpperCase() : 'PI';
-    return c === 'PI' || c === '' ? `${raw} π` : `${raw} ${p.currency}`;
+    return ltrIn(c === 'PI' || c === '' ? `${raw} π` : `${raw} ${p.currency}`, lang);
   }
   return formatMoney(p.price, p.currency, lang);
 }
@@ -18,5 +18,5 @@ export function usdHint(p: { price?: unknown; currency?: unknown }, piUsdRate: n
   const price = Number(p.price);
   if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(Number(piUsdRate)) || Number(piUsdRate) <= 0) return null;
   const usd = price * Number(piUsdRate);
-  return `≈ $${formatNumber(usd, lang, usd >= 100 ? 0 : 2)}`;
+  return ltrIn(`≈ $${formatNumber(usd, lang, usd >= 100 ? 0 : 2)}`, lang);
 }

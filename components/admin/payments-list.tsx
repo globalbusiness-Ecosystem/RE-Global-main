@@ -1,5 +1,6 @@
 'use client';
 
+import { formatMoney } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import { downloadCsv } from '@/lib/csv-download';
 import { adminApi, UnauthorizedError, Btn, Card, Stat, Empty, Badge, inputCls, fmtDate, GOLD } from './admin-ui';
@@ -42,7 +43,7 @@ export default function PaymentsList({ onUnauthorized }: { onUnauthorized: () =>
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label={t('count')} value={filtered.length} />
-        <Stat label={t('total')} value={`${total} π`} />
+        <Stat label={t('total')} value={formatMoney(total, 'Pi', lang)} />
         <Stat label={t('average')} value={filtered.length ? `${(total / filtered.length).toFixed(1)} π` : '—'} />
       </div>
       <Card title={t('title')} right={<Btn small kind="ghost" onClick={exportCsv} disabled={!filtered.length}>{t('export')}</Btn>}>
@@ -59,7 +60,7 @@ export default function PaymentsList({ onUnauthorized }: { onUnauthorized: () =>
         <div key={c.id} className="rounded-2xl border border-border bg-card p-3">
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0 truncate font-bold text-foreground">{c.propertyTitle}</p>
-            <span className="shrink-0 font-bold" style={{ color: GOLD }}>{c.amount} {c.currency}</span>
+            <span className="shrink-0 font-bold" style={{ color: GOLD }}><bdi dir="ltr">{c.amount} {c.currency}</bdi></span>
           </div>
           <p className="text-xs text-muted-foreground">@{c.buyerUsername} · {fmtDate(c.createdAt, lang)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1">

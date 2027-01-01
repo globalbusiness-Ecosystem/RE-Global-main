@@ -6,6 +6,7 @@ import { useLabels } from './admin-lang';
 import { useFeedback } from './admin-feedback';
 import { PARTNERS, PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import { SectionSwitch } from './section-switch';
+import { formatMoney } from '@/lib/format';
 import { sectionOfType, type Section } from '@/lib/property-control';
 import PropertyForm from './property-form';
 import DisplaySettings from './display-settings';
@@ -33,8 +34,8 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) return onUnauthorized();
     const m = e instanceof Error ? e.message : '';
-    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m === 'project_unpublished' ? t('projectUnpublished') : m));
-  }, [onUnauthorized, fb, t]);
+    fb.notify('error', '❌ ' + (m === 'shares_required' ? tp('err_shares_required') : m === 'instalment_project' ? t('instalmentProject') : m === 'project_unpublished' ? t('projectUnpublished') : m));
+  }, [onUnauthorized, fb, t, tp]);
 
   const load = useCallback(() => {
     adminApi<{ properties: any[] }>('/api/admin/properties')
@@ -111,7 +112,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
           {p.image ? <img src={p.image} alt="" className="h-20 w-24 shrink-0 rounded-lg object-cover" /> : <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg bg-muted text-2xl">🏠</div>}
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold text-foreground">{p.title}</p>
-            <p className="truncate text-xs text-muted-foreground">{p.location} · <span style={{ color: GOLD }}>{p.price} {p.currency}</span></p>
+            <p className="truncate text-xs text-muted-foreground">{p.location} · <span style={{ color: GOLD }}>{formatMoney(p.price, p.currency, lang)}</span></p>
             <div className="mt-1 flex flex-wrap gap-1">
               <Badge tone="gold">{typeLabel(p.type, lang)}</Badge>
               <Badge tone={p.status === 'sold' ? 'red' : 'green'}>{isKey(`status_${p.status}`) ? t(`status_${p.status}` as Key) : p.status}</Badge>

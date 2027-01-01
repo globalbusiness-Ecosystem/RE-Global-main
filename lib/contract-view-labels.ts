@@ -8,6 +8,10 @@ type Row = Record<NavLanguage, string>;
 const LANGS: NavLanguage[] = ['en', 'ar', 'fr', 'es', 'pt', 'ur', 'zh'];
 
 export const CONTRACT_VIEW_LABELS = {
+  unitCode: { en: 'Unit', ar: 'الوحدة', fr: 'Lot', es: 'Unidad', pt: 'Unidade', ur: 'یونٹ', zh: '单元' },
+  unitNumber: { en: 'Unit number', ar: 'رقم الوحدة', fr: 'Numéro de lot', es: 'Número de unidad', pt: 'Número da unidade', ur: 'یونٹ نمبر', zh: '单元号' },
+  unitFloor: { en: 'Floor', ar: 'الدور', fr: 'Étage', es: 'Planta', pt: 'Piso', ur: 'منزل', zh: '楼层' },
+  unitBuilding: { en: 'Building', ar: 'المبنى', fr: 'Bâtiment', es: 'Edificio', pt: 'Edifício', ur: 'عمارت', zh: '楼栋' },
   contractNo: { en: 'Contract №', ar: 'عقد رقم', fr: 'Contrat n°', es: 'Contrato n.º', pt: 'Contrato n.º', ur: 'معاہدہ نمبر', zh: '合同编号' },
   downloadPdf: { en: 'Download as PDF', ar: 'تحميل PDF', fr: 'Télécharger en PDF', es: 'Descargar en PDF', pt: 'Baixar em PDF', ur: 'PDF ڈاؤن لوڈ کریں', zh: '下载 PDF' },
   type: { en: 'Type', ar: 'النوع', fr: 'Type', es: 'Tipo', pt: 'Tipo', ur: 'قسم', zh: '类型' },
@@ -79,7 +83,7 @@ export const CONTRACT_VIEW_LABELS = {
   p_supply: { en: 'The number of shares is fixed: the contract has no way to create or destroy shares.', ar: 'عدد الحصص ثابت: لا يوجد في العقد ما يسمح بإنشاء حصص جديدة أو إتلافها.', fr: 'Le nombre de parts est fixe : le contrat ne permet ni d’en créer ni d’en détruire.', es: 'El número de participaciones es fijo: el contrato no puede crear ni destruir participaciones.', pt: 'O número de quotas é fixo: o contrato não tem forma de criar nem destruir quotas.', ur: 'حصص کی تعداد مقرر ہے: معاہدے میں نئے حصص بنانے یا ختم کرنے کی کوئی صورت نہیں۔', zh: '份额总数固定：合约无法增发或销毁份额。' },
 } satisfies Record<string, Row>;
 
-type ContractViewLabelKey = keyof typeof CONTRACT_VIEW_LABELS;
+export type ContractViewLabelKey = keyof typeof CONTRACT_VIEW_LABELS;
 
 const known = (language: string | undefined): NavLanguage => LANGS.find((l) => l === language) ?? 'en';
 

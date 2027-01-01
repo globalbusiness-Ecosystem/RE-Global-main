@@ -1,4 +1,5 @@
 'use client';
+import { formatMoney, formatNumber } from '@/lib/format';
 import { useState } from 'react';
 import { a11yLabels } from '@/lib/a11y-labels';
 import { ShieldCheck, Key, FileText, Copy, Check, ChevronDown, ScanLine, X } from 'lucide-react';
@@ -13,7 +14,8 @@ import { translateContract, contractDir, CONTRACT_LANGS } from '@/lib/contract-t
 import { ContractPrivateCard } from '@/components/contract-private-card';
 import { proofPath, verifyChainPath } from '@/lib/onchain-link';
 import { useOnchainInfo } from '@/components/use-onchain-info';
-import { cv, kindPartyLabel, kindTitleLabel, contractStatusLabel } from '@/lib/contract-view-labels';
+import { cv, kindPartyLabel, kindTitleLabel, contractStatusLabel, type ContractViewLabelKey } from '@/lib/contract-view-labels';
+import { floorLabel } from '@/lib/project-structure';
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
@@ -185,6 +187,7 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
     y += 6;
     writeLine(contract.propertyTitle, 13, true);
     writeLine(`Contract No: ${contract.id}`);
+    if (contract.unit) writeLine(`Unit: ${contract.unit.code} · No. ${contract.unit.number} · Floor ${contract.unit.floorCode}${contract.unit.building ? ` · Building ${contract.unit.building}` : ''}`);
     writeLine(`Type: ${KIND_LABELS.en[contractKind(contract)]}   Amount: ${contract.amount} ${contract.currency}   Status: ${contract.status}`);
     y += 10;
     writeLine('SIGNATURES', 11, true);
@@ -319,7 +322,7 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
             </div>
             <div className="rounded-[3px] bg-white/[0.03] border border-white/[0.06] px-2.5 py-2">
               <p className="text-[9.5px] uppercase tracking-wider text-stone-500 mb-0.5">{cv('amount', language)}</p>
-              <p className="text-[13px] text-amber-300 font-medium">{contract.amount} {contract.currency}</p>
+              <p className="text-[13px] text-amber-300 font-medium">{formatMoney(contract.amount, contract.currency, language)}</p>
             </div>
             <div className="rounded-[3px] bg-white/[0.03] border border-white/[0.06] px-2.5 py-2">
               <p className="text-[9.5px] uppercase tracking-wider text-stone-500 mb-0.5">{cv('status', language)}</p>
@@ -327,6 +330,22 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
             </div>
           </div>
         </div>
+
+        {contract.unit && (
+          <dl className="mx-6 mb-1 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {([
+              ['unitCode', contract.unit.code],
+              ['unitNumber', formatNumber(contract.unit.number, language)],
+              ['unitFloor', floorLabel(contract.unit.floorCode, language)],
+              ...(contract.unit.building ? [['unitBuilding', contract.unit.building]] : []),
+            ] as [ContractViewLabelKey, string][]).map(([k, v]) => (
+              <div key={k} className="rounded-[3px] bg-white/[0.03] border border-white/[0.06] px-2.5 py-2">
+                <dt className="text-[9.5px] uppercase tracking-wider text-stone-500 mb-0.5">{cv(k, language)}</dt>
+                <dd className="text-[12px] text-stone-200 break-all" dir="auto">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         <div className="px-6 py-5 space-y-4">
           <p className="text-[10.5px] uppercase tracking-[0.14em] text-stone-500">{cv('signatures', language)}</p>

@@ -14,6 +14,7 @@ import { getContractTerms } from '@/lib/contract-terms-server';
 import { getOwnerLine } from '@/lib/property-owner-server';
 import { markIntent } from '@/lib/payment-intent';
 import { cleanText } from '@/lib/contract-guard';
+import { unitRefOf, type UnitRef } from '@/lib/project-units';
 
 export type Purchase = {
   paymentId: string; txid: string; propertyId: string; clientTitle: unknown;
@@ -33,6 +34,7 @@ export async function recordPurchase(p: Purchase): Promise<PurchaseResult> {
   let propertyTitle = cleanText(p.clientTitle, 150);
   let propertyCountry = '';
   let propertyShariah = false;
+  let unit: UnitRef | null = null;
   if (!propertyId.includes('/')) {
     try {
       const snap = await Promise.race([
@@ -43,6 +45,7 @@ export async function recordPurchase(p: Purchase): Promise<PurchaseResult> {
       if (t) propertyTitle = t;
       if (snap && snap.exists && typeof snap.data()?.country === 'string') propertyCountry = snap.data()?.country;
       if (snap && snap.exists) propertyShariah = snap.data()?.shariah === true;
+      if (snap && snap.exists) unit = unitRefOf(snap.data());
     } catch {
       /* use client title */
     }
@@ -61,6 +64,7 @@ export async function recordPurchase(p: Purchase): Promise<PurchaseResult> {
   const toPublicDoc = (r: Record<string, any>) => ({
     propertyId: r.propertyId,
     propertyTitle: r.propertyTitle,
+    ...(r.unit ? { unit: r.unit } : {}),
     buyerUsername: r.buyerUsername,
     sellerUsername: 'RE-Global-Platform',
     type: r.type,
@@ -120,6 +124,7 @@ export async function recordPurchase(p: Purchase): Promise<PurchaseResult> {
         propertyId,
         propertyTitle,
         txid,
+        ...(unit ? { unit } : {}),
       };
       tx.set(ref, record);
       if (identity) tx.set(privateRef(paymentId), identity.record);
