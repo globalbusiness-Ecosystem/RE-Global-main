@@ -191,3 +191,13 @@ describe('wiring', () => {
     expect(read('next.config.mjs')).toContain('https://*.vusercontent.net');
   });
 });
+
+describe('pi host script loaded twice', () => {
+  it('listens once, so a payment can never start twice', () => {
+    let listeners = 0;
+    const win: Record<string, unknown> = { addEventListener: () => { listeners++; }, Pi: {} };
+    const doc = { getElementsByTagName: () => [] };
+    for (let i = 0; i < 2; i++) vm.runInNewContext(read('public/pi-host-bridge.js'), { window: win, document: doc });
+    expect(listeners).toBe(1);
+  });
+});

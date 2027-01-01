@@ -7,6 +7,9 @@
  */
 (function () {
   'use strict';
+  // Loaded twice (for example a page that renders the tag and also adds it by code)? Listen once, so a payment can never start twice.
+  if (window.__rePiHostBridge) return;
+  window.__rePiHostBridge = true;
   var CHILD = 'https://re-global-main.vercel.app';
   var TAG = 're-pi-bridge';
   var SCOPES = { payments: 1, username: 1 };
