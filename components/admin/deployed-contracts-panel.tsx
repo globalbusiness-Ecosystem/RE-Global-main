@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { KINDS, STATUSES, validateEntry, type DeployedContract, type EntryIssue, type Kind, type Status } from '@/lib/deployed-contracts';
+import { KINDS, STATUSES, requestIssues, type DeployedContract, type EntryIssue, type Kind, type Status } from '@/lib/deployed-contracts';
 import { adminApi, UnauthorizedError, Badge, Btn, Card, fmtDate, inputCls } from './admin-ui';
 import { useLabels } from './admin-lang';
 import { DEPC } from '@/lib/admin-panels-i18n';
@@ -20,9 +20,6 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
   const [rows, setRows] = useState<Row[] | null>(null);
   const [kind, setKind] = useState<Kind>('deal');
   const [cid, setCid] = useState('');
-  const [text, setText] = useState('');
-  const [threshold, setThreshold] = useState('2');
-  const [wasmHash, setWasmHash] = useState('');
   const [label, setLabel] = useState('');
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<Status>('test');
@@ -39,9 +36,8 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
-  const lines = useMemo(() => text.split('\n').map((s) => s.trim()).filter(Boolean), [text]);
-  const entry = useMemo(() => ({ contractId: cid.trim(), kind, network: 'pi-testnet', status, arbiters: lines, threshold: Number(threshold), wasmHash, label, note }), [cid, kind, status, lines, threshold, wasmHash, label, note]);
-  const check = useMemo(() => validateEntry(entry), [entry]);
+  const entry = useMemo(() => ({ contractId: cid.trim(), kind, network: 'pi-testnet', status, label, note }), [cid, kind, status, label, note]);
+  const issues = useMemo(() => requestIssues(entry), [entry]);
 
   const post = async (payload: Record<string, unknown>, ok: string): Promise<boolean> => {
     setBusy(true); setMsg('');
@@ -51,12 +47,22 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
     } catch (e) { fail(e); return false; } finally { setBusy(false); }
   };
 
+  // The warnings about the arbiters come back with the answer: they are known only once the network was read.
+  const add = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const d = await adminApi<{ contracts: Row[]; warnings: string[]; waiting: boolean }>('/api/admin/deployed-contracts', { method: 'POST', body: JSON.stringify({ action: 'add', entry }) });
+      setRows(d.contracts); setCid(''); onChanged?.();
+      setMsg([t('added'), ...d.warnings.map((w) => t(`warn_${w}` as Key)), ...(d.waiting ? [t('waitingNote')] : [])].join(' '));
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+
   const fromCurrent = async () => {
     setMsg('');
     try {
       const d = await adminApi<Current>('/api/admin/escrow-config');
       if (!d.state.contractId || !d.state.config) { setMsg(t('noCurrent')); return; }
-      setKind('deal'); setCid(d.state.contractId); setText(d.state.config.arbiters.join('\n')); setThreshold(String(d.state.config.threshold));
+      setKind('deal'); setCid(d.state.contractId);
     } catch (e) { fail(e); }
   };
 
@@ -139,18 +145,11 @@ export default function DeployedContractsPanel({ onUnauthorized, onChanged }: { 
           {STATUSES.map((s) => <option key={s} value={s}>{t(`status_${s}` as Key)}</option>)}
         </select>
       </div>
-      {kind === 'deal' && (
-        <>
-          <textarea className={inputCls + ' mb-2 min-h-[84px] font-mono text-xs'} dir="ltr" spellCheck={false} placeholder={t('arbiters')} aria-label={t('arbiters')} value={text} onChange={(e) => setText(e.target.value)} />
-          <input className={inputCls + ' mb-2 w-40'} inputMode="numeric" placeholder={t('threshold')} aria-label={t('threshold')} value={threshold} onChange={(e) => setThreshold(e.target.value)} />
-        </>
-      )}
-      <input className={inputCls + ' mb-2 font-mono'} dir="ltr" autoComplete="off" spellCheck={false} maxLength={64} placeholder={t('wasmHash')} aria-label={t('wasmHash')} value={wasmHash} onChange={(e) => setWasmHash(e.target.value.trim())} />
+      <p className="mb-2 text-xs text-muted-foreground">{t('fromChain')}</p>
       <input className={inputCls + ' mb-2'} maxLength={60} placeholder={t('label')} aria-label={t('label')} value={label} onChange={(e) => setLabel(e.target.value)} />
       <input className={inputCls + ' mb-3'} maxLength={160} placeholder={t('note')} aria-label={t('note')} value={note} onChange={(e) => setNote(e.target.value)} />
-      {cid !== '' && !check.ok && <ul className="mb-2 space-y-1 text-xs text-red-300">{check.issues.map((i) => <li key={i}>{issueText(i)}</li>)}</ul>}
-      {check.ok && check.warnings.length > 0 && <ul className="mb-2 space-y-1 text-xs text-yellow-200" role="status">{check.warnings.map((w) => <li key={w}>{t(`warn_${w}` as Key)}</li>)}</ul>}
-      <Btn onClick={() => post({ action: 'add', entry }, t('added')).then((ok) => { if (ok) setCid(''); })} disabled={busy || !check.ok}>{t('add')}</Btn>
+      {cid !== '' && issues.length > 0 && <ul className="mb-2 space-y-1 text-xs text-red-300">{issues.map((i) => <li key={i}>{issueText(i)}</li>)}</ul>}
+      <Btn onClick={add} disabled={busy || issues.length > 0}>{t('add')}</Btn>
     </Card>
   );
 }

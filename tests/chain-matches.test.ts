@@ -70,3 +70,13 @@ describe('the page and the route', () => {
     }
   });
 });
+
+describe('the code on the network', () => {
+  it('another code blocks, an unread code only warns', () => {
+    const row = { ...deal(1), wasmHash: 'a'.repeat(64) };
+    const state = (code: Record<string, string | null>) => readiness({ ...input([row], { [C(1)]: same }), code }).items.find((x) => x.id === 'chain_matches')?.state;
+    expect(state({ [C(1)]: 'a'.repeat(64) })).toBe('ok');
+    expect(state({ [C(1)]: 'b'.repeat(64) })).toBe('bad');
+    expect(state({ [C(1)]: null })).toBe('warn');
+  });
+});

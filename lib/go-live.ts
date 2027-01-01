@@ -21,6 +21,7 @@ export type ReadinessInput = {
   contracts: DeployedContract[]; properties: PathProperty[]; links: Record<string, string>;
   drills: DrillEntry[] | null; now: number; // the drill log (null when it could not be read) and the clock in ms
   chain: Record<string, Settings | null>; // what the network says about each contract of chainTargets (null or missing: it could not be read)
+  code?: Record<string, string | null>; // the wasm hash each chainTargets contract runs (null: it could not be read)
   ttl: Record<string, TtlFact | null>; // what the network says about the storage of each live deal or shares contract (null or missing: it could not be read)
 };
 
@@ -47,7 +48,9 @@ export function readiness(i: ReadinessInput): { items: Item[]; ready: boolean } 
   // tab are built from the registry, and a change nobody expected applies by itself). A read that failed only warns: we can not tell.
   const verdicts = pub.map((c) => {
     const s = i.chain[c.contractId];
-    if (!s || s.arbiters === null || s.threshold === null) return 'unread';
+    const code = i.code?.[c.contractId];
+    if (code && code !== c.wasmHash) return 'differs';
+    if (!s || s.arbiters === null || s.threshold === null || (i.code && !code)) return 'unread';
     return watchNotes(s, { arbiters: c.arbiters, threshold: c.threshold }, Math.floor(i.now / 1000)).some((n) => n.id === 'drift' || n.id === 'queued_waiting' || n.id === 'queued_ready') ? 'differs' : 'same';
   });
   const agree = verdicts.filter((v) => v === 'same').length;

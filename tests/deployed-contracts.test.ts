@@ -77,7 +77,7 @@ describe('admin wiring', () => {
   it('the route checks the session, validates before saving, logs, and never touches a key', () => {
     const src = read('app/api/admin/deployed-contracts/route.ts');
     expect(src).toContain('isAdminRequest(req)');
-    expect(src).toMatch(/validateEntry\(body\.entry\)[\s\S]*addDeployed/);
+    expect(src).toMatch(/requestIssues\(e\)[\s\S]*readContractFacts\([\s\S]*validateEntry\([\s\S]*addDeployed/);
     expect(src).toMatch(/isContractId\(id\)[\s\S]*setDeployedStatus/);
     expect(src).toContain("logAdmin('deployedcontracts.add'");
     expect(src).toContain("logAdmin('deployedcontracts.status'");
