@@ -9,6 +9,7 @@ import { hasBuyerRecords, OWNERSHIP_RECORDS } from '@/lib/listing-records-server
 import { totalSharesOf } from '@/lib/share-rules';
 import { SECTIONS, type Section } from '@/lib/property-control';
 import { isInstalmentProject, moveListing, syncProjectFromListing, syncProjectToggle } from '@/lib/property-control-server';
+import { unitMayShow } from '@/lib/projects-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,6 +88,7 @@ export async function PATCH(req: NextRequest) {
       if (Object.keys(update).length === 0) return bad('Nothing to update');
       // 'admin' marks a freeze by the team, so reinstating a partner does not undo it.
       if (update.hidden === false && (await isInstalmentProject(id))) return bad('instalment_project');
+      if (update.hidden === false && !(await unitMayShow(id))) return bad('project_unpublished');
       const refused = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists) return 'not_found';
@@ -105,6 +107,7 @@ export async function PATCH(req: NextRequest) {
     const parsed = parsePropertyInput(b);
     if (!parsed.ok) return bad(parsed.error);
     if (await isInstalmentProject(id)) return bad('instalment_project');
+    if (parsed.doc.hidden !== true && !(await unitMayShow(id))) return bad('project_unpublished');
     // Read and write in one transaction: a purchase that lands meanwhile makes this run again instead of being written over.
     const result = await adminDb.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -113,7 +116,7 @@ export async function PATCH(req: NextRequest) {
       // Keep the sale record (set by a completed purchase) when the admin edits the listing.
       const prev = (snap.data() ?? {}) as Record<string, unknown>;
       const keep: Record<string, unknown> = {};
-      for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl']) if (prev[k] !== undefined) keep[k] = prev[k];
+      for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl', 'projectId', 'unitCode', 'unitType', 'floor', 'unitNumber']) if (prev[k] !== undefined) keep[k] = prev[k];
       // A save that does not mention the flag (an old client) must not erase it.
       if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
       const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;
@@ -121,6 +124,7 @@ export async function PATCH(req: NextRequest) {
       // An old client that does not know these fields must not erase them.
       for (const k of ['installments', 'customUrl'] as const) if (b[k] === undefined && prev[k] !== undefined) keep[k] = prev[k];
       const sharesSold = Number(prev.sharesSold) || 0;
+      if (prev.unitCode !== undefined) keep.areaSqm = parsed.doc.area; // a unit's area is one number
       if ((prev.status === 'sold' || sharesSold > 0) && parsed.doc.type !== prev.type) return { error: 'has_sales' };
       // Each investor's part of the property is their shares out of the total, so the total is fixed by the first sale.
       if (sharesSold > 0 && (Number(parsed.doc.totalShares) || 0) !== totalSharesOf(prev)) {

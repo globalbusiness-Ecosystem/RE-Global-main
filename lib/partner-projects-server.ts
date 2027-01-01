@@ -4,6 +4,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { getPartner } from '@/lib/partners-server';
 import { MAX_PROJECTS, installmentSchedule, isPartnerImage, lowestMonthly, statusAfterSave, type InstallmentPlan, type ProjectInput, type ProjectStatus } from '@/lib/partner-projects';
 import { hidePatch, isSection, listingIdFor } from '@/lib/partner-listing';
+import { setUnitListingsSuspended } from '@/lib/projects-server';
 
 type Doc = Record<string, any>;
 const COLLECTION = 'partnerProjects';
@@ -86,6 +87,7 @@ export async function deleteProject(username: string, id: string): Promise<boole
 
 /** Takes a suspended partner's listings off the section pages, or puts back the ones the suspension hid. */
 export async function setPartnerListingsSuspended(username: string, suspended: boolean): Promise<void> {
+  await setUnitListingsSuspended(username, suspended);
   const projects = await adminDb.collection(COLLECTION).where('owner', '==', username).limit(MAX_PROJECTS + 5).get();
   for (const p of projects.docs) {
     const ref = adminDb.collection('properties').doc(listingIdFor(p.id));

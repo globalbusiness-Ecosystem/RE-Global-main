@@ -20,6 +20,7 @@ export const NAV: NavEntry[] = [
   e('alerts', 'alerts', 'readiness', '🚀', 'جاهزية الإطلاق', 'Launch readiness', 'readiness اطلاق جاهزيه قايمه checklist'),
   e('properties', undefined, undefined, '🏠', 'العقارات', 'Properties', 'عقار'),
   e('properties', 'properties', 'list', '🏠', 'قائمة العقارات', 'Property list', 'اضافه تعديل owner مالك شريعه shariah'),
+  e('properties', 'properties', 'projects', '🏢', 'مشاريع الوحدات', 'Unit projects', 'مشروع وحده وحدات مبني برج units building csv استيراد'),
   e('properties', 'properties', 'display', '⚙️', 'إعدادات العرض', 'Display settings', 'demo تجريبي tours جولات'),
   e('payments', undefined, undefined, '💳', 'المدفوعات', 'Payments', 'فلوس'),
   e('payments', 'payments', 'payments', '💳', 'قائمة المدفوعات', 'Payments list', 'عقود contracts رابط المالك'),

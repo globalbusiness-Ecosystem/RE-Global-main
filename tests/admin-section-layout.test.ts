@@ -24,8 +24,8 @@ describe('every section holds what belongs to it', () => {
     expect(groupTabs(c.map((x) => ({ id: x.id, group: x.group }))).map((r) => r.group)).toEqual(['pages', 'brand', 'rules']);
     expect(read('components/admin/content-tab.tsx')).not.toContain('PricingSettings');
   });
-  it('Properties keeps only the properties and how they are shown', () => {
-    expect(idsOf('components/admin/properties-tab.tsx').map((x) => x.id)).toEqual(['list', 'display']);
+  it('Properties keeps only the properties, the unit projects that make them, and how they are shown', () => {
+    expect(idsOf('components/admin/properties-tab.tsx').map((x) => x.id)).toEqual(['list', 'projects', 'display']);
   });
   it('every group used by a bar has a name, and the jump list follows each bar order', () => {
     for (const f of ['trust', 'payments', 'content']) {
@@ -33,7 +33,7 @@ describe('every section holds what belongs to it', () => {
       for (const r of rows) if (r.group) expect(Object.keys(GROUPS)).toContain(r.group);
       expect(NAV.filter((n) => n.storeKey === f).map((n) => n.sub), f).toEqual(rows.map((x) => x.id));
     }
-    expect(NAV.filter((n) => n.storeKey === 'properties').map((n) => n.sub)).toEqual(['list', 'display']);
+    expect(NAV.filter((n) => n.storeKey === 'properties').map((n) => n.sub)).toEqual(['list', 'projects', 'display']);
   });
   it('a role opens only the card orders it can use: the server keeps them in the finance grant', () => {
     expect(groupOf('/api/admin/card-orders')).toBe('finance');
