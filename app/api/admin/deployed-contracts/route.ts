@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       // A new row is always hidden: showing it to users goes through the publish check below, never around it.
       const added = await addDeployed({ ...c.value, visibility: 'private' }, who.name);
       if (!added) return bad('This contract is already in the list', 409);
-      await logAdmin('deployedcontracts.add', { contractId: c.value.contractId, kind: c.value.kind, status: c.value.status, by: who.name });
+      await logAdmin('deployedcontracts.add', { contractId: c.value.contractId, kind: c.value.kind, status: c.value.status, wasmHash: c.value.wasmHash, arbiters: c.value.arbiters, threshold: c.value.threshold, by: who.name });
       return NextResponse.json({ ok: true, warnings: c.warnings, contracts: await listDeployed() }, { headers: HEADERS });
     }
     if (body.action === 'status') {

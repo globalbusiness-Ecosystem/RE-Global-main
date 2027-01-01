@@ -8,8 +8,14 @@ export type BindingRow = { id: string; propertyTitle: string; type: string; stat
 
 /** The platform contracts with the tie each one carries (if any). Only what the admin screen needs. */
 export async function listBindings(): Promise<BindingRow[]> {
-  const snap = await adminDb.collection('contracts').orderBy('createdAt', 'desc').limit(200).get();
-  return snap.docs.map((d) => {
+  const contracts = adminDb.collection('contracts');
+  // The newest contracts (to tie), plus every tied one however old: a missing tie would be reported as a deal nobody owns.
+  const [newest, tied] = await Promise.all([
+    contracts.orderBy('createdAt', 'desc').limit(200).get(),
+    contracts.where('onchain.dealId', '>', '').limit(1000).get(),
+  ]);
+  const all = new Map([...newest.docs, ...tied.docs].map((d) => [d.id, d]));
+  return [...all.values()].map((d) => {
     const x = d.data();
     const o = (x.onchain && typeof x.onchain === 'object' ? x.onchain : {}) as Record<string, unknown>;
     return {
