@@ -40,7 +40,7 @@ export async function listProjects() {
     const x = d.data() as Doc;
     const mine = units.filter((n: Doc) => n.projectId === d.id);
     return {
-      id: d.id, shortCode: x.shortCode, name: x.name, country: x.country, city: x.city ?? '', address: x.address ?? '', floors: x.floors,
+      id: d.id, shortCode: x.shortCode, name: x.name, country: x.country, city: x.city ?? '', address: x.address ?? '', floors: x.floors, basements: x.basements ?? 0,
       description: x.description ?? '', images: x.images ?? [], owner: x.owner, status: x.status,
       units: mine.length, visible: mine.filter((n: Doc) => n.hidden !== true).length, sold: mine.filter((n: Doc) => n.status === 'sold').length,
     };

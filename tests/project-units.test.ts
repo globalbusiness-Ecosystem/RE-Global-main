@@ -45,7 +45,9 @@ describe('unit codes are unique', () => {
   it('builds and reads the code format', () => {
     expect(unitCodeOf('NILE', 0, 7)).toBe('NILE-F0-U007');
     expect(parseUnitCode('NILE', 'NILE-F12-U100')).toEqual({ floor: 12, unitNumber: 100 });
-    for (const bad of ['OTHER-F1-U001', 'NILE-F01-U001', 'NILE-F1-U000', 'NILE-F1-U1']) expect(parseUnitCode('NILE', bad), bad).toBeNull();
+    expect(unitCodeOf('NILE', -2, 7)).toBe('NILE-B2-U007');
+    expect(parseUnitCode('NILE', 'NILE-B2-U007')).toEqual({ floor: -2, unitNumber: 7 });
+    for (const bad of ['NILE-B0-U001', 'NILE-F-1-U001', 'OTHER-F1-U001', 'NILE-F01-U001', 'NILE-F1-U000', 'NILE-F1-U1']) expect(parseUnitCode('NILE', bad), bad).toBeNull();
   });
   it('two projects never share a short code, also when created at the same moment', async () => {
     const [a, b] = await Promise.all([createProject(project()), createProject(project({ shortCode: 'nile' }))]);
@@ -66,6 +68,13 @@ describe('unit codes are unique', () => {
 
 describe('the CSV dry run', () => {
   const p = { shortCode: 'NILE', floors: 5 };
+  it('accepts basement floors only as deep as the project has them', () => {
+    const csv = HEAD + '-1,1,parking,12,100,Pi,sale\n-2,1,parking,12,100,Pi,sale\n-3,1,parking,12,100,Pi,sale\n';
+    const r = readUnitsCsv(csv, { ...p, basements: 2 });
+    expect(r.ok && r.rows.map((x) => [x.code, x.errors])).toEqual([['NILE-B1-U001', []], ['NILE-B2-U001', []], ['NILE-B3-U001', ['floor']]]);
+    const none = readUnitsCsv(HEAD + '-1,1,parking,12,100,Pi,sale\n', p);
+    expect(none.ok && none.rows[0].errors).toEqual(['floor']);
+  });
   it('reads quoted cells and keeps line numbers', () => {
     expect(parseCsv('\uFEFFa,"b, ""c"""\r\n\r\nd,e')).toEqual([{ line: 1, cells: ['a', 'b, "c"'] }, { line: 3, cells: ['d', 'e'] }]);
   });
@@ -85,6 +94,11 @@ describe('the CSV dry run', () => {
     expect(readUnitsCsv('', p)).toEqual({ ok: false, error: 'empty' });
     expect(readUnitsCsv('floor,number,area\n1,1,5\n', p)).toEqual({ ok: false, error: 'bad_header' });
     expect(readUnitsCsv(HEAD + '1,1,office,50,100,Pi,sale\n'.repeat(501), p)).toEqual({ ok: false, error: 'too_many' });
+  });
+  it('imports a basement parking space', async () => {
+    await createProject(project({ basements: 1 }));
+    await load('code,type,area,price,currency,section\nNILE-B1-U001,parking,12,100,Pi,sale\n');
+    expect(db.docs.get('properties/unit-auto1-NILE-B1-U001')).toMatchObject({ floor: -1, unitType: 'parking' });
   });
   it('writes nothing', async () => {
     await createProject(project());

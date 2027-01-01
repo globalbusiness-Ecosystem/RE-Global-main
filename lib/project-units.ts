@@ -13,6 +13,7 @@ type Doc = Record<string, any>;
 export const MAX_IMPORT_ROWS = 500;
 export const MAX_CSV_CHARS = 200_000;
 export const MAX_FLOORS = 200;
+export const MAX_BASEMENTS = 10;
 export const MAX_UNIT_NUMBER = 999;
 export const PROJECT_STATUSES = ['draft', 'pending', 'approved', 'hidden'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -20,7 +21,7 @@ const SHORT_RE = /^[A-Z][A-Z0-9]{1,7}$/;
 const LANGS = ['en', 'ar', 'fr', 'es', 'pt', 'ur', 'zh'] as const;
 
 export type Project = {
-  shortCode: string; name: Row; country: string; city: string; address: string; floors: number;
+  shortCode: string; name: Row; country: string; city: string; address: string; floors: number; basements?: number;
   description: string; images: string[]; owner: string; status: ProjectStatus; company?: string;
 };
 
@@ -28,7 +29,7 @@ const text = (v: unknown, max: number, multiline = false) =>
   typeof v === 'string' ? (multiline ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '') : v.replace(/[\u0000-\u001f\u007f]+/g, ' ')).trim().slice(0, max) : '';
 
 export type ProjectFields = Omit<Project, 'shortCode' | 'owner' | 'status' | 'company'>;
-export type ProjectError = 'name' | 'country' | 'floors' | 'images';
+export type ProjectError = 'name' | 'country' | 'floors' | 'basements' | 'images';
 
 /** The editable fields of a project. A language left empty shows the English name. */
 export function parseProjectInput(b: unknown): { ok: true; fields: ProjectFields } | { ok: false; error: ProjectError } {
@@ -40,21 +41,24 @@ export function parseProjectInput(b: unknown): { ok: true; fields: ProjectFields
   if (!isCountry(o.country)) return { ok: false, error: 'country' };
   const floors = Number(o.floors);
   if (!Number.isInteger(floors) || floors < 0 || floors > MAX_FLOORS) return { ok: false, error: 'floors' };
+  const basements = Number(o.basements ?? 0);
+  if (!Number.isInteger(basements) || basements < 0 || basements > MAX_BASEMENTS) return { ok: false, error: 'basements' };
   const images: unknown[] = Array.isArray(o.images) ? o.images : [];
   if (images.length > 30 || !images.every((u) => typeof u === 'string' && /^https:\/\/[^\s"'<>]{1,1990}$/.test(u))) return { ok: false, error: 'images' };
-  return { ok: true, fields: { name: r(en, ar, fr, es, pt, ur, zh), country: o.country, city: text(o.city, 100), address: text(o.address, 200), floors, description: text(o.description, 5000, true), images: images as string[] } };
+  return { ok: true, fields: { name: r(en, ar, fr, es, pt, ur, zh), country: o.country, city: text(o.city, 100), address: text(o.address, 200), floors, basements, description: text(o.description, 5000, true), images: images as string[] } };
 }
 
 export const isShortCode = (v: unknown): v is string => typeof v === 'string' && SHORT_RE.test(v);
 
-export const unitCodeOf = (shortCode: string, floor: number, unitNumber: number) => `${shortCode}-F${floor}-U${String(unitNumber).padStart(3, '0')}`;
+/** Floor 0 is the ground floor; a floor below ground is negative and reads B1, B2… in the code. */
+export const unitCodeOf = (shortCode: string, floor: number, unitNumber: number) => `${shortCode}-${floor < 0 ? `B${-floor}` : `F${floor}`}-U${String(unitNumber).padStart(3, '0')}`;
 export const unitIdOf = (projectId: string, unitCode: string) => `unit-${projectId}-${unitCode}`;
 
 /** The floor and number inside a code of this project, or null when the code is not exactly in the project's format. */
 export function parseUnitCode(shortCode: string, code: string): { floor: number; unitNumber: number } | null {
-  const m = /^([A-Z][A-Z0-9]{1,7})-F(\d{1,3})-U(\d{3})$/.exec(code);
+  const m = /^([A-Z][A-Z0-9]{1,7})-([FB])(\d{1,3})-U(\d{3})$/.exec(code);
   if (!m || m[1] !== shortCode) return null;
-  const floor = Number(m[2]), unitNumber = Number(m[3]);
+  const floor = m[2] === 'B' ? -Number(m[3]) : Number(m[3]), unitNumber = Number(m[4]);
   return unitNumber >= 1 && unitCodeOf(shortCode, floor, unitNumber) === code ? { floor, unitNumber } : null;
 }
 
@@ -100,7 +104,7 @@ const whole = (v: string) => (/^\d+$/.test(v) ? Number(v) : NaN);
 const positive = (v: string, max: number) => (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0 && Number(v) <= max ? Number(v) : NaN);
 
 /** Reads the units file of a project. Every row is checked on its own; a repeated code is an error on each later row. */
-export function readUnitsCsv(input: string, project: { shortCode: string; floors: number }): { ok: true; rows: RowResult[] } | { ok: false; error: FileError } {
+export function readUnitsCsv(input: string, project: { shortCode: string; floors: number; basements?: number }): { ok: true; rows: RowResult[] } | { ok: false; error: FileError } {
   if (input.length > MAX_CSV_CHARS) return { ok: false, error: 'too_big' };
   const [head, ...body] = parseCsv(input);
   if (!head || !body.length) return { ok: false, error: 'empty' };
@@ -114,7 +118,7 @@ export function readUnitsCsv(input: string, project: { shortCode: string; floors
   const rows = body.map(({ line, cells }): RowResult => {
     const get = (n: string) => (has(n) ? cells[names.indexOf(n)] ?? '' : '');
     const errors: RowError[] = [];
-    let floor = whole(get('floor')), unitNumber = whole(get('number'));
+    let floor = /^-?\d+$/.test(get('floor')) ? Number(get('floor')) : NaN, unitNumber = whole(get('number'));
     const given = get('code').toUpperCase();
     if (given) {
       const p = parseUnitCode(project.shortCode, given);
@@ -125,7 +129,7 @@ export function readUnitsCsv(input: string, project: { shortCode: string; floors
       }
     }
     const codeBroken = errors.includes('code_format');
-    if (!codeBroken && !(floor >= 0 && floor <= project.floors)) errors.push('floor');
+    if (!codeBroken && !(floor >= -(project.basements ?? 0) && floor <= project.floors)) errors.push('floor');
     if (!codeBroken && !(unitNumber >= 1 && unitNumber <= MAX_UNIT_NUMBER)) errors.push('number');
     const unitType = get('type').toLowerCase() as UnitType;
     if (!UNIT_TYPES.includes(unitType)) errors.push('type');

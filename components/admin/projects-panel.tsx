@@ -11,7 +11,7 @@ import { MAX_CSV_CHARS, MAX_IMPORT_ROWS, type Unit } from '@/lib/project-units';
 import { UNIT_TYPES, UNIT_TYPE_NAMES, type Row } from '@/lib/project-units-labels';
 
 type Project = {
-  id: string; shortCode: string; name: Row; country: string; city: string; address: string; floors: number; description: string;
+  id: string; shortCode: string; name: Row; country: string; city: string; address: string; floors: number; basements: number; description: string;
   images: string[]; owner: string; status: string; units: number; visible: number; sold: number;
 };
 type ImportRow = { line: number; code: string; unit: Unit | null; errors: string[]; action: 'create' | 'update' | 'skip' };
@@ -86,7 +86,7 @@ function ProjectForm({ initial, say, onClose }: { initial: Project | null; say: 
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState(() => ({
     shortCode: initial?.shortCode ?? '', name: { ...(initial?.name ?? {}) } as Partial<Row>, country: initial?.country ?? 'EG', city: initial?.city ?? '',
-    address: initial?.address ?? '', floors: String(initial?.floors ?? ''), description: initial?.description ?? '', images: initial?.images ?? [], owner: '',
+    address: initial?.address ?? '', floors: String(initial?.floors ?? ''), basements: String(initial?.basements ?? 0), description: initial?.description ?? '', images: initial?.images ?? [], owner: '',
   }));
   const set = (patch: Partial<typeof f>) => setF((cur) => ({ ...cur, ...patch }));
 
@@ -103,16 +103,16 @@ function ProjectForm({ initial, say, onClose }: { initial: Project | null; say: 
   const save = async () => {
     setBusy(true);
     try {
-      const body = JSON.stringify({ ...f, floors: f.floors === '' ? -1 : Number(f.floors) });
+      const body = JSON.stringify({ ...f, floors: f.floors === '' ? -1 : Number(f.floors), basements: Number(f.basements || 0) });
       await adminApi(initial ? `${API}?id=${encodeURIComponent(initial.id)}` : API, { method: initial ? 'PATCH' : 'POST', body });
       fb.notify('ok', t('saved'));
       onClose();
     } catch (e) { say(e); } finally { setBusy(false); }
   };
 
-  const input = (key: 'shortCode' | 'city' | 'address' | 'floors' | 'owner') => (
+  const input = (key: 'shortCode' | 'city' | 'address' | 'floors' | 'basements' | 'owner') => (
     <Field label={t(`f_${key}`)}>
-      <input className={inputCls} value={f[key]} inputMode={key === 'floors' ? 'numeric' : undefined} onChange={(e) => set({ [key]: e.target.value })} />
+      <input className={inputCls} value={f[key]} inputMode={key === 'floors' || key === 'basements' ? 'numeric' : undefined} onChange={(e) => set({ [key]: e.target.value })} />
     </Field>
   );
 
@@ -135,6 +135,7 @@ function ProjectForm({ initial, say, onClose }: { initial: Project | null; say: 
         {input('city')}
         {input('address')}
         {input('floors')}
+        {input('basements')}
         <Field label={t('f_description')}><textarea className={inputCls} dir="auto" rows={4} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         <div className="flex flex-wrap gap-2">
           {f.images.map((u, i) => (
