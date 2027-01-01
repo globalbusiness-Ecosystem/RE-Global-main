@@ -314,6 +314,7 @@ fn run_deal(s: &Scenario) -> Result<(), String> {
     let c = DealContractClient::new(&env, &env.register(DealContract, (vec![&env, arbs[0].clone(), arbs[1].clone(), arbs[2].clone()], 2u32)));
     let sa = env.register_stellar_asset_contract_v2(Address::generate(&env));
     let sb = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    sa.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
     let (ta, tb) = (TokenClient::new(&env, &sa.address()), TokenClient::new(&env, &sb.address()));
     let buyer0 = ac.get("buyer");
     StellarAssetClient::new(&env, &sa.address()).mint(&buyer0, &DEAL_MINT);
@@ -381,6 +382,10 @@ fn run_deal(s: &Scenario) -> Result<(), String> {
             "queue_arbiters" => { let n = ac.list(&names(a, "arbiters")); let sg = ac.list(&names(a, "signers")); step(res(c.try_queue_arbiters(&n, &(num(a, "threshold").unwrap_or(1) as u32), &sg)))?; }
             "apply_arbiters" => step(res(c.try_apply_arbiters()))?,
             "cancel_arbiters" => { let sg = ac.list(&names(a, "signers")); step(res(c.try_cancel_arbiters(&sg)))?; }
+            // the issuer freezes (or frees) an account, so a payment to it fails
+            "block" | "unblock" => { let h = ac.get(&text(a, "holder", "seller")); StellarAssetClient::new(&env, &sa.address()).set_authorized(&h, &(st.act == "unblock")); }
+            "claim" => { let h = ac.get(&text(a, "holder", "seller")); step(res(c.try_claim(&sa.address(), &h)))?; }
+            "assert_owed" => { let h = ac.get(&text(a, "holder", "seller")); check_eq("owed", c.owed(&sa.address(), &h), a).map_err(&ctx)?; }
             "time" => set_time(&env, a),
             "assert_balance" => {
                 let holder = text(a, "holder", "contract");

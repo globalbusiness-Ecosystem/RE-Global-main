@@ -10,7 +10,7 @@ const all: Scenario[] = files.flatMap((f) => JSON.parse(read(`contracts/scenario
 
 const STEPS: Record<string, string[]> = {
   escrow: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'pause', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'assert_balance', 'assert_state', 'assert_solvent'],
-  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'cancel_token', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent'],
+  deal: ['create', 'fund', 'approve', 'release', 'refund', 'dispute', 'resolve', 'expire_dispute', 'cancel', 'pause', 'token_pause', 'lower_caps', 'queue_token', 'apply_token', 'cancel_token', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_state', 'assert_milestone', 'assert_locked', 'assert_solvent', 'block', 'unblock', 'claim', 'assert_owed'],
   shares: ['transfer', 'deposit', 'claim', 'allow', 'disallow', 'pause', 'queue_arbiters', 'apply_arbiters', 'cancel_arbiters', 'time', 'fuzz', 'assert_balance', 'assert_claimable', 'assert_token_balance', 'assert_solvent'],
 };
 

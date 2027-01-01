@@ -38,8 +38,8 @@ describe('a waiting change of a token', () => {
   it('matches the contract: queue_token stores PendingToken under QToken, and cancel_token removes it', () => {
     const s = read('contracts/deal/src/lib.rs');
     expect(s).toContain('pub struct PendingToken {\n    pub per_deal: i128,\n    pub total: i128,\n    pub eta: u64,\n}');
-    expect(s).toContain('let k = Key::QToken(token);\n        env.storage().persistent().set(&k, &PendingToken { per_deal, total, eta });');
-    expect(s).toContain('pub fn cancel_token(env: Env, token: Address, signers: Vec<Address>) -> Result<(), Error> {\n        check_signers(&env, &signers)?;\n        env.storage().persistent().remove(&Key::QToken(token));');
+    expect(s).toContain('let k = Key::QToken(token.clone());\n        env.storage().persistent().set(&k, &PendingToken { per_deal, total, eta });');
+    expect(s).toContain('pub fn cancel_token(env: Env, token: Address, signers: Vec<Address>) -> Result<(), Error> {\n        check_signers(&env, &signers)?;\n        env.storage().persistent().remove(&Key::QToken(token.clone()));');
   });
 });
 

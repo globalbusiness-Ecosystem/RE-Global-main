@@ -65,6 +65,12 @@
           "doc": "A deal that was never funded can be dropped: by the buyer at any time, by anyone after its deadline. It frees its place under the caps."
         },
         {
+          "name": "claim",
+          "auth": "none",
+          "writes": true,
+          "doc": "Sends `who` what a payout could not deliver to them. Anyone may call it; the money goes only to `who`. A pause never stops it."
+        },
+        {
           "name": "set_paused",
           "auth": "quorum",
           "writes": true,
@@ -137,6 +143,12 @@
           "doc": "What the open deals of a token still owe or may still ask for (created deals count too: they hold a place under the caps)."
         },
         {
+          "name": "owed",
+          "auth": "none",
+          "writes": false,
+          "doc": "What `claim` would send to `who`."
+        },
+        {
           "name": "token_info",
           "auth": "none",
           "writes": false,
@@ -177,6 +189,7 @@
         "release",
         "expire_dispute",
         "cancel",
+        "claim",
         "apply_token",
         "apply_arbiters"
       ],
@@ -335,6 +348,10 @@
         {
           "name": "OverCap",
           "code": 19
+        },
+        {
+          "name": "NothingOwed",
+          "code": 20
         }
       ],
       "keys": [
@@ -346,7 +363,8 @@
         "Deal(u64)",
         "Token(Address)",
         "QToken(Address)",
-        "Committed(Address)"
+        "Committed(Address)",
+        "Owed(Address, Address)"
       ]
     },
     {

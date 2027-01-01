@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'contracts', 'mutations');
@@ -45,7 +45,7 @@ function runLab() {
   return { verdict: 'caught', out };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) { // a plain `file://` join fails on a path with a space: nothing ran, and it exited 0
   mkdirSync(BACKUP, { recursive: true });
   restoreAll(); // a crash of an earlier run must never leave a bug in the code (even when this run does nothing)
   const all = loadMutations();

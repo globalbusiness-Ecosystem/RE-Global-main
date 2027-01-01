@@ -206,5 +206,45 @@
   "why": "anyone can fund a deal in the name of the buyer",
   "find": "        d.buyer.require_auth();\n        if is_paused(&env) || token_info",
   "replace": "        if is_paused(&env) || token_info"
+ },
+ {
+  "id": "blocked-recipient-reverts",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "one recipient that cannot receive blocks every payment again",
+  "find": "if matches!(t.try_transfer(&env.current_contract_address(), to, &amount), Ok(Ok(()))) {",
+  "replace": "t.transfer(&env.current_contract_address(), to, &amount);\n    if true {"
+ },
+ {
+  "id": "claim-twice",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "a claim does not clear what was owed",
+  "find": "env.storage().persistent().remove(&Key::Owed(token.clone(), who.clone()));",
+  "replace": ""
+ },
+ {
+  "id": "lower-cap-keeps-raise",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "high",
+  "why": "a raise queued before a lower cap still applies",
+  "find": "        env.storage().persistent().remove(&Key::QToken(token.clone()));\n        emit(&env, symbol_short!(\"cap\"), token);",
+  "replace": "        emit(&env, symbol_short!(\"cap\"), token);"
+ },
+ {
+  "id": "refund-no-signature",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can refund in the name of a party",
+  "find": "let mut d = load(&env, id)?;\n        who.require_auth();\n        if d.state != State::Funded && d.state != State::Disputed {",
+  "replace": "let mut d = load(&env, id)?;\n        if d.state != State::Funded && d.state != State::Disputed {"
+ },
+ {
+  "id": "dispute-no-signature",
+  "file": "contracts/deal/src/lib.rs",
+  "severity": "critical",
+  "why": "anyone can open a dispute in the name of a party",
+  "find": "who.require_auth();\n        if d.state != State::Funded {\n            return Err(Error::WrongState);\n        }\n        if who != d.buyer",
+  "replace": "if d.state != State::Funded {\n            return Err(Error::WrongState);\n        }\n        if who != d.buyer"
  }
 ]

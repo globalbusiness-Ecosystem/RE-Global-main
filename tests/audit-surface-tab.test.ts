@@ -16,7 +16,7 @@ describe('the screen shows what the code says', () => {
   });
   it('the data the screen imports is that file, for both contracts', () => {
     expect(AUDIT.contracts.map((c) => c.name)).toEqual(['Deal contract', 'Shares contract']);
-    expect(AUDIT.contracts[0].anyone).toEqual(['release', 'expire_dispute', 'cancel', 'apply_token', 'apply_arbiters']);
+    expect(AUDIT.contracts[0].anyone).toEqual(['release', 'expire_dispute', 'cancel', 'claim', 'apply_token', 'apply_arbiters']);
     expect(AUDIT.contracts[1].anyone).toEqual(['apply_arbiters']);
     for (const c of AUDIT.contracts) expect(c.codeChange, c.name).toEqual([]);
   });
