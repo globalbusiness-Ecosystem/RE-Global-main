@@ -2660,7 +2660,7 @@ export const GOLIVE = {
 // "Deal binding" (Phase 349): a platform contract is tied once to the deal number the deal contract gave it on the chain.
 export const DEALB = {
   title: { ar: 'ربط الصفقات (Deal ID)', en: 'Deal binding (Deal ID)' },
-  intro: { ar: 'كل صفقة على الشبكة ليها رقم ثابت العقد هو اللي بيدّيه. هنا بتربط عقد المنصة برقم صفقته مرة واحدة. السيرفر بيتأكد من الشبكة إن الصفقة موجودة فعلاً، والربط مبيتغيّرش بعد كده، والصفقة الواحدة لعقد واحد بس. الشاشة دي مبتبعتش حاجة للشبكة.', en: 'Every deal on the chain has a fixed number that the contract itself gives it. Here you tie a platform contract to its deal number, once. The server checks on the chain that the deal really exists, a tie never changes afterwards, and one deal belongs to one contract only. This screen sends nothing to the chain.' },
+  intro: { ar: 'كل صفقة على الشبكة ليها رقم ثابت العقد هو اللي بيدّيه. هنا بتربط عقد المنصة برقم صفقته مرة واحدة. السيرفر بيقبل الربط بس لو مشتري الصفقة هو المحفظة اللي دفعت في Pi، ومبلغها هو المدفوع، وعملتها Pi، والمال فيها. الربط مبيتغيّرش بعد كده، والصفقة الواحدة لعقد واحد بس. الشاشة دي مبتبعتش حاجة للشبكة.', en: 'Every deal on the chain has a fixed number that the contract itself gives it. Here you tie a platform contract to its deal number, once. The server accepts a tie only when the deal’s buyer is the wallet that paid on Pi, its amount is what was paid, it is in Pi and the money is in it. A tie never changes afterwards, and one deal belongs to one contract only. This screen sends nothing to the chain.' },
   summary: { ar: '{n} من {t} مربوط', en: '{n} of {t} tied' },
   filterOpen: { ar: 'غير المربوط', en: 'Not tied' },
   filterAll: { ar: 'الكل', en: 'All' },
@@ -2674,6 +2674,22 @@ export const DEALB = {
   badInput: { ar: 'اكتب رقم صفقة صحيح (أرقام بس، من 1).', en: 'Enter a valid deal number (digits only, from 1).' },
   confirm: { ar: 'هتربط الصفقة {id} بالعقد ده، والربط مبيتغيّرش بعد كده. متأكد؟', en: 'You are about to tie deal {id} to this contract. A tie never changes afterwards. Sure?' },
   bound: { ar: '✅ اتربطت الصفقة', en: '✅ The deal was tied' },
+  compare: { ar: 'قارن بالشبكة', en: 'Compare with the chain' },
+  matches: { ar: 'الصفقة مطابقة للعقد.', en: 'The deal matches the contract.' },
+  mismatch: { ar: 'الصفقة لا تطابق العقد، فلا يتم الربط:', en: 'The deal does not match the contract, so it is not tied:' },
+  facts: { ar: 'مشتري الصفقة: {buyer}\nالمحفظة اللي دفعت: {payer}\nمبلغ الصفقة: {amount} · المدفوع: {paid}\nحالة الصفقة: {state}', en: 'Deal buyer: {buyer}\nWallet that paid: {payer}\nDeal amount: {amount} · paid: {paid}\nDeal state: {state}' },
+  p_contract_not_completed: { ar: 'عقد المنصة غير مكتمل', en: 'The platform contract is not completed' },
+  p_contract_not_pi: { ar: 'عقد المنصة ليس بعملة Pi', en: 'The platform contract is not in Pi' },
+  p_no_pi_payment: { ar: 'لا توجد دفعة Pi لهذا العقد (مثل عقود البطاقة)', en: 'There is no Pi payment for this contract (a card contract, for example)' },
+  p_payment_not_completed: { ar: 'دفعة Pi غير مكتملة أو ملغاة', en: 'The Pi payment is not completed or was cancelled' },
+  p_payment_amount: { ar: 'مبلغ دفعة Pi لا يساوي مبلغ العقد', en: 'The Pi payment is not the contract amount' },
+  p_buyer_unknown: { ar: 'Pi لم يذكر المحفظة التي دفعت', en: 'Pi does not say which wallet paid' },
+  p_deal_unreadable: { ar: 'تعذّرت قراءة بيانات الصفقة', en: 'The deal on the chain could not be read' },
+  p_buyer: { ar: 'مشتري الصفقة ليس المحفظة التي دفعت', en: 'The deal’s buyer is not the wallet that paid' },
+  p_amount: { ar: 'مبلغ الصفقة لا يساوي المدفوع', en: 'The deal’s amount is not what was paid' },
+  p_token: { ar: 'عملة الصفقة ليست Pi', en: 'The deal is not in Pi' },
+  p_not_funded: { ar: 'لم يودَع مال الصفقة بعد', en: 'The deal has not been funded yet' },
+  p_cancelled: { ar: 'الصفقة ملغاة', en: 'The deal was cancelled' },
   error: { ar: 'حصل خطأ', en: 'Something went wrong' },
 } as const satisfies Record<string, Bi>;
 
