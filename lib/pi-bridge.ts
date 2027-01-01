@@ -5,8 +5,9 @@
 // Safety: messages are accepted only from the exact host origin AND from the parent window, and are sent only to that origin.
 // The server still approves, checks and completes every payment itself; the host only relays what the Pi sheet reports.
 
-// The registered app page (pinet.com) runs the App Studio build inside Pi's shell; that build is served from this exact preview origin.
-export const PI_HOST_ORIGINS = ['https://reglobalrealesta2370.pinet.com', 'https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net'] as const;
+export const PI_HOST_ORIGINS = ['https://reglobalrealesta2370.pinet.com'] as const;
+// The registered app page runs the App Studio build from a preview address of this exact shape; it changes with every new version.
+const PREVIEW_HOST = /^https:\/\/demo-[a-z0-9]+\.vusercontent\.net$/;
 export const BRIDGE_TAG = 're-pi-bridge';
 
 export type BridgeUser = { uid: string; username: string };
@@ -19,7 +20,20 @@ export type PiPaymentCallbacks = {
   onError: (error: Error, payment?: unknown) => void;
 };
 
-export const isHostOrigin = (origin: unknown): boolean => typeof origin === 'string' && (PI_HOST_ORIGINS as readonly string[]).includes(origin);
+export const isHostOrigin = (origin: unknown): boolean => typeof origin === 'string' && ((PI_HOST_ORIGINS as readonly string[]).includes(origin) || PREVIEW_HOST.test(origin));
+
+/** The address of the page that frames us, as the browser reports it (never as the page claims). Used only when it has the preview shape. */
+function frameParentOrigin(): string {
+  try {
+    const a = (window.location as unknown as { ancestorOrigins?: ArrayLike<string> }).ancestorOrigins;
+    if (a && a.length) return String(a[0]);
+  } catch { /* not available */ }
+  try { return document.referrer ? new URL(document.referrer).origin : ''; } catch { return ''; }
+}
+const hostTargets = (): string[] => {
+  const p = frameParentOrigin();
+  return PREVIEW_HOST.test(p) && !(PI_HOST_ORIGINS as readonly string[]).includes(p) ? [...PI_HOST_ORIGINS, p] : [...PI_HOST_ORIGINS];
+};
 
 export function isFramed(): boolean {
   try { return window.self !== window.top; } catch { return true; }
@@ -33,7 +47,7 @@ const fromHost = (ev: MessageEvent): Msg | null => {
   return d;
 };
 const toHost = (msg: Msg) => {
-  for (const o of PI_HOST_ORIGINS) {
+  for (const o of hostTargets()) {
     try { window.parent.postMessage({ ...msg, [BRIDGE_TAG]: 1 }, o); } catch { /* the host is not there */ }
   }
 };

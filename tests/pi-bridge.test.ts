@@ -169,6 +169,8 @@ describe('pi bridge, platform side', () => {
   it('only trusts the exact host address', async () => {
     const b = await import('@/lib/pi-bridge');
     expect(b.isHostOrigin(HOST)).toBe(true);
+    expect(b.isHostOrigin('https://demo-abc123xyz.vusercontent.net')).toBe(true);
+    for (const o of ['https://evil.vusercontent.net', 'http://demo-abc.vusercontent.net', 'https://demo-abc.vusercontent.net.evil.com', 'https://demo-abc.evil.net', 'https://vusercontent.net']) expect(b.isHostOrigin(o)).toBe(false);
     for (const o of ['https://evil.pinet.com', 'http://reglobalrealesta2370.pinet.com', `${HOST}.evil.com`, 'https://re-global-main.vercel.app', '', undefined, null]) expect(b.isHostOrigin(o)).toBe(false);
   });
 });
@@ -186,6 +188,6 @@ describe('wiring', () => {
   it('the site may be framed by the pinet.com host', () => {
     expect(read('next.config.mjs')).toContain('frame-ancestors');
     expect(read('next.config.mjs')).toContain('https://*.pinet.com');
-    expect(read('next.config.mjs')).toContain('https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net');
+    expect(read('next.config.mjs')).toContain('https://*.vusercontent.net');
   });
 });
