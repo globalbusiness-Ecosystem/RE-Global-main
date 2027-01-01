@@ -3,10 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminWho, isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
 import { isContractId } from '@/lib/escrow-config';
-import { STATUSES, arbitersFromChain, validateEntry, type Status } from '@/lib/deployed-contracts';
+import { STATUSES, arbitersFromChain, requestIssues, validateEntry, type Kind, type Status } from '@/lib/deployed-contracts';
 import { setDeployedArbiters, setDeployedHash, addDeployed, listDeployed, setDeployedStatus, setDeployedVisibility } from '@/lib/deployed-contracts-server';
 import { readWasmHash } from '@/lib/chain-wasm-server';
 import { readSettings } from '@/lib/settings-server';
+import { readContractFacts } from '@/lib/contract-facts-server';
+import { getLabState } from '@/lib/security-lab-server';
 import { publishBlockers, blockerText } from '@/lib/publish-gate';
 import { readTtl } from '@/lib/ttl-server';
 import { daysLeft } from '@/lib/ttl';
@@ -39,13 +41,24 @@ export async function POST(req: NextRequest) {
   if (!body || typeof body !== 'object') return bad('Invalid request');
   try {
     if (body.action === 'add') {
-      const c = validateEntry(body.entry);
+      const e = (body.entry && typeof body.entry === 'object' ? body.entry : {}) as Record<string, unknown>;
+      const issues = requestIssues(e);
+      if (issues.length) return bad('Invalid entry', 400, { issues });
+      const contractId = String(e.contractId).trim();
+      // The code fingerprint and the arbiters come from the network only: whatever the request says about them is ignored.
+      const facts = await readContractFacts(contractId, e.kind as Kind);
+      if (!facts.ok) return bad(facts.error, facts.status);
+      // Code the lab tested as one kind of contract is not listed as another.
+      const report = (await getLabState()).report;
+      const testedAs = report ? Object.entries(report.wasm).find(([, h]) => h === facts.wasmHash)?.[0] : undefined;
+      if (testedAs && testedAs !== e.kind) return bad(`The code on the network is the tested ${testedAs} contract, not a ${e.kind} contract`, 422);
+      const c = validateEntry({ contractId, kind: e.kind, network: e.network, status: e.status, label: e.label, note: e.note, wasmHash: facts.wasmHash, arbiters: facts.arbiters, threshold: facts.threshold });
       if (!c.ok) return bad('Invalid entry', 400, { issues: c.issues });
       // A new row is always hidden: showing it to users goes through the publish check below, never around it.
       const added = await addDeployed({ ...c.value, visibility: 'private' }, who.name);
       if (!added) return bad('This contract is already in the list', 409);
-      await logAdmin('deployedcontracts.add', { contractId: c.value.contractId, kind: c.value.kind, status: c.value.status, wasmHash: c.value.wasmHash, arbiters: c.value.arbiters, threshold: c.value.threshold, by: who.name });
-      return NextResponse.json({ ok: true, warnings: c.warnings, contracts: await listDeployed() }, { headers: HEADERS });
+      await logAdmin('deployedcontracts.add', { contractId, kind: c.value.kind, status: c.value.status, wasmHash: c.value.wasmHash, arbiters: c.value.arbiters, threshold: c.value.threshold, by: who.name });
+      return NextResponse.json({ ok: true, warnings: c.warnings, waiting: facts.waiting, contracts: await listDeployed() }, { headers: HEADERS });
     }
     if (body.action === 'status') {
       const id = typeof body.contractId === 'string' ? body.contractId.trim() : '';
@@ -69,10 +82,15 @@ export async function POST(req: NextRequest) {
         const days = t && t.read !== 'unreachable' && t.instance ? Math.min(daysLeft(t.instance), ...(t.code ? [daysLeft(t.code)] : [])) : t && t.read === 'not_found' ? 0 : null;
         const blockers = publishBlockers(row, days);
         if (blockers.length) return bad(blockerText(blockers), 409, { blockers });
-        // The recorded code fingerprint may have been typed by hand: what the network runs decides.
-        const live = await readWasmHash(id);
-        if (!live.ok) return bad('The code the contract runs could not be read from the network, so it is not published. Try again.', 409);
-        if (live.hash !== row.wasmHash) return bad('The recorded code fingerprint is not what the network runs. Read it from the chain, then publish.', 409);
+        // What is recorded may be old, or typed by hand before it was read from the network: the network decides.
+        const facts = await readContractFacts(id, row.kind);
+        if (!facts.ok) return bad(`Not published: ${facts.error}`, 409);
+        if (facts.wasmHash !== row.wasmHash) return bad('The recorded code fingerprint is not what the network runs. Read it from the chain, then publish.', 409);
+        if (row.kind === 'deal') {
+          const same = facts.threshold === row.threshold && facts.arbiters.length === row.arbiters.length && facts.arbiters.every((a) => row.arbiters.includes(a));
+          if (!same) return bad('The recorded arbiters or quorum are not what the network says. Read them from the chain, then publish.', 409);
+          if (facts.waiting) return bad('A change of arbiters is waiting on the network. Publish after it is applied or cancelled.', 409);
+        }
       }
       const done = await setDeployedVisibility(id, body.visibility, who.name);
       if (!done) return bad('Not found', 404);

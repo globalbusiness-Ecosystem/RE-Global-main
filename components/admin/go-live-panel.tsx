@@ -26,6 +26,7 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
   const [facts, setFacts] = useState<{ properties: PathProperty[]; links: Record<string, string> } | null>(null);
   const [drills, setDrills] = useState<DrillEntry[] | null | undefined>(undefined); // undefined: still loading, null: could not be read
   const [chain, setChain] = useState<Record<string, Settings | null> | undefined>(undefined); // what the network says; undefined: still loading
+  const [code, setCode] = useState<Record<string, string | null>>({}); // the code each of those contracts runs
   const [ttl, setTtl] = useState<Record<string, TtlFact | null> | undefined>(undefined); // how long each contract's storage lives; undefined: still loading
   const [err, setErr] = useState('');
 
@@ -45,10 +46,10 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
     const targets = chainTargets(contracts);
     if (targets.length === 0) { setChain({}); return; }
     let stale = false;
-    Promise.all(targets.map((c) => adminApi<{ settings: Settings | null }>(`/api/admin/contract-settings?contractId=${c.contractId}`)
-      .then((d) => [c.contractId, d.settings] as const)
-      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); return [c.contractId, null] as const; })))
-      .then((rows) => { if (!stale) setChain(Object.fromEntries(rows)); });
+    Promise.all(targets.map((c) => adminApi<{ settings: Settings | null; wasmHash: string | null }>(`/api/admin/contract-settings?contractId=${c.contractId}`)
+      .then((d) => [c.contractId, d.settings, d.wasmHash] as const)
+      .catch((e) => { if (e instanceof UnauthorizedError) onUnauthorized(); return [c.contractId, null, null] as const; })))
+      .then((rows) => { if (!stale) { setCode(Object.fromEntries(rows.map(([id, , h]) => [id, h]))); setChain(Object.fromEntries(rows.map(([id, s]) => [id, s]))); } });
     return () => { stale = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contracts]);
@@ -68,8 +69,8 @@ export default function GoLivePanel({ onUnauthorized }: { onUnauthorized: () => 
   }, [contracts]);
 
   const r = useMemo(() => (contracts && lab && facts && drills !== undefined && chain !== undefined && ttl !== undefined
-    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links, drills, chain, ttl, now: Date.now() })
-    : null), [contracts, lab, facts, drills, chain, ttl, cat]);
+    ? readiness({ reportConfigured: lab.reportConfigured, report: lab.report, audit: lab.audit, cat, contracts, properties: facts.properties, links: facts.links, drills, chain, code, ttl, now: Date.now() })
+    : null), [contracts, lab, facts, drills, chain, code, ttl, cat]);
 
   if (!r) return <Card title={t('title')}><p className="text-sm text-muted-foreground" role="status">{err ? '❌ ' + err : '…'}</p></Card>;
   const missing = r.items.filter((x) => x.state === 'bad').length;

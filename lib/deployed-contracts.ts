@@ -51,6 +51,16 @@ export function validateEntry(x: unknown): EntryCheck {
   return { ok: true, value: { contractId, kind, network, status, visibility, arbiters, threshold, wasmHash, label: clean(o.label, 60), note: clean(o.note, 160) }, warnings };
 }
 
+/** What the owner types to add a contract. Its code fingerprint and arbiters are not part of it: they are read from the network. */
+export function requestIssues(x: { contractId?: unknown; kind?: unknown; network?: unknown; status?: unknown }): EntryIssue[] {
+  const issues: EntryIssue[] = [];
+  if (!isContractId(typeof x.contractId === 'string' ? x.contractId.trim() : '')) issues.push('contract_id');
+  if (!(KINDS as readonly unknown[]).includes(x.kind)) issues.push('kind');
+  if (typeof x.network !== 'string' || !(x.network in NETWORKS)) issues.push('network');
+  if (!(STATUSES as readonly unknown[]).includes(x.status)) issues.push('status');
+  return issues;
+}
+
 export type ChainArbiters =
   | { ok: true; arbiters: string[]; threshold: number; changed: boolean; waiting: boolean }
   | { ok: false; reason: 'not_deal' | 'unread' | 'invalid' };
