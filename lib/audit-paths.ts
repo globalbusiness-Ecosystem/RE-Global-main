@@ -66,6 +66,7 @@ const PATHS: Record<string, Entry> = {
   'payment-recovery': ['استرجاع الدفعات', 'Payment recovery', 'critical'],
   'platform-mode': ['وضع المنصة', 'Platform mode', 'critical'],
   pricing: ['سعر Pi', 'Pi price', 'critical'],
+  projects: ['مشاريع الوحدات', 'Unit projects', 'important'],
   properties: ['العقارات', 'Properties', 'important'],
   'property-owner': ['مالك العقار', 'Property owner', 'important'],
   'property-path': ['مسار العقار', 'Property path', 'important'],

@@ -11,6 +11,7 @@ import PropertyForm from './property-form';
 import DisplaySettings from './display-settings';
 import ToursSettings from './tours-settings';
 import SubTabs from './sub-tabs';
+import ProjectsPanel from './projects-panel';
 import { listingGaps, hasCriticalGap, CRITICAL_GAPS } from '@/lib/listing-quality';
 
 const PAGE = 20;
@@ -32,7 +33,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) return onUnauthorized();
     const m = e instanceof Error ? e.message : '';
-    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m));
+    fb.notify('error', '❌ ' + (m === 'instalment_project' ? t('instalmentProject') : m === 'project_unpublished' ? t('projectUnpublished') : m));
   }, [onUnauthorized, fb, t]);
 
   const load = useCallback(() => {
@@ -136,6 +137,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
             </>
           ),
         },
+        { id: 'projects', icon: '🏢', label: 'مشاريع الوحدات', render: () => <ProjectsPanel onUnauthorized={onUnauthorized} /> },
         { id: 'display', icon: '⚙️', label: 'إعدادات العرض', render: () => (<><DisplaySettings onUnauthorized={onUnauthorized} /><div className="mt-4"><ToursSettings onUnauthorized={onUnauthorized} /></div></>) },
       ]}
     />

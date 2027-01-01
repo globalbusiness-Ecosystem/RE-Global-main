@@ -88,6 +88,11 @@ const EXTRA: [string, string, string][] = [
   ['securitylab.report', 'استلام تقرير معمل الأمان', 'Security lab report received'],
   ['walletblock.add', 'حظر محفظة', 'Wallet blocked'],
   ['walletblock.remove', 'فك حظر محفظة', 'Wallet unblocked'],
+  ['project.create', 'إنشاء مشروع وحدات', 'Unit project created'],
+  ['project.edit', 'تعديل مشروع وحدات', 'Unit project edited'],
+  ['project.publish', 'نشر مشروع وحدات', 'Unit project published'],
+  ['project.unpublish', 'إخفاء مشروع وحدات', 'Unit project hidden'],
+  ['project.import', 'استيراد وحدات', 'Units imported'],
 ];
 for (const [k, ar, en] of EXTRA) { AUDIT_LABELS[k] ??= ar; AUDIT_LABELS_EN[k] ??= en; }
 
