@@ -138,7 +138,7 @@ export function rowTitle(r: { action: string; detail?: Record<string, unknown> |
 export function auditSummary(action: string, detail: Record<string, unknown> | null | undefined, lang: AdminLang = 'ar'): string {
   const d = detail ?? {};
   switch (action) {
-    case 'property.edit': return [s(d.title), d.shariah === true ? w('shariahOn', lang) : d.shariah === false ? w('shariahOff', lang) : ''].filter(Boolean).join(' · ');
+    case 'property.edit': return [s(d.title), d.shariah === true ? w('shariahOn', lang) : d.shariah === false ? w('shariahOff', lang) : '', s(d.changes)].filter(Boolean).join(' · ');
     case 'booking.cancel': return [s(d.title), d.guest ? `@${s(d.guest)}` : '', d.refund != null ? w('refund', lang, s(d.refund)) : ''].filter(Boolean).join(' · ');
     case 'booking.block': case 'booking.unblock': return [s(d.title), d.start && d.end ? `${s(d.start)} → ${s(d.end)}` : '', s(d.note)].filter(Boolean).join(' · ');
     case 'review.hide': case 'review.show': case 'review.reply': case 'review.reply.clear': return s(d.title);

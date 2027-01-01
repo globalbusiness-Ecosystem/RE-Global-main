@@ -10,12 +10,16 @@ const docRef = (col: string, id: string) => {
     id, get: async () => snap(path),
     set: async (v: any) => void store.set(path, { ...v }),
     update: async (v: any) => void store.set(path, { ...store.get(path), ...v }),
+    delete: async () => void store.delete(path),
   };
 };
+const query = (col: string, field: string, value: unknown) => ({
+  get: async () => ({ docs: [...store].filter(([k, v]) => k.startsWith(`${col}/`) && v[field] === value).map(([k]) => snap(k)) }),
+});
 vi.mock('@/lib/firebase-admin', () => ({
   adminDb: {
-    collection: (c: string) => ({ doc: (id: string) => docRef(c, id) }),
-    runTransaction: async (fn: (tx: any) => unknown) => fn({ get: (r: any) => r.get(), set: (r: any, v: any) => r.set(v), update: (r: any, v: any) => r.update(v) }),
+    collection: (c: string) => ({ doc: (id: string) => docRef(c, id), where: (f: string, _op: string, v: unknown) => query(c, f, v) }),
+    runTransaction: async (fn: (tx: any) => unknown) => fn({ get: (r: any) => r.get(), set: (r: any, v: any) => r.set(v), update: (r: any, v: any) => r.update(v), delete: (r: any) => r.delete() }),
   },
 }));
 vi.mock('firebase-admin/firestore', () => ({ Timestamp: { now: () => ({ toMillis: () => 1000 }) } }));
@@ -25,7 +29,7 @@ vi.mock('@/lib/listing-translate-server', () => ({ translateListing: async () =>
 vi.mock('@/lib/pricing', () => ({ getPiUsdRate: async () => 2 }));
 
 import { PUT as review, GET as reviewList } from '@/app/api/admin/partner-projects/route';
-import { PATCH as patchProperty } from '@/app/api/admin/properties/route';
+import { PATCH as patchProperty, DELETE as deleteProperty } from '@/app/api/admin/properties/route';
 import { resolveExpected, BookingInputError } from '@/lib/property-price';
 import { parseProject } from '@/lib/partner-projects';
 import { parsePropertyInput } from '@/lib/admin-property';
@@ -203,5 +207,41 @@ describe('freezing', () => {
     await act('hide');
     await act('edit', { property: form() });
     expect(listing().hidden).toBe(true);
+  });
+});
+
+describe('what buyers already paid for', () => {
+  const sellShares = async () => {
+    seedProject({ section: 'tokenized', totalShares: 100 });
+    await act('approve');
+    store.get(`properties/${PID}`)!.sharesSold = 50;
+    store.set('share_holdings/pay1', { propertyId: PID, status: 'confirmed', shares: 50 });
+  };
+  const remove = (id: string) => send(deleteProperty, null, `id=${id}`);
+  it('the number of shares is fixed by the first sale, from either screen', async () => {
+    await sellShares();
+    const more = await patch(PID, form({ type: 'tokenized', totalShares: 1000 }));
+    expect(more.status).toBe(400);
+    expect(more.body.error).toContain('already sold');
+    expect((await act('edit', { property: form({ type: 'tokenized', totalShares: 1000 }) })).body.error).toBe('has_sales');
+    expect((await patch(PID, form({ type: 'tokenized', totalShares: 100 }))).status).toBe(200);
+    expect(listing()).toMatchObject({ sharesSold: 50, totalShares: 100 });
+  });
+  it('a listing with records is not deleted; one without them is', async () => {
+    await sellShares();
+    expect((await remove(PID)).body.error).toBe('delete_has_sales');
+    store.set('bookings/b1', { propertyId: 'a1', status: 'cancelled' });
+    expect((await remove('a1')).status).toBe(200);
+    expect(listing('a1')).toBeUndefined();
+    expect(listing()).toBeDefined();
+  });
+  it('an owned property does not go back on sale; one marked sold by hand may', async () => {
+    store.get('properties/a1')!.status = 'sold';
+    expect((await patch('a1', { patch: { status: 'available' } })).status).toBe(200);
+    store.get('properties/a1')!.status = 'sold';
+    store.set('ownerships/pay2', { propertyId: 'a1', status: 'confirmed' });
+    expect((await patch('a1', { patch: { status: 'available' } })).body.error).toBe('has_sales');
+    expect((await patch('a1', form({ status: 'available' }))).body.error).toBe('has_sales');
+    expect(listing('a1').status).toBe('sold');
   });
 });
