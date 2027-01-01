@@ -74,7 +74,7 @@ export default function DashboardTab({ onUnauthorized, goto, alerts }: { onUnaut
           {Object.keys(data.contracts.byType).length === 0 ? <Empty>{t('noPay')}</Empty> : (
             <div className="flex flex-wrap gap-2">
               {Object.entries(data.contracts.byType).map(([k, v]: any) => (
-                <Badge key={k} tone="green">{typeLabel(k, lang)}: {v.count} ({v.amount} π)</Badge>
+                <Badge key={k} tone="green">{typeLabel(k, lang)}: {v.count} (<bdi dir="ltr">{v.amount} π</bdi>)</Badge>
               ))}
             </div>
           )}
@@ -86,7 +86,7 @@ export default function DashboardTab({ onUnauthorized, goto, alerts }: { onUnaut
           {data.contracts.recent.length === 0 ? <Empty>{t('noContracts')}</Empty> : data.contracts.recent.map((c: any) => (
             <a key={c.id} href={'/verify/' + c.id} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-0">
               <span className="min-w-0 truncate text-foreground">{c.propertyTitle}<span className="block text-xs text-muted-foreground">@{c.buyerUsername} · {fmtDate(c.at, lang)}</span></span>
-              <span className="shrink-0 font-bold" style={{ color: GOLD }}>{c.amount} π</span>
+              <span className="shrink-0 font-bold" style={{ color: GOLD }}><bdi dir="ltr">{c.amount} π</bdi></span>
             </a>
           ))}
         </Card>

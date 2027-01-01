@@ -9,6 +9,7 @@ import { formatNumber } from '@/lib/format';
 import { countCapacity } from '@/lib/project-structure';
 import ProjectForm from './project-form';
 import ImportUnits from './project-import';
+import ProjectUnits from './project-units-list';
 import type { AdminProject } from './project-levels';
 
 type Key = keyof typeof UNIT_PROJECTS;
@@ -22,6 +23,7 @@ export default function ProjectsPanel({ onUnauthorized }: { onUnauthorized: () =
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<AdminProject | null | undefined>(undefined); // undefined = closed, null = new
   const [importing, setImporting] = useState('');
+  const [listing, setListing] = useState('');
 
   const say = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) return onUnauthorized();
@@ -63,6 +65,8 @@ export default function ProjectsPanel({ onUnauthorized }: { onUnauthorized: () =
   };
 
   if (editing !== undefined) return <ProjectForm initial={editing} say={say} onClose={() => { setEditing(undefined); load(); }} />;
+  const listed = items?.find((p) => p.id === listing);
+  if (listed) return <ProjectUnits project={listed} onUnauthorized={onUnauthorized} onClose={() => { setListing(''); load(); }} />;
   const target = items?.find((p) => p.id === importing);
   if (target) return <ImportUnits project={target} say={say} onSaved={load} onClose={() => { setImporting(''); load(); }} />;
 
@@ -84,6 +88,7 @@ export default function ProjectsPanel({ onUnauthorized }: { onUnauthorized: () =
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge tone={p.status === 'approved' ? 'green' : p.status === 'hidden' ? 'red' : 'gold'}>{t(`st_${p.status}` as Key)}</Badge>
             <Btn small onClick={() => setImporting(p.id)}>{t('import')}</Btn>
+            {p.units > 0 && <Btn small onClick={() => setListing(p.id)}>{t('units')}</Btn>}
             <Btn small kind="ghost" onClick={() => setEditing(p)}>{t('edit')}</Btn>
             {p.units > 0 && <Btn small kind="ghost" disabled={busy} onClick={() => sync(p)}>{t('sync')}</Btn>}
             {p.status === 'approved' && <Btn small kind="ghost" onClick={() => copyLink(p.id)}>{t('copyLink')}</Btn>}

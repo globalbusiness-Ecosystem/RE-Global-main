@@ -158,15 +158,15 @@ export function parseCsv(input: string): { line: number; cells: string[] }[] {
 export type Unit = {
   unitCode: string; building: string; floorCode: string; floor: number; unitNumber: number; unitType: UnitType; subtype?: UnitSubtype;
   areaSqm: number; price: number; currency: string; section: Section; bedrooms: number; bathrooms: number;
-  payAmountPi?: number; totalShares?: number; cardPrice?: number;
+  payAmountPi?: number; totalShares?: number; cardPrice?: number; installments?: InstallmentPlan[];
 };
 export type RowError =
-  | 'code_format' | 'code_mismatch' | 'building' | 'floor' | 'number' | 'type' | 'subtype' | 'area' | 'price' | 'currency' | 'section' | 'section_installment'
+  | 'code_format' | 'code_mismatch' | 'building' | 'floor' | 'number' | 'type' | 'subtype' | 'area' | 'price' | 'currency' | 'section' | 'section_installment' | 'plan'
   | 'pay_pi' | 'shares' | 'bedrooms' | 'bathrooms' | 'card' | 'duplicate' | 'exists' | 'protected_sold' | 'protected_reserved' | 'protected_rented';
 export type RowResult = { line: number; code: string; unit: Unit | null; errors: RowError[] };
 export type FileError = 'empty' | 'too_big' | 'too_many' | 'bad_header';
 
-const COLUMNS = ['code', 'building', 'floor', 'number', 'type', 'subtype', 'area', 'price', 'currency', 'section', 'bedrooms', 'bathrooms', 'payamountpi', 'totalshares', 'cardprice'];
+const COLUMNS = ['code', 'building', 'floor', 'number', 'type', 'subtype', 'area', 'price', 'currency', 'section', 'bedrooms', 'bathrooms', 'payamountpi', 'totalshares', 'cardprice', 'downpct', 'months', 'extrapct'];
 export const CURRENCIES = ['Pi', 'USD', 'EGP', 'EUR', 'GBP', 'AED', 'SAR'];
 const whole = (v: string) => (/^\d+$/.test(v) ? Number(v) : NaN);
 const positive = (v: string, max: number) => (/^\d+(\.\d+)?$/.test(v) && Number(v) > 0 && Number(v) <= max ? Number(v) : NaN);
@@ -225,7 +225,11 @@ export function readUnitsCsv(input: string, project: CsvProject): { ok: true; ro
     if (!currency) errors.push('currency');
     const section = get('section').toLowerCase() as Section;
     if (!SECTIONS.includes(section)) errors.push('section');
-    else if (section === 'installment' && !project.installments?.length) errors.push('section_installment');
+    // A row may carry its own instalment plan; without one the project's plans apply.
+    const planGiven = PLAN_SECTIONS.includes(section) && !!(get('months') || get('downpct') || get('extrapct'));
+    const plan = planGiven ? parsePlan({ downPct: get('downpct'), months: get('months'), extraPct: get('extrapct') }) : null;
+    if (planGiven && !plan) errors.push('plan');
+    else if (section === 'installment' && !plan && !project.installments?.length) errors.push('section_installment');
     const bedrooms = count(get('bedrooms')), bathrooms = count(get('bathrooms'));
     if (Number.isNaN(bedrooms)) errors.push('bedrooms');
     if (Number.isNaN(bathrooms)) errors.push('bathrooms');
@@ -245,6 +249,7 @@ export function readUnitsCsv(input: string, project: CsvProject): { ok: true; ro
       unitCode: code, building, floorCode, floor, unitNumber, unitType, areaSqm, price, currency, section, bedrooms, bathrooms,
       ...(subtype ? { subtype: subtype as UnitSubtype } : {}),
       ...(pay !== undefined ? { payAmountPi: pay } : {}), ...(shares !== undefined ? { totalShares: shares } : {}), ...(card !== undefined ? { cardPrice: card } : {}),
+      ...(plan ? { installments: [plan] } : {}),
     };
     return { line, code, unit, errors };
   });
@@ -254,6 +259,7 @@ export function readUnitsCsv(input: string, project: CsvProject): { ok: true; ro
 export type Batch = {
   building: string; floors: string[]; type: UnitType; subtype: string; perFloor: number; start: number | null;
   area: string; price: string; currency: string; section: Section; bedrooms: string; bathrooms: string; payAmountPi: string; totalShares: string;
+  downPct?: string; months?: string; extraPct?: string;
 };
 
 const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
@@ -261,10 +267,12 @@ const cell = (v: string) => (/[",\r\n]/.test(v) ? `"${v.replaceAll('"', '""')}"`
 /** Many similar units as a units file, so they pass the same checks and preview. `next` gives the first free number of a floor. */
 export function batchCsv(b: Batch, next: (floor: string) => number): string {
   const head = ['building', 'floor', 'number', 'type', 'subtype', 'area', 'price', 'currency', 'section', 'bedrooms', 'bathrooms', 'payamountpi', 'totalshares'];
+  const plan = b.months ? [b.downPct ?? '', b.months, b.extraPct ?? ''] : [];
+  if (plan.length) head.push('downpct', 'months', 'extrapct');
   const rows = b.floors.flatMap((floor) => {
     const first = b.start ?? next(floor);
     return Array.from({ length: b.perFloor }, (_, i) =>
-      [b.building, floor, String(first + i), b.type, b.subtype, b.area, b.price, b.currency, b.section, b.bedrooms, b.bathrooms, b.payAmountPi, b.totalShares].map(cell).join(','));
+      [b.building, floor, String(first + i), b.type, b.subtype, b.area, b.price, b.currency, b.section, b.bedrooms, b.bathrooms, b.payAmountPi, b.totalShares, ...plan].map(cell).join(','));
   });
   return [head.join(','), ...rows].join('\n') + '\n';
 }
@@ -295,7 +303,7 @@ export function buildUnitListing(project: Project, projectId: string, unit: Unit
     lat: project.lat ?? undefined, lng: project.lng ?? undefined,
     amenities: project.amenities, shariah: project.shariah, featured: project.featured,
     vrUrl: project.vrUrl, contractUrl: project.contractUrl, customUrl: project.customUrl,
-    installments: PLAN_SECTIONS.includes(unit.section) ? project.installments : [],
+    installments: unit.installments ?? (PLAN_SECTIONS.includes(unit.section) ? project.installments : []),
     ...stay,
     translations: Object.fromEntries(LANGS.map((l) => [l, { title: title(l), location: location(l), description: project.translations?.[l]?.description }])),
   });
@@ -309,6 +317,7 @@ export function buildUnitListing(project: Project, projectId: string, unit: Unit
       projectId, unitCode: unit.unitCode, unitType: unit.unitType, ...(unit.subtype ? { unitSubtype: unit.subtype } : {}),
       building: unit.building, floorCode: unit.floorCode, floor: unit.floor, unitNumber: unit.unitNumber, areaSqm: unit.areaSqm,
       featuredByProject: project.featured === true,
+      ...(unit.installments ? { ownPlans: true } : {}),
       ...(project.owner !== 'admin' ? { partner: { username: project.owner, company: project.company ?? '', projectId } } : {}),
     },
   };
@@ -321,6 +330,9 @@ export function keptFromUnit(prev: Doc, built: Doc): Doc {
   for (const k of ['installments', 'checkInTime', 'checkOutTime', 'maxGuests', 'minNights', 'maxNights', 'lat', 'lng'] as const) {
     if (built[k] === undefined && prev[k] !== undefined) out[k] = prev[k];
   }
+  // Photos or a plan set on this one unit are not replaced by the project's.
+  if (prev.ownImages === true) { out.image = prev.image ?? ''; out.images = prev.images ?? []; }
+  if (prev.ownPlans === true && built.ownPlans !== true) out.installments = prev.installments ?? [];
   return out;
 }
 
@@ -341,6 +353,7 @@ export function refreshUnit(project: Project, projectId: string, prev: Doc): Doc
     areaSqm: Number(prev.areaSqm) || 0, price: Number(prev.price) || 0, currency: prev.currency, section,
     bedrooms: Number(prev.bedrooms) || 0, bathrooms: Number(prev.bathrooms) || 0,
     payAmountPi: prev.payAmountPi, totalShares: prev.totalShares, cardPrice: prev.cardPrice,
+    ...(prev.ownPlans === true ? { installments: prev.installments ?? [] } : {}),
   });
   if (!built.ok) return null;
   const next: Doc = { ...prev };
@@ -378,4 +391,15 @@ export function unitProtection(s: UnitState, nowMs: number): 'protected_sold' | 
   if (s.records.bookings) return 'protected_rented';
   if ((s.reservationExpiresAtMs ?? 0) > nowMs || liveHolds(s.shareHolds, nowMs).length || activeRanges(s.dates, nowMs).length) return 'protected_reserved';
   return null;
+}
+
+export type UnitRef = { projectId: string; code: string; number: number; floorCode: string; building: string };
+
+/** Which unit a listing is, as written on a purchase record; null for a listing that is not a unit. */
+export function unitRefOf(listing: Doc | undefined): UnitRef | null {
+  if (!listing || typeof listing.projectId !== 'string' || typeof listing.unitCode !== 'string') return null;
+  return {
+    projectId: listing.projectId, code: listing.unitCode, number: Number(listing.unitNumber) || 0,
+    floorCode: String(listing.floorCode ?? normalizeFloor(String(listing.floor ?? 0))), building: String(listing.building ?? ''),
+  };
 }

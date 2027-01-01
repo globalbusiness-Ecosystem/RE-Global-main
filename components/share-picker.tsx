@@ -1,5 +1,6 @@
 'use client';
 
+import { formatMoney } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
 import { ownershipPercent, remainingShares, sharesTotal } from '@/lib/share-rules';
 import { sp } from '@/lib/share-picker-labels';
@@ -44,7 +45,7 @@ export function SharePicker({ totalShares, sharesSold, totalPi, language, onChan
       {result.error && <p className="text-xs text-red-400">{result.error}</p>}
       {result.value && (
         <p className="text-sm text-accent font-bold">
-          {n} {sp('sharesWord', language)} ({ownershipPercent(n, totalShares)}%) · {result.value.total} π
+          {n} {sp('sharesWord', language)} ({ownershipPercent(n, totalShares)}%) · {formatMoney(result.value.total, 'Pi', language)}
         </p>
       )}
     </div>

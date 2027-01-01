@@ -7,6 +7,7 @@ import { parsePropertyInput, STATUSES } from '@/lib/admin-property';
 import { logAdmin } from '@/lib/admin-audit';
 import { hasBuyerRecords, OWNERSHIP_RECORDS } from '@/lib/listing-records-server';
 import { totalSharesOf } from '@/lib/share-rules';
+import { MIN_SHARES } from '@/lib/partner-listing';
 import { SECTIONS, type Section } from '@/lib/property-control';
 import { isInstalmentProject, moveListing, syncProjectFromListing, syncProjectToggle } from '@/lib/property-control-server';
 import { unitMayShow } from '@/lib/projects-server';
@@ -116,7 +117,7 @@ export async function PATCH(req: NextRequest) {
       // Keep the sale record (set by a completed purchase) when the admin edits the listing.
       const prev = (snap.data() ?? {}) as Record<string, unknown>;
       const keep: Record<string, unknown> = {};
-      for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl', 'projectId', 'unitCode', 'unitType', 'unitSubtype', 'building', 'floorCode', 'floor', 'unitNumber', 'featuredByProject']) if (prev[k] !== undefined) keep[k] = prev[k];
+      for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl', 'projectId', 'unitCode', 'unitType', 'unitSubtype', 'building', 'floorCode', 'floor', 'unitNumber', 'featuredByProject', 'ownImages', 'ownPlans']) if (prev[k] !== undefined) keep[k] = prev[k];
       // A save that does not mention the flag (an old client) must not erase it.
       if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
       const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;
@@ -124,7 +125,15 @@ export async function PATCH(req: NextRequest) {
       // An old client that does not know these fields must not erase them.
       for (const k of ['installments', 'customUrl'] as const) if (b[k] === undefined && prev[k] !== undefined) keep[k] = prev[k];
       const sharesSold = Number(prev.sharesSold) || 0;
-      if (prev.unitCode !== undefined) keep.areaSqm = parsed.doc.area; // a unit's area is one number
+      if (prev.unitCode !== undefined) {
+        keep.areaSqm = parsed.doc.area; // a unit's area is one number
+        if (parsed.doc.type === 'tokenized' && !(Number(parsed.doc.totalShares) >= MIN_SHARES)) return { error: 'shares_required' };
+        keep.tokenized = parsed.doc.type === 'tokenized'; // the section of a unit decides it
+        // Photos or plans changed on this unit stay when the project updates its units.
+        const differs = (k: 'image' | 'images' | 'installments', empty: unknown) => JSON.stringify(parsed.doc[k] ?? empty) !== JSON.stringify(prev[k] ?? empty);
+        if (differs('image', '') || differs('images', [])) keep.ownImages = true;
+        if (differs('installments', [])) keep.ownPlans = true;
+      }
       if ((prev.status === 'sold' || sharesSold > 0) && parsed.doc.type !== prev.type) return { error: 'has_sales' };
       // Each investor's part of the property is their shares out of the total, so the total is fixed by the first sale.
       if (sharesSold > 0 && (Number(parsed.doc.totalShares) || 0) !== totalSharesOf(prev)) {

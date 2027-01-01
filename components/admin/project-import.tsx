@@ -31,7 +31,7 @@ export default function ImportUnits({ project, say, onSaved, onClose }: { projec
   const [busy, setBusy] = useState(false);
   const [b, setB] = useState({
     building: project.buildings[0]?.code ?? '', from: 'G', to: 'G', type: 'commercial' as UnitType, subtype: '', perFloor: '10', start: '',
-    area: '', price: '', currency: 'Pi', section: 'sale' as Section, bedrooms: '', bathrooms: '', payAmountPi: '', totalShares: '',
+    area: '', price: '', currency: 'Pi', section: 'sale' as Section, bedrooms: '', bathrooms: '', payAmountPi: '', totalShares: '', downPct: '', months: '', extraPct: '',
   });
   const change = (patch: Partial<typeof b>) => { setB((cur) => ({ ...cur, ...patch })); setPreview(null); };
 
@@ -45,8 +45,10 @@ export default function ImportUnits({ project, say, onSaved, onClose }: { projec
   const nextNumber = (floor: string) => 1 + Math.max(0, ...project.tally.filter((x) => x.building === b.building && x.floor === floor).map((x) => x.last));
 
   const needsPay = b.currency !== 'Pi' && b.currency !== 'USD';
+  const planned = ['sale', 'offplan', 'installment'].includes(b.section);
+  const perToken = b.section === 'tokenized' && Number(b.price) > 0 && Number(b.totalShares) > 0 ? Number(b.price) / Number(b.totalShares) : 0;
   // A value of a field that is no longer shown is not sent.
-  const text = () => (mode === 'csv' ? csv : batchCsv({ ...b, payAmountPi: needsPay ? b.payAmountPi : '', floors: range, perFloor, start: Number(b.start) || null }, nextNumber));
+  const text = () => (mode === 'csv' ? csv : batchCsv({ ...b, payAmountPi: needsPay ? b.payAmountPi : '', totalShares: b.section === 'tokenized' ? b.totalShares : '', months: planned ? b.months : '', floors: range, perFloor, start: Number(b.start) || null }, nextNumber));
 
   const send = async (confirm: boolean) => {
     if (mode === 'batch' && (total < 1 || total > MAX_IMPORT_ROWS)) { fb.notify('error', t('batchSize', { n: total, max: MAX_IMPORT_ROWS })); return; }
@@ -70,7 +72,7 @@ export default function ImportUnits({ project, say, onSaved, onClose }: { projec
     setCsv(await file.text());
   };
 
-  const field = (key: 'perFloor' | 'start' | 'area' | 'price' | 'bedrooms' | 'bathrooms' | 'payAmountPi' | 'totalShares', label: string) => (
+  const field = (key: 'perFloor' | 'start' | 'area' | 'price' | 'bedrooms' | 'bathrooms' | 'payAmountPi' | 'totalShares' | 'downPct' | 'months' | 'extraPct', label: string) => (
     <Field label={label}><input className={inputCls} inputMode="decimal" value={b[key]} onChange={(e) => change({ [key]: e.target.value })} /></Field>
   );
   const select = (label: string, value: string, options: [string, string][], onChange: (v: string) => void) => (
@@ -96,7 +98,7 @@ export default function ImportUnits({ project, say, onSaved, onClose }: { projec
             {select(t('floorTo'), b.to, floorOptions, (to) => change({ to }))}
             {select(t('f_type'), b.type, UNIT_TYPES.map((u) => [u, `${UNIT_TYPE_ICONS[u]} ${UNIT_TYPE_NAMES[u][lang]}`]), (type) => change({ type: type as UnitType, subtype: '' }))}
             {select(t('f_subtype'), b.subtype, [['', t('noSubtype')], ...Object.entries(UNIT_SUBTYPES).filter(([k]) => isSubtypeOf(k, b.type)).map(([k, v]): [string, string] => [k, `${v.icon} ${v.name[lang]}`])], (subtype) => change({ subtype }))}
-            {select(t('f_section'), b.section, SECTIONS.filter((s) => s !== 'installment' || project.installments.length).map((s) => [s, SECTION_NAMES[s][lang]]), (section) => change({ section: section as Section }))}
+            {select(t('f_section'), b.section, SECTIONS.map((s) => [s, SECTION_NAMES[s][lang]]), (section) => change({ section: section as Section }))}
             {field('perFloor', t('perFloor'))}
             {field('start', t('startNumber'))}
             {field('area', t('c_area'))}
@@ -104,8 +106,13 @@ export default function ImportUnits({ project, say, onSaved, onClose }: { projec
             {select(t('f_currency'), b.currency, CURRENCIES.map((c) => [c, c]), (currency) => change({ currency }))}
             {needsPay && field('payAmountPi', t('f_pay'))}
             {b.section === 'tokenized' && field('totalShares', t('f_shares'))}
+            {planned && field('downPct', t('f_down'))}
+            {planned && field('months', t('f_months'))}
+            {planned && field('extraPct', t('f_extra'))}
             {field('bedrooms', t('f_beds'))}
             {field('bathrooms', t('f_baths'))}
+            {perToken > 0 && <p className="self-end text-xs text-muted-foreground">{t('tokenPrice', { p: formatMoney(perToken, b.currency, lang) })}</p>}
+            {planned && <p className="text-xs text-muted-foreground sm:col-span-3">{t(project.installments.length ? 'planOptional' : 'planNeeded')}</p>}
             <p role="status" className="self-end text-sm font-bold text-foreground sm:col-span-3">{t('batchTotal', { n: formatNumber(total, lang), f: formatNumber(range.length, lang) })}</p>
           </div>
         ) : (

@@ -32,8 +32,16 @@ export function formatCompact(v: unknown, lang?: string): string {
   return new Intl.NumberFormat(localeFor(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
+// In Arabic and Urdu a price inside right-to-left text would swap its number and currency. The invisible isolate
+// marks keep it left to right wherever the string lands: text, a list option or a dialog.
+export const ltrIn = (s: string, lang?: string) => (lang === 'ar' || lang === 'ur' ? `\u2066${s}\u2069` : s);
+
 // Pi, dollars and OUSD keep their usual marks; any other code is shown after the number.
 export function formatMoney(amount: unknown, currency: unknown, lang?: string): string {
+  return ltrIn(money(amount, currency, lang), lang);
+}
+
+function money(amount: unknown, currency: unknown, lang?: string): string {
   const v = formatNumber(amount, lang);
   const c = typeof currency === 'string' ? currency.trim().toUpperCase() : 'PI';
   if (c === 'PI' || c === '' || c === 'π') return `${v} π`;
