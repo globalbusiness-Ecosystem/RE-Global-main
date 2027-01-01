@@ -134,7 +134,7 @@ const hotelProperties = [
 ];
 
 // ─── Firebase Property Detail Modal ───────────────────────────────────────────
-function FirebaseHotelModal({
+export function FirebaseHotelModal({
   prop,
   language,
   onClose,

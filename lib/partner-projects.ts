@@ -14,7 +14,7 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 /** What the partner may say about the property's state. Only the platform marks a sale. */
 export const CONDITIONS = ['available', 'under_construction'] as const;
 export type Condition = (typeof CONDITIONS)[number];
-export const AMENITY_KEYS = ['pool', 'gym', 'parking', 'security'] as const;
+export const AMENITY_KEYS = ['pool', 'gym', 'parking', 'security', 'ac', 'elevator'] as const;
 export type Amenities = Record<(typeof AMENITY_KEYS)[number], boolean>;
 
 export const MAX_PROJECTS = 20;

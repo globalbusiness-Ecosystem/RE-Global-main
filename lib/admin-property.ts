@@ -3,7 +3,7 @@ const PROPERTY_TYPES = ['apartment', 'villa', 'penthouse', 'commercial'];
 export const STATUSES = ['available', 'sold', 'under_construction'];
 import { isCountry } from '@/lib/legal-profiles';
 import { parseStayInfo } from '@/lib/stay-info';
-import { MAX_PLANS, parsePlan } from '@/lib/partner-projects';
+import { AMENITY_KEYS, MAX_PLANS, parsePlan } from '@/lib/partner-projects';
 const CURRENCIES = ['Pi', 'USD', 'EGP', 'EUR', 'GBP', 'AED', 'SAR'];
 // Currencies added for partner listings: the platform cannot turn them into Pi, so the Pi amount must be given.
 const NEEDS_PI_AMOUNT = ['EUR', 'GBP', 'AED', 'SAR'];
@@ -70,12 +70,7 @@ export function parsePropertyInput(b: any): ParsedProperty {
   }
 
   const amenitiesIn = b.amenities && typeof b.amenities === 'object' ? b.amenities : {};
-  const amenities = {
-    pool: amenitiesIn.pool === true,
-    gym: amenitiesIn.gym === true,
-    parking: amenitiesIn.parking === true,
-    security: amenitiesIn.security === true,
-  };
+  const amenities = Object.fromEntries(AMENITY_KEYS.map((k) => [k, amenitiesIn[k] === true]));
 
   const doc: Record<string, unknown> = {
     title,

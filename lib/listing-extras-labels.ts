@@ -9,6 +9,8 @@ export const EXTRAS_TEXT = {
   am_gym: r('Gym', 'جيم', 'Salle de sport', 'Gimnasio', 'Academia', 'جم', '健身房'),
   am_parking: r('Parking', 'موقف سيارات', 'Parking', 'Aparcamiento', 'Estacionamento', 'پارکنگ', '停车位'),
   am_security: r('Security', 'أمن وحراسة', 'Sécurité', 'Seguridad', 'Segurança', 'سیکیورٹی', '安保'),
+  am_ac: r('Central air conditioning', 'تكييف مركزي', 'Climatisation centrale', 'Aire acondicionado central', 'Ar-condicionado central', 'مرکزی ایئر کنڈیشنگ', '中央空调'),
+  am_elevator: r('Elevators', 'مصاعد', 'Ascenseurs', 'Ascensores', 'Elevadores', 'لفٹ', '电梯'),
   shariah: r('Shari’ah-aligned', 'متوافق مع الشريعة الإسلامية', 'Conforme à la charia', 'Conforme a la sharía', 'Em conformidade com a sharia', 'شریعت کے مطابق', '符合伊斯兰教法'),
   brochure: r('Download brochure (PDF)', 'تحميل الكتالوج (PDF)', 'Télécharger la brochure (PDF)', 'Descargar catálogo (PDF)', 'Baixar catálogo (PDF)', 'بروشر ڈاؤن لوڈ کریں (PDF)', '下载楼书 (PDF)'),
   website: r('Property website', 'موقع العقار على الإنترنت', 'Site du bien', 'Sitio web de la propiedad', 'Site do imóvel', 'پراپرٹی کی ویب سائٹ', '房产网站'),

@@ -2,7 +2,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminRequest } from '@/lib/admin-guard';
 import { logAdmin } from '@/lib/admin-audit';
-import { createProject, editProject, listProjects, setProjectVisible } from '@/lib/projects-server';
+import { createProject, editProject, listProjects, setProjectVisible, syncUnits } from '@/lib/projects-server';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120; // publishing goes over every unit
@@ -38,12 +38,18 @@ export async function PATCH(req: NextRequest) {
   } catch (err) { return serverError(err); }
 }
 
-// { id, action: publish | unpublish }
+// { id, action: publish | unpublish | sync }
 export async function PUT(req: NextRequest) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const b = await req.json().catch(() => null);
-  if (typeof b?.id !== 'string' || (b.action !== 'publish' && b.action !== 'unpublish')) return reply({ ok: false, error: 'Bad request' }, 400);
+  if (typeof b?.id !== 'string' || !['publish', 'unpublish', 'sync'].includes(b.action)) return reply({ ok: false, error: 'Bad request' }, 400);
   try {
+    if (b.action === 'sync') {
+      const synced = await syncUnits(b.id);
+      if (!synced.ok) return reply({ ok: false, error: synced.error }, synced.status);
+      await logAdmin('project.sync', { id: b.id, changed: synced.changed, skipped: synced.skipped });
+      return reply({ ok: true, changed: synced.changed, skipped: synced.skipped });
+    }
     const done = await setProjectVisible(b.id, b.action === 'publish');
     if (!done.ok) return reply({ ok: false, error: done.error }, done.status);
     await logAdmin(`project.${b.action}`, { id: b.id, changed: done.changed, blocked: done.blocked.length });

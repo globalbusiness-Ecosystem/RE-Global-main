@@ -4,9 +4,10 @@ import { adminDb } from '@/lib/firebase-admin';
 import { BUYER_RECORDS, hasBuyerRecords } from '@/lib/listing-records-server';
 import { hidePatch } from '@/lib/partner-listing';
 import {
-  buildUnitListing, isShortCode, parseProjectInput, readUnitsCsv, unitIdOf, unitProtection, unitPublishBlockers,
+  buildUnitListing, isShortCode, keptFromUnit, parseProjectInput, readUnitsCsv, refreshUnit, unitIdOf, unitProtection, unitPublishBlockers,
   type FileError, type Project, type RowResult, type Unit, type UnitState,
 } from '@/lib/project-units';
+import { floorsOf, levelsOf, normalizeFloor, type Tally } from '@/lib/project-structure';
 
 type Doc = Record<string, any>;
 type Fail = { ok: false; status: number; error: string };
@@ -33,6 +34,20 @@ async function ownerActive(owner: string, tx?: Transaction): Promise<boolean> {
   return s.exists && (s.data() as Doc).status === 'approved';
 }
 
+const floorCodeOf = (unit: Doc): string => unit.floorCode ?? normalizeFloor(String(unit.floor ?? 0));
+
+/** How many units exist in each building, floor and type, and the highest number used there. */
+function tallyOf(units: Doc[]): Tally[] {
+  const out = new Map<string, Tally>();
+  for (const u of units) {
+    const t: Tally = { building: u.building ?? '', floor: floorCodeOf(u), type: u.unitType, n: 0, last: 0 };
+    const key = `${t.building}|${t.floor}|${t.type}`;
+    const cur = out.get(key) ?? t;
+    out.set(key, { ...cur, n: cur.n + 1, last: Math.max(cur.last, Number(u.unitNumber) || 0) });
+  }
+  return [...out.values()];
+}
+
 export async function listProjects() {
   const [p, u] = await Promise.all([projects().limit(200).get(), properties().where('projectId', '!=', null).get()]);
   const units = u.docs.map((d: any) => d.data() as Doc);
@@ -41,8 +56,13 @@ export async function listProjects() {
     const mine = units.filter((n: Doc) => n.projectId === d.id);
     return {
       id: d.id, shortCode: x.shortCode, name: x.name, country: x.country, city: x.city ?? '', address: x.address ?? '', floors: x.floors, basements: x.basements ?? 0,
-      description: x.description ?? '', images: x.images ?? [], owner: x.owner, status: x.status,
+      mezzanine: x.mezzanine === true, customFloors: x.customFloors ?? [], buildings: x.buildings ?? [], capacity: x.capacity ?? [],
+      description: x.description ?? '', translations: x.translations ?? {}, images: x.images ?? [], lat: x.lat ?? null, lng: x.lng ?? null,
+      videoUrl: x.videoUrl ?? '', vrUrl: x.vrUrl ?? '', brochureUrl: x.brochureUrl ?? '', contractUrl: x.contractUrl ?? '', customUrl: x.customUrl ?? '',
+      amenities: x.amenities ?? {}, shariah: x.shariah === true, featured: x.featured === true, progress: x.progress ?? 0, stay: x.stay ?? {}, installments: x.installments ?? [],
+      owner: x.owner, status: x.status,
       units: mine.length, visible: mine.filter((n: Doc) => n.hidden !== true).length, sold: mine.filter((n: Doc) => n.status === 'sold').length,
+      tally: tallyOf(mine),
     };
   });
 }
@@ -74,11 +94,21 @@ export async function createProject(body: unknown): Promise<{ ok: true; id: stri
   });
 }
 
-/** Edits the project itself. The short code and the owner never change. Units take the new details at their next import. */
+/**
+ * Edits the project itself. The short code and the owner never change, and a building or floor that has units cannot be removed.
+ * Units take the new details at their next import, or with "update units".
+ */
 export async function editProject(id: string, body: unknown): Promise<{ ok: true } | Fail> {
   const parsed = parseProjectInput(body);
   if (!parsed.ok) return fail(400, parsed.error);
   if (!(await getProject(id))) return fail(404, 'Not found');
+  const units = await properties().where('projectId', '==', id).get();
+  const stranded = units.docs.some((d: any) => {
+    const u = d.data() as Doc;
+    const levels = levelsOf(parsed.fields, u.building ?? '');
+    return !levels || !floorsOf(levels).some((f) => f.code === floorCodeOf(u));
+  });
+  if (stranded) return fail(409, 'in_use');
   await projects().doc(id).update({ ...parsed.fields, updatedAt: Timestamp.now() });
   return { ok: true };
 }
@@ -111,6 +141,28 @@ export async function setProjectVisible(id: string, visible: boolean): Promise<{
   return { ok: true, changed, blocked };
 }
 
+/** Gives every unit the project's current texts, media and features. A unit that is sold, reserved or rented stays as it is. Safe to repeat. */
+export async function syncUnits(id: string): Promise<{ ok: true; changed: number; skipped: number } | Fail> {
+  const project = await getProject(id);
+  if (!project) return fail(404, 'Not found');
+  const units = await properties().where('projectId', '==', id).get();
+  let changed = 0, skipped = 0;
+  await inGroups(units.docs, async (d: any) => {
+    const done = await adminDb.runTransaction(async (tx: Transaction) => {
+      const ref = properties().doc(d.id);
+      const cur = (await tx.get(ref)).data() as Doc | undefined;
+      if (!cur || unitProtection(await unitState(tx, d.id, cur), Date.now())) return false;
+      const next = refreshUnit(project, id, cur);
+      if (!next) return false;
+      tx.set(ref, { ...next, updatedAt: Timestamp.now() });
+      return true;
+    });
+    if (done) changed++;
+    else skipped++;
+  });
+  return { ok: true, changed, skipped };
+}
+
 const hideForProject = () => ({ hidden: true, hiddenBy: 'project', updatedAt: Timestamp.now() });
 
 async function inGroups<T>(items: T[], run: (item: T) => Promise<void>, size = 10): Promise<void> {
@@ -137,7 +189,7 @@ export type ImportResult =
   | Fail;
 
 /** One unit, written in its own transaction. The document id carries the code, so a code can only ever be one unit. */
-async function writeUnit(project: Project, projectId: string, unit: Unit, opts: { write: boolean; hidden: boolean }): Promise<{ action: ImportRow['action']; error?: RowResult['errors'][number] }> {
+async function writeUnit(project: Project, projectId: string, unit: Unit, opts: { write: boolean; hidden: boolean; createOnly: boolean }): Promise<{ action: ImportRow['action']; error?: RowResult['errors'][number] }> {
   const id = unitIdOf(projectId, unit.unitCode);
   const ref = properties().doc(id);
   const built = buildUnitListing(project, projectId, unit);
@@ -146,6 +198,7 @@ async function writeUnit(project: Project, projectId: string, unit: Unit, opts: 
     const snap = await tx.get(ref);
     const prev = snap.exists ? (snap.data() as Doc) : null;
     if (prev) {
+      if (opts.createOnly) return { action: 'skip' as const, error: 'exists' as const };
       const why = unitProtection(await unitState(tx, id, prev), Date.now());
       if (why) return { action: 'skip' as const, error: why };
     }
@@ -160,10 +213,11 @@ async function writeUnit(project: Project, projectId: string, unit: Unit, opts: 
     const kept: Doc = { ...(prev ?? {}) };
     delete kept.payAmountPi;
     delete kept.totalShares;
+    for (const k of ['videoUrl', 'brochureUrl', 'unitSubtype', 'shariah']) delete kept[k];
     const visibility = show ? { hidden: false, hiddenBy: null } : { hidden: true, hiddenBy };
     tx.set(ref, {
       ...kept, ...built.doc,
-      ...(prev ? { featured: prev.featured === true, vrUrl: prev.vrUrl ?? '', contractUrl: prev.contractUrl ?? '' } : {}),
+      ...(prev ? keptFromUnit(prev, built.doc) : {}),
       ...visibility, createdAt: prev?.createdAt ?? now, updatedAt: now,
     });
     return { action };
@@ -171,14 +225,14 @@ async function writeUnit(project: Project, projectId: string, unit: Unit, opts: 
 }
 
 /** Without `confirm` this is the dry run: it reads and reports, and writes nothing. With it, the file is checked again from the start. */
-export async function importUnits(projectId: string, csv: string, opts: { confirm: boolean; hidden: boolean }): Promise<ImportResult> {
+export async function importUnits(projectId: string, csv: string, opts: { confirm: boolean; hidden: boolean; createOnly?: boolean }): Promise<ImportResult> {
   const project = await getProject(projectId);
   if (!project) return fail(404, 'Not found');
   const read = readUnitsCsv(csv, project);
   if (!read.ok) return fail(400, read.error satisfies FileError);
   const rows: ImportRow[] = read.rows.map((x) => ({ ...x, action: 'skip' }));
   await inGroups(rows.filter((x) => x.unit), async (row) => {
-    const done = await writeUnit(project, projectId, row.unit!, { write: opts.confirm, hidden: opts.hidden });
+    const done = await writeUnit(project, projectId, row.unit!, { write: opts.confirm, hidden: opts.hidden, createOnly: opts.createOnly === true });
     row.action = done.action;
     if (done.error) row.errors = [done.error];
   });

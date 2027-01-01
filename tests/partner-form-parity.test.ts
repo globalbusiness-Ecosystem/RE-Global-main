@@ -68,7 +68,7 @@ describe('the partner form has the admin form’s fields', () => {
   it('reads the details, features, links and position', () => {
     const v = parsed(full);
     expect(v).toMatchObject({ address: '12 Corniche St', area: 185.5, bedrooms: 3, bathrooms: 2, condition: 'under_construction', shariah: true, lat: 30.05, lng: 31.23 });
-    expect(v.amenities).toEqual({ pool: true, gym: true, parking: false, security: false });
+    expect(v.amenities).toEqual({ pool: true, gym: true, parking: false, security: false, ac: false, elevator: false });
   });
   it('keeps them all optional', () => {
     expect(parsed()).toMatchObject({ area: 0, condition: 'available', tourUrl: '', lat: null, stay: {} });

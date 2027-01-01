@@ -93,6 +93,7 @@ const EXTRA: [string, string, string][] = [
   ['project.publish', 'نشر مشروع وحدات', 'Unit project published'],
   ['project.unpublish', 'إخفاء مشروع وحدات', 'Unit project hidden'],
   ['project.import', 'استيراد وحدات', 'Units imported'],
+  ['project.sync', 'تحديث بيانات وحدات المشروع', 'Project units updated'],
 ];
 for (const [k, ar, en] of EXTRA) { AUDIT_LABELS[k] ??= ar; AUDIT_LABELS_EN[k] ??= en; }
 

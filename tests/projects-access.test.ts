@@ -4,7 +4,7 @@ import { STAFF_ROLES, can, groupOf } from '@/lib/admin-roles';
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/admin-guard', () => ({ isAdminRequest: async () => false }));
 const touched = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/projects-server', () => ({ createProject: touched, editProject: touched, listProjects: touched, setProjectVisible: touched, importUnits: touched }));
+vi.mock('@/lib/projects-server', () => ({ createProject: touched, editProject: touched, listProjects: touched, setProjectVisible: touched, importUnits: touched, syncUnits: touched }));
 vi.mock('@/lib/admin-audit', () => ({ logAdmin: touched }));
 
 import * as projects from '@/app/api/admin/projects/route';

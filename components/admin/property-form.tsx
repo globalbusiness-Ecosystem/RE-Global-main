@@ -8,6 +8,7 @@ import { PROPS, TYPE_NAMES, typeLabel } from '@/lib/admin-panels-i18n';
 import { osmLink } from '@/lib/geocode';
 import PropertyOwnerPanel from './property-owner-panel';
 import { hasValidCoords } from '@/lib/map-focus';
+import { AMENITY_KEYS } from '@/lib/partner-projects';
 
 type Key = keyof typeof PROPS;
 const TR_LANGS: { code: string; label: Key }[] = [
@@ -16,7 +17,6 @@ const TR_LANGS: { code: string; label: Key }[] = [
 ];
 const PROPERTY_TYPES = ['apartment', 'villa', 'penthouse', 'commercial'];
 const STATUSES = ['available', 'sold', 'under_construction'];
-const AMENITIES = ['pool', 'gym', 'parking', 'security'];
 
 import { COUNTRIES } from '@/lib/legal-profiles';
 const COUNTRY_CODES = ['', ...Object.keys(COUNTRIES)];
@@ -32,7 +32,7 @@ function blank() {
     customUrl: '', installments: [] as Plan[],
     vrUrl: '', contractUrl: '', tokenized: false, featured: false, hidden: false, shariah: false,
     checkInTime: '', checkOutTime: '', maxGuests: '', minNights: '', maxNights: '',
-    amenities: { pool: false, gym: false, parking: false, security: false } as Record<string, boolean>,
+    amenities: Object.fromEntries(AMENITY_KEYS.map((k) => [k, false])) as Record<string, boolean>,
   };
 }
 
@@ -313,7 +313,7 @@ export default function PropertyForm({ initial, onSaved, onCancel, submit }: { i
       </div>
 
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground">
-        {AMENITIES.map((k) => (
+        {AMENITY_KEYS.map((k) => (
           <label key={k} className="flex items-center gap-1.5">
             <input type="checkbox" checked={!!form.amenities[k]} onChange={(e) => set({ amenities: { ...form.amenities, [k]: e.target.checked } })} />{t(`am_${k}` as Key)}
           </label>

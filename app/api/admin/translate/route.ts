@@ -27,7 +27,8 @@ export async function POST(req: NextRequest) {
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'Translation is not configured' }, { status: 500 });
 
   try {
-    return NextResponse.json({ translations: await translateListing(src, TARGETS) });
+    // `all` adds English, for text that may have been typed in another language.
+    return NextResponse.json({ translations: await translateListing(src, b?.all === true ? ['en', ...TARGETS] : TARGETS) });
   } catch (err) {
     console.error('[admin/translate] error:', err);
     return NextResponse.json({ error: 'Translation failed' }, { status: 502 });

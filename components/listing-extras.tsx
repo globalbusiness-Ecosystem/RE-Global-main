@@ -1,5 +1,7 @@
 'use client';
 import { useState } from 'react';
+import { AirVent, ArrowUpDown, BadgeCheck, Dumbbell, ShieldCheck, SquareParking, Waves, Bath } from 'lucide-react';
+import { AMENITY_KEYS } from '@/lib/partner-projects';
 import { ex } from '@/lib/listing-extras-labels';
 import { embedUrl, parseVideoUrl } from '@/lib/video-embed';
 
@@ -8,15 +10,16 @@ export type ListingExtraFacts = {
   customUrl?: string; installments?: { label: string; downPct: number; months: number; extraPct: number }[];
 };
 
-const chip = 'rounded-full border border-accent/30 px-3 py-1 text-xs';
+const chip = 'inline-flex items-center gap-1 rounded-full border border-accent/30 px-3 py-1 text-xs';
+const AMENITY_ICONS = { pool: Waves, gym: Dumbbell, parking: SquareParking, security: ShieldCheck, ac: AirVent, elevator: ArrowUpDown };
 
 // What a listing has beyond its price and main photo. Used by every detail window, for admin and partner listings alike.
 export function ListingExtras({ info, language, showBaths = false, showPhotos = true, showPlans = true }: { info: ListingExtraFacts; language: string; showBaths?: boolean; showPhotos?: boolean; showPlans?: boolean }) {
   const [shot, setShot] = useState('');
   const photos = showPhotos ? (info.images ?? []).filter((u) => u && u !== info.image) : [];
-  const features = (['pool', 'gym', 'parking', 'security'] as const).filter((k) => info.amenities?.[k]).map((k) => ex(`am_${k}`, language));
-  if (info.shariah) features.push(ex('shariah', language));
-  if (showBaths && info.bathrooms) features.push(ex('baths', language).replace('{n}', String(info.bathrooms)));
+  const features = AMENITY_KEYS.filter((k) => info.amenities?.[k]).map((k) => ({ Icon: AMENITY_ICONS[k], text: ex(`am_${k}`, language) }));
+  if (info.shariah) features.push({ Icon: BadgeCheck, text: ex('shariah', language) });
+  if (showBaths && info.bathrooms) features.push({ Icon: Bath, text: ex('baths', language).replace('{n}', String(info.bathrooms)) });
   const video = parseVideoUrl(info.videoUrl);
   const brochure = /^https:\/\//.test(info.brochureUrl ?? '') ? info.brochureUrl : '';
   const website = /^https:\/\//.test(info.customUrl ?? '') ? info.customUrl : '';
@@ -41,7 +44,7 @@ export function ListingExtras({ info, language, showBaths = false, showPhotos = 
       {features.length > 0 && (
         <div>
           <p className="mb-1 text-xs font-semibold text-accent">{ex('features', language)}</p>
-          <div className="flex flex-wrap gap-2">{features.map((x) => <span key={x} className={chip}>{x}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{features.map(({ Icon, text }) => <span key={text} className={chip}><Icon aria-hidden className="h-3.5 w-3.5" />{text}</span>)}</div>
         </div>
       )}
       {plans.length > 0 && (
