@@ -9,6 +9,7 @@ import { sendEmail, emailConfigured } from '@/lib/send-email';
 import { siteUrl } from '@/lib/site-url';
 import { sendGuestReminders } from '@/lib/guest-reminders-server';
 import { syncCardContracts } from '@/lib/chain-sync';
+import { runReconciliation } from '@/lib/reconciliation-server';
 import { activityReport } from '@/lib/admin-report-store';
 import { buildAdminReportHtml } from '@/lib/admin-report';
 
@@ -32,6 +33,12 @@ export async function GET(req: NextRequest) {
     if (r.anchored || r.recorded || r.failed || r.created) console.log(`[cron/chain-sync] created ${r.created}, anchored ${r.anchored}, recorded ${r.recorded}, failed ${r.failed} ${r.errors.join(',')}`);
   } catch (err) {
     console.error('[cron/chain-sync] error:', err);
+  }
+  // Sent transactions and tied deals against the network, so the summary below carries what differs. Never blocks it.
+  try {
+    await runReconciliation();
+  } catch (err) {
+    console.error('[cron/reconciliation] error:', err);
   }
   const to = digestRecipient();
   if (!to || !emailConfigured()) return NextResponse.json({ ok: true, sent: false, reason: 'no-recipient' }, { headers: { 'Cache-Control': 'no-store' } });

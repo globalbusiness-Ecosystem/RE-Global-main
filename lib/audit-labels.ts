@@ -58,6 +58,7 @@ const EXTRA: [string, string, string][] = [
   ['ttl.extend', 'تمديد صلاحية تخزين عقد من محفظة', 'Contract storage lifetime extended from a wallet'],
   ['trustline.send', 'إرسال طلب trustline من محفظة', 'Trustline request sent from a wallet'],
   ['txsubmit.send', 'إرسال معاملة موقّعة للشبكة', 'Signed transaction sent'],
+  ['reconciliation.run', 'تشغيل المطابقة مع الشبكة', 'Comparison with the network run'],
   ['deployedcontracts.add', 'تسجيل عقد جديد', 'Contract registered'],
   ['deployedcontracts.arbiters', 'تحديث محكّمي عقد', 'Contract arbiters updated'],
   ['deployedcontracts.hash', 'تحديث بصمة عقد', 'Contract hash updated'],

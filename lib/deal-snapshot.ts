@@ -47,11 +47,11 @@ export function snapshotOfEntry(data: xdr.LedgerEntryData): Snapshot | null {
   } catch { return null; }
 }
 
-export type Finding = 'unreachable' | 'unreadable' | 'not_on_chain' | 'no_ref' | 'ref_other' | 'overdue_funded' | 'never_funded' | 'dispute_aging' | 'dispute_expirable';
+export type Finding = 'unreachable' | 'unreadable' | 'not_on_chain' | 'no_ref' | 'ref_other' | 'overdue_funded' | 'never_funded' | 'refunded_but_completed' | 'split_but_completed' | 'dispute_aging' | 'dispute_expirable';
 export type Severity = 'bad' | 'warn' | 'info';
 export const FINDINGS: Record<Finding, Severity> = {
   not_on_chain: 'bad', no_ref: 'bad', ref_other: 'bad', unreadable: 'bad',
-  overdue_funded: 'warn', dispute_aging: 'warn', dispute_expirable: 'warn',
+  overdue_funded: 'warn', dispute_aging: 'warn', dispute_expirable: 'warn', refunded_but_completed: 'warn', split_but_completed: 'warn',
   never_funded: 'info', unreachable: 'info',
 };
 
@@ -83,6 +83,14 @@ export function chainFindings(read: 'found' | 'not_found' | 'unreachable', snap:
     if (age >= DISPUTE_EXPIRY_DAYS) out.push('dispute_expirable'); else if (age >= DISPUTE_WARN_DAYS) out.push('dispute_aging');
   }
   return out;
+}
+
+/** Money that went back on the chain while our record still says the sale stands. A fact for a person to act on: no record is changed by it. */
+export function recordFindings(snap: Snapshot | null, platformStatus: string): Finding[] {
+  if (!snap || platformStatus !== 'completed') return [];
+  if (snap.state === 'Refunded') return ['refunded_but_completed'];
+  // A decided or expired dispute may have returned part of the money to the buyer.
+  return snap.state === 'Resolved' || snap.state === 'Expired' ? ['split_but_completed'] : [];
 }
 
 export const worst = (f: readonly Finding[]): Severity | null => (f.some((x) => FINDINGS[x] === 'bad') ? 'bad' : f.some((x) => FINDINGS[x] === 'warn') ? 'warn' : f.length ? 'info' : null);

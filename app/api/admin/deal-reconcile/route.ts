@@ -2,7 +2,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminRequest } from '@/lib/admin-guard';
 import { isPlatformId } from '@/lib/onchain-link';
-import { chainFindings, dbFindings, orphanRefs } from '@/lib/deal-snapshot';
+import { chainFindings, dbFindings, orphanRefs, recordFindings } from '@/lib/deal-snapshot';
 import { loadTies, readDeal } from '@/lib/deal-reconcile-server';
 import { isOpenState, walletsToCheck } from '@/lib/deal-wallets';
 import { readAssetOf } from '@/lib/token-asset-server';
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     if (!t) return bad('This contract is not tied to a deal', 404);
     const ref = refs.find((r) => r.contractId === t.contractId && r.dealId === t.dealId);
     const c = await readDeal(t.contractId, t.dealId);
-    const findings = [...dbFindings(t, ref), ...chainFindings(c.read, c.snapshot, Math.floor(Date.now() / 1000))];
+    const findings = [...dbFindings(t, ref), ...chainFindings(c.read, c.snapshot, Math.floor(Date.now() / 1000)), ...recordFindings(c.snapshot, t.status)];
     const s = c.snapshot;
     const snapshot = s ? { state: s.state, price: s.price.toString(), deadline: s.deadline, disputedAt: s.disputedAt, payees: s.payees, feeBps: s.feeBps, milestones: s.milestones.map((m) => ({ amount: m.amount.toString(), state: m.state })) } : null;
     // Can every wallet this deal pays receive its token? A wallet without a trustline would break every split to it. Read only.
