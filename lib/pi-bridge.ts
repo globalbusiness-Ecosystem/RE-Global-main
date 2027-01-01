@@ -39,6 +39,33 @@ const toHost = (msg: Msg) => {
 let seq = 0;
 const nextId = () => `b${Date.now().toString(36)}${(seq++).toString(36)}`;
 
+// TEMPORARY diagnostic (Phase 451): when this site is framed but the host page never answers, show on the screen who the parent is,
+// so the exact host origin can be pinned. Remove once the bridge works. It only reads the page's own context and sends a harmless hello.
+function showBridgeDiagnostic() {
+  try {
+    if (typeof document === 'undefined' || !document.body) return;
+    const strays: string[] = [];
+    const raw = (ev: MessageEvent) => {
+      const d = ev.data as Msg | null;
+      if (d && typeof d === 'object' && d[BRIDGE_TAG] === 1) strays.push(`${ev.origin}${ev.source === window.parent ? '(parent)' : ''}`);
+    };
+    window.addEventListener('message', raw);
+    try { window.parent.postMessage({ t: 'hello', [BRIDGE_TAG]: 1 }, '*'); } catch { /* no parent */ }
+    setTimeout(() => {
+      window.removeEventListener('message', raw);
+      const anc = (window.location as unknown as { ancestorOrigins?: ArrayLike<string> }).ancestorOrigins;
+      const list = anc ? Array.from(anc).join(' , ') : 'n/a';
+      let ref = ''; try { ref = document.referrer; } catch { /* blocked */ }
+      const el = document.createElement('div');
+      el.setAttribute('dir', 'ltr');
+      el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:70px;z-index:2147483647;background:#400;color:#fff;font:11px/1.4 monospace;padding:8px;border-radius:8px;word-break:break-all';
+      el.textContent = `bridge: host did not answer | expected: ${PI_HOST_ORIGINS.join(',')} | ancestors: ${list} | referrer: ${ref || 'none'} | Pi: ${typeof (window as unknown as { Pi?: unknown }).Pi} | replies: ${strays.join(',') || 'none'} (tap to close)`;
+      el.onclick = () => el.remove();
+      document.body.appendChild(el);
+    }, 1500);
+  } catch { /* diagnostic only */ }
+}
+
 let handshake: Promise<boolean> | null = null;
 let failedAt = 0;
 let active = false;
@@ -53,7 +80,7 @@ export function ensureBridge(): Promise<boolean> {
     const finish = (ok: boolean) => {
       if (done) return;
       done = true; clearInterval(iv); clearTimeout(timer); window.removeEventListener('message', on);
-      active = ok; if (!ok) failedAt = Date.now();
+      active = ok; if (!ok) { failedAt = Date.now(); showBridgeDiagnostic(); }
       resolve(ok);
     };
     const on = (ev: MessageEvent) => { const d = fromHost(ev); if (d && d.t === 'hello-ack') finish(true); };
