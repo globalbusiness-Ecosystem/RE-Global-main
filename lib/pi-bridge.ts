@@ -5,7 +5,8 @@
 // Safety: messages are accepted only from the exact host origin AND from the parent window, and are sent only to that origin.
 // The server still approves, checks and completes every payment itself; the host only relays what the Pi sheet reports.
 
-export const PI_HOST_ORIGINS = ['https://reglobalrealesta2370.pinet.com'] as const;
+// The registered app page (pinet.com) runs the App Studio build inside Pi's shell; that build is served from this exact preview origin.
+export const PI_HOST_ORIGINS = ['https://reglobalrealesta2370.pinet.com', 'https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net'] as const;
 export const BRIDGE_TAG = 're-pi-bridge';
 
 export type BridgeUser = { uid: string; username: string };

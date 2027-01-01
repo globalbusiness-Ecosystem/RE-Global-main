@@ -54,7 +54,7 @@ const nextConfig = {
             // Allows Pi's sandbox/browser to embed the app; blocks everyone else.
             key: 'Content-Security-Policy',
             value:
-              "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://sandbox.minepi.com https://*.minepi.com https://*.pinet.com https://minepi.com https://pinet.com",
+              "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://sandbox.minepi.com https://*.minepi.com https://*.pinet.com https://minepi.com https://pinet.com https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net",
           },
           // Always HTTPS, even for first-time visitors on a downgraded link.
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },

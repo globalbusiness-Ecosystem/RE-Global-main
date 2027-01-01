@@ -163,7 +163,7 @@ describe('pi bridge, platform side', () => {
     await vi.advanceTimersByTimeAsync(2600);
     expect(await p).toBe(false);
     expect(b.bridgeActive()).toBe(false);
-    expect(w.sent.every((s) => s.origin === HOST)).toBe(true);
+    expect(w.sent.every((s) => s.origin === HOST || s.origin === 'https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net')).toBe(true);
   });
 
   it('only trusts the exact host address', async () => {
@@ -186,5 +186,6 @@ describe('wiring', () => {
   it('the site may be framed by the pinet.com host', () => {
     expect(read('next.config.mjs')).toContain('frame-ancestors');
     expect(read('next.config.mjs')).toContain('https://*.pinet.com');
+    expect(read('next.config.mjs')).toContain('https://demo-kzmgd916k4lpqcdfeet2.vusercontent.net');
   });
 });
