@@ -201,3 +201,9 @@ describe('pi host script loaded twice', () => {
     expect(listeners).toBe(1);
   });
 });
+
+describe('bridge diagnostic', () => {
+  it('stays hidden unless it is asked for in the address', () => {
+    expect(readFileSync('lib/pi-bridge.ts', 'utf8')).toContain("get('bridgedebug') !== '1') return;");
+  });
+});

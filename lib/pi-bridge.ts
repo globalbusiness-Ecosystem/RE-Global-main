@@ -56,9 +56,11 @@ const nextId = () => `b${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 // TEMPORARY diagnostic (Phase 451): when this site is framed but the host page never answers, show on the screen who the parent is,
 // so the exact host origin can be pinned. Remove once the bridge works. It only reads the page's own context and sends a harmless hello.
+// Shown only when asked for with ?bridgedebug=1: other frames (Pi's own shell) have no host, and visitors must not see it.
 function showBridgeDiagnostic() {
   try {
     if (typeof document === 'undefined' || !document.body) return;
+    if (new URLSearchParams(window.location.search).get('bridgedebug') !== '1') return;
     const strays: string[] = [];
     const raw = (ev: MessageEvent) => {
       const d = ev.data as Msg | null;
