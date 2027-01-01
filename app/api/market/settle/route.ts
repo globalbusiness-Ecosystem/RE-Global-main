@@ -6,6 +6,7 @@ import { kycBlock } from '@/lib/kyc-gate';
 import { isValidPaymentId, isValidTxid } from '@/lib/contract-guard';
 import { validateResalePayment, type ResalePayment } from '@/lib/market-rules';
 import { listingAmount, settleResale } from '@/lib/share-market';
+import { markIntent } from '@/lib/payment-intent';
 import { signResaleContract } from '@/lib/resale-contract';
 
 export const dynamic = 'force-dynamic';
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
       const c = await signResaleContract({ paymentId, txid, listingId, buyerName: user.username, amount: expected });
       contractId = c?.contractId ?? null;
     }
+    if (r.status !== 'confirmed' || contractId) await markIntent(paymentId, 'recorded').catch(() => undefined);
     return NextResponse.json({ ok: true, status: r.status, contractId }, { headers: NO_STORE });
   } catch (err) {
     console.error('[market/settle] error:', err);

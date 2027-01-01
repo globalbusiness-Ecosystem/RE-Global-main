@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
         await releaseListing(ctx.payment.metadata?.listingId, ctx.paymentId).catch(() => undefined);
         return NextResponse.json({ error: 'Unexpected payment amount' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
       }
+      await saveIntent(ctx.paymentId, ctx.user, { listingId: String(ctx.payment.metadata?.listingId), amount: r.total });
     } catch {
       return NextResponse.json({ error: 'Could not reserve the listing, try again' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
@@ -56,7 +57,7 @@ export async function POST(req: NextRequest) {
   }
   // The price approved here is the one the purchase is recorded against, whatever the listing says later.
   try {
-    await saveIntent(ctx.paymentId, String(ctx.payment.metadata?.propertyId ?? ''), quote);
+    await saveIntent(ctx.paymentId, ctx.user, { propertyId: String(ctx.payment.metadata?.propertyId ?? ''), quote });
   } catch {
     return NextResponse.json({ error: 'Could not record the price, try again' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }

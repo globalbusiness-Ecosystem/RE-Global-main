@@ -70,7 +70,7 @@ describe('public contract text', () => {
 
 describe('wiring', () => {
   it('both contract creators save the private record in the same transaction as the contract', () => {
-    for (const f of ['lib/card-contract.ts', 'app/api/contracts/sign/route.ts']) {
+    for (const f of ['lib/card-contract.ts', 'lib/purchase-record.ts']) {
       const t = src(f);
       expect(t).toContain('identityFor(');
       expect(t).toMatch(/tx\.set\(privateRef\(/);
@@ -84,7 +84,7 @@ describe('wiring', () => {
     expect(src('lib/contract-private-store.ts')).toContain("status !== 'approved'");
   });
   it('the public contract documents and responses never receive the private fields', () => {
-    for (const f of ['lib/card-contract.ts', 'app/api/contracts/sign/route.ts']) {
+    for (const f of ['lib/card-contract.ts', 'lib/purchase-record.ts']) {
       const t = src(f);
       expect(t).not.toMatch(/idNumber|legalName:/);
     }

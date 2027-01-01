@@ -43,6 +43,19 @@ export const PAYMENTS = {
   more: { ar: 'عرض المزيد ({n})', en: 'Show more ({n})' },
 } as const satisfies Record<string, Bi>;
 
+export const RECOVERY = {
+  title: { ar: '🔁 دفعات لم تُسجَّل ({n})', en: '🔁 Payments not recorded yet ({n})' },
+  intro: { ar: 'دفعات اعتمدها الخادم ولم يُسجَّل ما اشتُري بها. «تحقق الآن» يسأل Pi ويسجلها إن كان المال وصل. لا يخصم ولا يرد أي مبلغ.', en: 'Payments the server approved whose purchase is not on record. “Check now” asks Pi and records it if the money arrived. It charges and refunds nothing.' },
+  check: { ar: 'تحقق الآن', en: 'Check now' },
+  st_open: { ar: 'في الانتظار', en: 'Waiting' },
+  st_attention: { ar: 'تحتاج مراجعتك', en: 'Needs you' },
+  r_recorded: { ar: 'سُجِّلت.', en: 'Recorded.' },
+  r_waiting: { ar: 'لم يصل المال بعد.', en: 'The money has not arrived yet.' },
+  r_closed: { ar: 'أُغلقت: لم يُدفع شيء.', en: 'Closed: nothing was paid.' },
+  r_attention: { ar: 'تحتاج مراجعة يدوية.', en: 'It needs a manual review.' },
+  r_unreachable: { ar: 'تعذّر الوصول إلى Pi، حاول لاحقاً.', en: 'Pi could not be reached, try later.' },
+} as const;
+
 export const PAYOUTS = {
   confirmPaid: { ar: 'تأكد إنك حوّلت المبلغ للمستخدم قبل ما تعلّمه مدفوع.', en: 'Make sure you have sent the amount to the user before marking it paid.' },
   notePrompt: { ar: 'رقم عملية التحويل أو ملاحظة (اختياري):', en: 'Transfer reference or a note (optional):' },

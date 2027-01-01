@@ -62,6 +62,7 @@ const PATHS: Record<string, Entry> = {
   'passkeys/register': ['تسجيل مفتاح مرور', 'Passkey registration', 'critical'],
   passkeys: ['مفاتيح المرور', 'Passkeys', 'critical'],
   payouts: ['المدفوعات', 'Payouts', 'critical'],
+  'payment-recovery': ['استرجاع الدفعات', 'Payment recovery', 'critical'],
   'platform-mode': ['وضع المنصة', 'Platform mode', 'critical'],
   pricing: ['سعر Pi', 'Pi price', 'critical'],
   properties: ['العقارات', 'Properties', 'important'],
