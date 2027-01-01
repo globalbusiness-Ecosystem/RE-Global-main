@@ -149,6 +149,7 @@ export function UnifiedPaymentButton({
 
                 // The server verifies the payment with Pi, signs the contract and records it.
                 // Retry on transient failures; stop on definite rejections (4xx).
+                let recorded = false;
                 for (let attempt = 1; attempt <= 3; attempt++) {
                   try {
                     const signRes = await fetch(transactionType === 'resale' ? '/api/market/settle' : '/api/contracts/sign', {
@@ -161,6 +162,7 @@ export function UnifiedPaymentButton({
                     });
                     if (signRes.ok) {
                       console.log('[RE] Contract signed and recorded ✅');
+                      recorded = true;
                       break;
                     }
                     console.error('[RE] Contract signing request failed:', signRes.status);
@@ -171,7 +173,8 @@ export function UnifiedPaymentButton({
                   await new Promise((r) => setTimeout(r, 1500 * attempt));
                 }
 
-                resolve({ paymentId, txid, status: 'completed' });
+                // Success is shown only for a purchase the server recorded.
+                resolve({ paymentId, txid, status: recorded ? 'completed' : 'unrecorded' });
               } catch (e) {
                 console.error('[RE] Completion failed:', e);
                 reject(e);
@@ -215,6 +218,10 @@ export function UnifiedPaymentButton({
       });
 
       console.log('[v0] Payment result:', paymentResult);
+      if (paymentResult.status === 'unrecorded') {
+        setPaymentState({ status: 'error', message: `${pay('notRecorded', language)} ${paymentResult.paymentId}` });
+        return;
+      }
 
       // Format success message based on transaction type
       let successMessage = pay('paidOk', language, paymentAmount);

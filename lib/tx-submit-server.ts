@@ -13,7 +13,8 @@ export async function sendSigned(xdrText: string, rpcUrl: string = NETWORKS['pi-
   if (!(tx instanceof Transaction)) return null;
   try {
     const r = await new rpc.Server(rpcUrl).sendTransaction(tx);
-    const status = (['PENDING', 'ERROR', 'TRY_AGAIN_LATER'].includes(r.status) ? r.status : 'ERROR') as TxStatus;
+    // DUPLICATE: the network already has this very transaction, so it is waiting (or done), not refused.
+    const status: TxStatus = r.status === 'ERROR' || r.status === 'TRY_AGAIN_LATER' ? r.status : 'PENDING';
     let error = '';
     if (r.status === 'ERROR') { try { error = String(r.errorResult?.result().switch().name ?? 'error'); } catch { error = 'error'; } }
     return { status, hash: r.hash, error };

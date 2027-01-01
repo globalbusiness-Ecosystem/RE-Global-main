@@ -18,9 +18,15 @@ describe('deal contract v2 (Rust source guard)', () => {
     expect(rs).not.toMatch(/fn\s+upgrade/);
   });
   it('can send money only to the buyer, the payees and the fee address fixed in the deal', () => {
-    const transfers = rs.match(/\.transfer\(([^;]*);/g) ?? [];
-    expect(transfers.length).toBe(5);
-    for (const t of transfers) expect(t).toMatch(/&p\.addr|&d\.payees\.get\(d\.remainder\)\.unwrap\(\)\.addr|&d\.fee_to|&d\.buyer|d\.buyer, env\.current_contract_address\(\)/);
+    // money goes out through `send` (to a payee, the fee address or the buyer) or through `claim` (to the one it was owed to); `fund` is the way in
+    const sends = rs.match(/send\(env, &d\.token, [^;]*;/g) ?? [];
+    expect(sends.length).toBe(4);
+    for (const t of sends) expect(t).toMatch(/&p\.addr|&d\.payees\.get\(d\.remainder\)\.unwrap\(\)\.addr|&d\.fee_to|&d\.buyer/);
+    const transfers = rs.match(/\.(try_)?transfer\(([^;{]*)/g) ?? [];
+    expect(transfers.length).toBe(3);
+    expect(body('fund')).toContain('.transfer(&d.buyer, env.current_contract_address()');
+    expect(body('claim')).toContain('.transfer(&env.current_contract_address(), &who, &amount)');
+    expect(body('claim')).toContain('Key::Owed(token.clone(), who.clone())');
     // the arbiters decide only amounts: their functions never transfer by themselves
     for (const f of ['resolve', 'expire_dispute']) {
       expect(body(f), f).not.toContain('.transfer(');

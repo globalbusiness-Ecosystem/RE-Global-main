@@ -12,9 +12,9 @@ const [deal, shares] = CONTRACTS;
 // "name:who:changes" for every entry point, written out by hand. A new function, or a changed way of authorizing one, fails here until a person has looked at it.
 const DEAL = [
   '__constructor:deploy:w', 'create:caller:w', 'fund:caller:w', 'approve:caller:w', 'release:none:w', 'refund:caller:w', 'dispute:caller:w', 'resolve:quorum:w', 'expire_dispute:none:w',
-  'cancel:conditional:w', 'set_paused:quorum:w', 'set_token_paused:quorum:w', 'lower_caps:quorum:w', 'queue_token:quorum:w', 'cancel_token:quorum:w', 'apply_token:none:w',
+  'cancel:conditional:w', 'claim:none:w', 'set_paused:quorum:w', 'set_token_paused:quorum:w', 'lower_caps:quorum:w', 'queue_token:quorum:w', 'cancel_token:quorum:w', 'apply_token:none:w',
   'queue_arbiters:quorum:w', 'cancel_arbiters:quorum:w', 'apply_arbiters:none:w',
-  'get:none:r', 'count:none:r', 'locked:none:r', 'token_info:none:r', 'queued_token:none:r', 'arbiters:none:r', 'threshold:none:r', 'paused:none:r', 'queued:none:r',
+  'get:none:r', 'count:none:r', 'locked:none:r', 'owed:none:r', 'token_info:none:r', 'queued_token:none:r', 'arbiters:none:r', 'threshold:none:r', 'paused:none:r', 'queued:none:r',
 ];
 const SHARES = [
   '__constructor:deploy:w', 'name:none:r', 'symbol:none:r', 'decimals:none:r', 'total_supply:none:r', 'balance:none:r', 'params:none:r', 'transfer:caller:w', 'deposit_income:caller:w',
@@ -42,7 +42,7 @@ describe('who can call what', () => {
   });
   it('a state change that anyone can trigger waits for a condition the contract checks: the list is short and known', () => {
     const open = (c: { src: string }) => parseEntryPoints(c.src).filter((e) => e.writes && (e.auth === 'none' || e.auth === 'conditional')).map((e) => e.name);
-    expect(open(deal)).toEqual(['release', 'expire_dispute', 'cancel', 'apply_token', 'apply_arbiters']);
+    expect(open(deal)).toEqual(['release', 'expire_dispute', 'cancel', 'claim', 'apply_token', 'apply_arbiters']);
     expect(open(shares)).toEqual(['apply_arbiters']);
   });
   it('nothing in either contract can change the contract code', () => {

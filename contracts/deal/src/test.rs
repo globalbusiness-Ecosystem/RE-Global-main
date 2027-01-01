@@ -592,3 +592,79 @@ fn random_deals_conserve_money_to_the_last_unit() {
     let total: i128 = people.iter().map(|a| bal(&x, a)).sum();
     assert_eq!(total, MINT, "money in equals money out");
 }
+
+/// A token whose issuer can freeze an account, as a real Stellar asset can.
+fn revocable<'a>() -> Ctx<'a> {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(T0);
+    let arb = [Address::generate(&env), Address::generate(&env), Address::generate(&env)];
+    let c = DealContractClient::new(&env, &env.register(DealContract, (vec![&env, arb[0].clone(), arb[1].clone(), arb[2].clone()], 2u32)));
+    let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+    let tok = TokenClient::new(&env, &sac.address());
+    let buyer = Address::generate(&env);
+    StellarAssetClient::new(&env, &sac.address()).mint(&buyer, &MINT);
+    let p = core::array::from_fn(|_| Address::generate(&env));
+    let x = Ctx { env: env.clone(), c, tok, buyer, platform: Address::generate(&env), arb, p };
+    x.c.queue_token(&x.tok.address, &1_000_000_000, &10_000_000_000, &two(&x));
+    env.ledger().set_timestamp(T0 + TIMELOCK_SECS);
+    x.c.apply_token(&x.tok.address);
+    env.ledger().set_timestamp(T0);
+    x
+}
+fn freeze(x: &Ctx, a: &Address, frozen: bool) { StellarAssetClient::new(&x.env, &x.tok.address).set_authorized(a, &!frozen); }
+
+#[test]
+fn a_recipient_that_cannot_receive_does_not_block_the_others_and_claims_later() {
+    let x = revocable();
+    let id = funded(&x, make(&x, &[(0, 9000), (1, 1000)], 0, &[1_000_000], 100));
+    freeze(&x, &x.p[1], true);
+    freeze(&x, &x.platform, true);
+    pay(&x, id, 0);
+    assert_eq!(x.c.get(&id).state, State::Completed);
+    assert_eq!(bal(&x, &x.p[0]), 891_000);
+    assert_eq!((x.c.owed(&x.tok.address, &x.p[1]), x.c.owed(&x.tok.address, &x.platform)), (99_000, 10_000));
+    assert_eq!(bal(&x, &x.c.address), 109_000);
+    assert!(x.c.try_claim(&x.tok.address, &x.p[1]).is_err());
+    assert_eq!(x.c.owed(&x.tok.address, &x.p[1]), 99_000); // a failed claim loses nothing
+    freeze(&x, &x.p[1], false);
+    assert_eq!(x.c.claim(&x.tok.address, &x.p[1]), 99_000);
+    assert_eq!(bal(&x, &x.p[1]), 99_000);
+    assert_eq!(err(x.c.try_claim(&x.tok.address, &x.p[1])), Error::NothingOwed); // never twice
+    assert_eq!(err(x.c.try_claim(&x.tok.address, &x.p[0])), Error::NothingOwed);
+}
+
+#[test]
+fn a_dispute_can_always_end_even_when_one_side_cannot_receive() {
+    for expire in [false, true] {
+        let x = revocable();
+        let id = funded(&x, simple(&x, 1000, 0));
+        x.c.dispute(&id, &x.p[0]);
+        freeze(&x, &x.buyer, true);
+        if expire { bump(&x, DISPUTE_EXPIRY_SECS); x.c.expire_dispute(&id); } else { x.c.resolve(&id, &500, &two(&x)); }
+        assert_eq!((bal(&x, &x.p[0]), x.c.owed(&x.tok.address, &x.buyer)), (500, 500));
+        assert_eq!(x.c.locked(&x.tok.address), 0);
+    }
+}
+
+#[test]
+fn a_lower_cap_drops_a_raise_queued_before_it() {
+    let x = setup();
+    x.c.queue_token(&x.tok.address, &9_000_000_000, &90_000_000_000, &two(&x));
+    x.c.lower_caps(&x.tok.address, &1, &1, &two(&x));
+    bump(&x, TIMELOCK_SECS);
+    assert_eq!(err(x.c.try_apply_token(&x.tok.address)), Error::NothingQueued);
+    assert_eq!(x.c.token_info(&x.tok.address).unwrap().total, 1);
+}
+
+#[test]
+fn refund_and_dispute_need_the_signature_of_the_one_named() {
+    let x = setup();
+    let id = funded(&x, simple(&x, 1000, 0));
+    x.env.set_auths(&[]);
+    assert!(x.c.try_refund(&id, &x.p[0]).is_err());
+    assert!(x.c.try_dispute(&id, &x.buyer).is_err());
+    assert_eq!(x.c.get(&id).state, State::Funded);
+    assert_eq!(bal(&x, &x.c.address), 1000);
+}

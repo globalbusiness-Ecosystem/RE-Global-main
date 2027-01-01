@@ -48,6 +48,7 @@ pub enum Error {
     BadMilestones = 17,
     TokenNotAllowed = 18,
     OverCap = 19,
+    NothingOwed = 20,
 }
 
 #[contracttype]
@@ -140,6 +141,7 @@ enum Key {
     Token(Address),
     QToken(Address),
     Committed(Address),
+    Owed(Address, Address),
 }
 
 #[contract]
@@ -278,14 +280,31 @@ fn lead(d: &Deal) -> Address {
     d.payees.get(0).unwrap().addr
 }
 
+/// Sends `amount` of `token` to `to`. A recipient that cannot receive (no trustline, frozen by the issuer, account gone) must not
+/// block the others or keep the deal open: the amount is kept under their name and `claim` sends it to them, and only to them.
+fn send(env: &Env, token: &Address, to: &Address, amount: i128) -> Result<(), Error> {
+    let t = token::Client::new(env, token);
+    if matches!(t.try_transfer(&env.current_contract_address(), to, &amount), Ok(Ok(()))) {
+        return Ok(());
+    }
+    let k = Key::Owed(token.clone(), to.clone());
+    let v = owed_to(env, token, to).checked_add(amount).ok_or(Error::Overflow)?;
+    env.storage().persistent().set(&k, &v);
+    env.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_MAX);
+    emit(env, symbol_short!("owed"), (token.clone(), to.clone(), amount));
+    Ok(())
+}
+
+fn owed_to(env: &Env, token: &Address, who: &Address) -> i128 {
+    env.storage().persistent().get(&Key::Owed(token.clone(), who.clone())).unwrap_or(0)
+}
+
 /// Pays `amount` to the payees: the fee first, then one piece per payee. The remainder payee gets what the floors left,
 /// so fee + pieces == amount exactly. These are the only transfers to payees and to the fee address.
 fn pay_payees(env: &Env, d: &Deal, amount: i128) -> Result<(), Error> {
     if amount <= 0 {
         return Ok(());
     }
-    let t = token::Client::new(env, &d.token);
-    let me = env.current_contract_address();
     let fee = fee_of(amount, d.fee_bps)?;
     let net = amount - fee;
     let mut given: i128 = 0;
@@ -297,23 +316,24 @@ fn pay_payees(env: &Env, d: &Deal, amount: i128) -> Result<(), Error> {
         let piece = net.checked_mul(p.bps as i128).ok_or(Error::Overflow)? / 10_000;
         given += piece;
         if piece > 0 {
-            t.transfer(&me, &p.addr, &piece);
+            send(env, &d.token, &p.addr, piece)?;
         }
     }
     let rest = net - given;
     if rest > 0 {
-        t.transfer(&me, &d.payees.get(d.remainder).unwrap().addr, &rest);
+        send(env, &d.token, &d.payees.get(d.remainder).unwrap().addr, rest)?;
     }
     if fee > 0 {
-        t.transfer(&me, &d.fee_to, &fee);
+        send(env, &d.token, &d.fee_to, fee)?;
     }
     Ok(())
 }
 
-fn pay_buyer(env: &Env, d: &Deal, amount: i128) {
+fn pay_buyer(env: &Env, d: &Deal, amount: i128) -> Result<(), Error> {
     if amount > 0 {
-        token::Client::new(env, &d.token).transfer(&env.current_contract_address(), &d.buyer, &amount);
+        send(env, &d.token, &d.buyer, amount)?;
     }
+    Ok(())
 }
 
 /// Moves every open milestone to `to` and returns how much they held.
@@ -533,7 +553,7 @@ impl DealContract {
         close_if_done(&mut d);
         save(&env, id, &d);
         sub_committed(&env, &d.token, back)?;
-        pay_buyer(&env, &d, back);
+        pay_buyer(&env, &d, back)?;
         emit(&env, symbol_short!("refunded"), id);
         Ok(())
     }
@@ -575,7 +595,7 @@ impl DealContract {
         d.state = State::Resolved;
         save(&env, id, &d);
         sub_committed(&env, &d.token, frozen)?;
-        pay_buyer(&env, &d, buyer_part);
+        pay_buyer(&env, &d, buyer_part)?;
         pay_payees(&env, &d, frozen - buyer_part)?;
         emit(&env, symbol_short!("resolved"), id);
         Ok(())
@@ -597,7 +617,7 @@ impl DealContract {
         d.state = State::Expired;
         save(&env, id, &d);
         sub_committed(&env, &d.token, frozen)?;
-        pay_buyer(&env, &d, frozen - to_payees);
+        pay_buyer(&env, &d, frozen - to_payees)?;
         pay_payees(&env, &d, to_payees)?;
         emit(&env, symbol_short!("expired"), id);
         Ok(())
@@ -618,6 +638,18 @@ impl DealContract {
         sub_committed(&env, &d.token, price)?;
         emit(&env, symbol_short!("cancelled"), id);
         Ok(())
+    }
+
+    /// Sends `who` what a payout could not deliver to them. Anyone may call it; the money goes only to `who`. A pause never stops it.
+    pub fn claim(env: Env, token: Address, who: Address) -> Result<i128, Error> {
+        let amount = owed_to(&env, &token, &who);
+        if amount <= 0 {
+            return Err(Error::NothingOwed);
+        }
+        env.storage().persistent().remove(&Key::Owed(token.clone(), who.clone()));
+        token::Client::new(&env, &token).transfer(&env.current_contract_address(), &who, &amount);
+        emit(&env, symbol_short!("claimed"), (token, who, amount));
+        Ok(amount)
     }
 
     /// Stops new deals and new deposits only. Approve, release, refund, dispute, resolve, expire and cancel always work.
@@ -648,6 +680,8 @@ impl DealContract {
         info.per_deal = per_deal;
         info.total = total;
         set_token_info(&env, &token, &info);
+        // A raise queued before this lowering would undo it when applied: it is dropped and has to be queued again.
+        env.storage().persistent().remove(&Key::QToken(token.clone()));
         emit(&env, symbol_short!("cap"), token);
         Ok(())
     }
@@ -659,15 +693,17 @@ impl DealContract {
             return Err(Error::BadConfig);
         }
         let eta = env.ledger().timestamp() + TIMELOCK_SECS;
-        let k = Key::QToken(token);
+        let k = Key::QToken(token.clone());
         env.storage().persistent().set(&k, &PendingToken { per_deal, total, eta });
         env.storage().persistent().extend_ttl(&k, TTL_MIN, TTL_MAX);
+        emit(&env, symbol_short!("q_token"), (token, per_deal, total, eta));
         Ok(())
     }
 
     pub fn cancel_token(env: Env, token: Address, signers: Vec<Address>) -> Result<(), Error> {
         check_signers(&env, &signers)?;
-        env.storage().persistent().remove(&Key::QToken(token));
+        env.storage().persistent().remove(&Key::QToken(token.clone()));
+        emit(&env, symbol_short!("x_token"), token);
         Ok(())
     }
 
@@ -692,13 +728,15 @@ impl DealContract {
             return Err(Error::BadConfig);
         }
         let eta = env.ledger().timestamp() + TIMELOCK_SECS;
-        env.storage().instance().set(&Key::Queued, &Pending { arbiters, threshold, eta });
+        env.storage().instance().set(&Key::Queued, &Pending { arbiters: arbiters.clone(), threshold, eta });
+        emit(&env, symbol_short!("q_arbs"), (arbiters, threshold, eta));
         Ok(())
     }
 
     pub fn cancel_arbiters(env: Env, signers: Vec<Address>) -> Result<(), Error> {
         check_signers(&env, &signers)?;
         env.storage().instance().remove(&Key::Queued);
+        emit(&env, symbol_short!("x_arbs"), ());
         Ok(())
     }
 
@@ -724,6 +762,10 @@ impl DealContract {
     /// What the open deals of a token still owe or may still ask for (created deals count too: they hold a place under the caps).
     pub fn locked(env: Env, token: Address) -> i128 {
         committed(&env, &token)
+    }
+    /// What `claim` would send to `who`.
+    pub fn owed(env: Env, token: Address, who: Address) -> i128 {
+        owed_to(&env, &token, &who)
     }
     pub fn token_info(env: Env, token: Address) -> Option<TokenInfo> {
         token_info(&env, &token)

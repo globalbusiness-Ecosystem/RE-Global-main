@@ -59,11 +59,21 @@ export async function computeForProperty(q: RunRequest): Promise<Computed> {
 export async function saveDraft(q: RunRequest, note: string) {
   const c = await computeForProperty(q);
   if (!c.ok) return c;
-  const others = await adminDb.collection('distributions').where('propertyId', '==', c.propertyId).get();
-  const clash = others.docs.find((d) => d.data().status !== 'cancelled' && periodsOverlap({ start: String(d.data().start), end: String(d.data().end) }, c));
-  if (clash) return { ok: false as const, status: 409, error: `Another run (${clash.data().start} to ${clash.data().end}) already covers some of these days` };
+  // A day that has not ended yet has no holders to speak of: today's holders must not be paid for it.
+  if (c.end > new Date().toISOString().slice(0, 10)) return { ok: false as const, status: 400, error: 'The period must have ended' };
+  const others = adminDb.collection('distributions').where('propertyId', '==', c.propertyId);
+  const lockRef = adminDb.collection('distribution_locks').doc(c.propertyId);
   const ref = adminDb.collection('distributions').doc();
-  await ref.set({ propertyId: c.propertyId, propertyTitle: c.propertyTitle, start: c.start, end: c.end, ...c.run, note, status: 'draft', createdAt: Timestamp.now() });
+  // The overlap check and the write are one transaction behind a per-property lock, so two saves at once cannot both pass.
+  const clash = await adminDb.runTransaction(async (tx) => {
+    await tx.get(lockRef);
+    const hit = (await tx.get(others)).docs.find((d) => d.data().status !== 'cancelled' && periodsOverlap({ start: String(d.data().start), end: String(d.data().end) }, c));
+    if (hit) return `${hit.data().start} to ${hit.data().end}`;
+    tx.set(lockRef, { updatedAt: Timestamp.now() });
+    tx.set(ref, { propertyId: c.propertyId, propertyTitle: c.propertyTitle, start: c.start, end: c.end, ...c.run, note, status: 'draft', createdAt: Timestamp.now() });
+    return null;
+  });
+  if (clash) return { ok: false as const, status: 409, error: `Another run (${clash}) already covers some of these days` };
   return { ok: true as const, id: ref.id, run: c.run };
 }
 

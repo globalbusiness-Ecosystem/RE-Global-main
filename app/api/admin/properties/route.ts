@@ -5,6 +5,8 @@ import { adminDb } from '@/lib/firebase-admin';
 import { isAdminRequest } from '@/lib/admin-guard';
 import { parsePropertyInput, STATUSES } from '@/lib/admin-property';
 import { logAdmin } from '@/lib/admin-audit';
+import { hasBuyerRecords, OWNERSHIP_RECORDS } from '@/lib/listing-records-server';
+import { totalSharesOf } from '@/lib/share-rules';
 import { SECTIONS, type Section } from '@/lib/property-control';
 import { isInstalmentProject, moveListing, syncProjectFromListing, syncProjectToggle } from '@/lib/property-control-server';
 
@@ -83,11 +85,18 @@ export async function PATCH(req: NextRequest) {
         update.status = b.patch.status;
       }
       if (Object.keys(update).length === 0) return bad('Nothing to update');
-      const snap = await ref.get();
-      if (!snap.exists) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
       // 'admin' marks a freeze by the team, so reinstating a partner does not undo it.
       if (update.hidden === false && (await isInstalmentProject(id))) return bad('instalment_project');
-      await ref.update({ ...update, ...(update.hidden === true ? { hiddenBy: 'admin' } : {}), updatedAt: Timestamp.now() });
+      const refused = await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return 'not_found';
+        // A property a buyer owns on record cannot be put back on sale.
+        if (update.status !== undefined && update.status !== 'sold' && snap.data()?.status === 'sold' && (await hasBuyerRecords(tx, id, OWNERSHIP_RECORDS))) return 'has_sales';
+        tx.update(ref, { ...update, ...(update.hidden === true ? { hiddenBy: 'admin' } : {}), updatedAt: Timestamp.now() });
+        return null;
+      });
+      if (refused === 'not_found') return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
+      if (refused) return bad(refused);
       await syncProjectToggle(id, update);
       await logAdmin('property.toggle', { id, ...update });
       return NextResponse.json({ ok: true });
@@ -95,30 +104,44 @@ export async function PATCH(req: NextRequest) {
 
     const parsed = parsePropertyInput(b);
     if (!parsed.ok) return bad(parsed.error);
-    const snap = await ref.get();
-    if (!snap.exists) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
     if (await isInstalmentProject(id)) return bad('instalment_project');
-    const createdAt = snap.data()?.createdAt ?? Timestamp.now();
-    // Keep the sale record (set by a completed purchase) when the admin edits the listing.
-    const prev = (snap.data() ?? {}) as Record<string, unknown>;
-    const keep: Record<string, unknown> = {};
-    for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl']) if (prev[k] !== undefined) keep[k] = prev[k];
-    // A save that does not mention the flag (an old client) must not erase it.
-    if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
-    const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;
-    const shariahChange = shariahNow !== (prev.shariah === true) ? { shariah: shariahNow } : {};
-    // An old client that does not know these fields must not erase them.
-    for (const k of ['installments', 'customUrl'] as const) if (b[k] === undefined && prev[k] !== undefined) keep[k] = prev[k];
-    const sharesSold = Number(prev.sharesSold) || 0;
-    if ((prev.status === 'sold' || sharesSold > 0) && parsed.doc.type !== prev.type) return bad('has_sales');
-    const newTotal = Number(parsed.doc.totalShares) || 0;
-    if (sharesSold > 0 && newTotal < sharesSold) return bad(`Total shares cannot be lower than the ${sharesSold} shares already sold`);
-    // Why it was hidden is remembered while it stays hidden, so reinstating a partner still works.
-    if (parsed.doc.hidden === true) keep.hiddenBy = prev.hidden === true ? (prev.hiddenBy ?? 'admin') : 'admin';
-    const saved = { ...parsed.doc, ...keep };
-    await ref.set({ ...saved, createdAt, updatedAt: Timestamp.now() });
+    // Read and write in one transaction: a purchase that lands meanwhile makes this run again instead of being written over.
+    const result = await adminDb.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { error: 'not_found' as const };
+      const createdAt = snap.data()?.createdAt ?? Timestamp.now();
+      // Keep the sale record (set by a completed purchase) when the admin edits the listing.
+      const prev = (snap.data() ?? {}) as Record<string, unknown>;
+      const keep: Record<string, unknown> = {};
+      for (const k of ['soldTo', 'soldAt', 'soldPaymentId', 'sharesSold', 'partner', 'brochureUrl', 'videoUrl']) if (prev[k] !== undefined) keep[k] = prev[k];
+      // A save that does not mention the flag (an old client) must not erase it.
+      if (b.shariah === undefined && prev.shariah === true) keep.shariah = true;
+      const shariahNow = (keep.shariah ?? parsed.doc.shariah) === true;
+      const shariahChange = shariahNow !== (prev.shariah === true) ? { shariah: shariahNow } : {};
+      // An old client that does not know these fields must not erase them.
+      for (const k of ['installments', 'customUrl'] as const) if (b[k] === undefined && prev[k] !== undefined) keep[k] = prev[k];
+      const sharesSold = Number(prev.sharesSold) || 0;
+      if ((prev.status === 'sold' || sharesSold > 0) && parsed.doc.type !== prev.type) return { error: 'has_sales' };
+      // Each investor's part of the property is their shares out of the total, so the total is fixed by the first sale.
+      if (sharesSold > 0 && (Number(parsed.doc.totalShares) || 0) !== totalSharesOf(prev)) {
+        return { error: `The number of shares cannot change: ${sharesSold} shares are already sold` };
+      }
+      if (prev.status === 'sold' && parsed.doc.status !== 'sold' && (await hasBuyerRecords(tx, id, OWNERSHIP_RECORDS))) return { error: 'has_sales' };
+      // Why it was hidden is remembered while it stays hidden, so reinstating a partner still works.
+      if (parsed.doc.hidden === true) keep.hiddenBy = prev.hidden === true ? (prev.hiddenBy ?? 'admin') : 'admin';
+      const saved: Record<string, unknown> = { ...parsed.doc, ...keep };
+      tx.set(ref, { ...saved, createdAt, updatedAt: Timestamp.now() });
+      // The values that change what a buyer pays or owns are logged, old and new.
+      const changes = ['price', 'currency', 'payAmountPi', 'totalShares', 'status', 'type']
+        .filter((k) => (prev[k] ?? null) !== (saved[k] ?? null))
+        .map((k) => `${k}: ${prev[k] ?? '-'} → ${saved[k] ?? '-'}`);
+      return { error: null, saved, prev, shariahChange, changes };
+    });
+    if (result.error === 'not_found') return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 });
+    if (result.error !== null) return bad(result.error);
+    const { saved, prev, shariahChange, changes } = result;
     await syncProjectFromListing(id, saved, prev.hidden === true);
-    await logAdmin('property.edit', { id, title: parsed.doc.title, ...shariahChange });
+    await logAdmin('property.edit', { id, title: parsed.doc.title, ...shariahChange, ...(changes.length ? { changes: changes.join(', ') } : {}) });
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('[admin/properties] update error:', err);
@@ -131,7 +154,16 @@ export async function DELETE(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id') ?? '';
   if (!validId(id)) return bad('Invalid id');
   try {
-    await adminDb.collection('properties').doc(id).delete();
+    const ref = adminDb.collection('properties').doc(id);
+    // A listing somebody bought or booked stays on file: hide it instead. Deleting it would orphan their records,
+    // and publishing it again would offer the same shares a second time.
+    const sold = await adminDb.runTransaction(async (tx) => {
+      const d = (await tx.get(ref)).data();
+      if (Number(d?.sharesSold) > 0 || (await hasBuyerRecords(tx, id))) return true;
+      tx.delete(ref);
+      return false;
+    });
+    if (sold) return bad('delete_has_sales');
     await logAdmin('property.delete', { id });
     return NextResponse.json({ ok: true });
   } catch (err) {

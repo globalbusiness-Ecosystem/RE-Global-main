@@ -47,7 +47,7 @@ export function buildListing(
   if (check && section === 'tokenized' && !(Number.isInteger(shares) && shares >= MIN_SHARES)) return { ok: false, error: 'shares_required' };
   const sharesSold = Number(prev?.sharesSold) || 0;
   if (check && prev && (prev.status === 'sold' || sharesSold > 0) && prev.type !== type) return { ok: false, error: 'has_sales' };
-  if (check && sharesSold > 0 && (section !== 'tokenized' || shares < sharesSold)) return { ok: false, error: 'has_sales' };
+  if (check && sharesSold > 0 && (section !== 'tokenized' || shares !== Number(prev?.totalShares))) return { ok: false, error: 'has_sales' };
 
   const country = COUNTRIES[project.country as keyof typeof COUNTRIES];
   const images: string[] = Array.isArray(project.images) ? project.images : [];

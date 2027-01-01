@@ -19,6 +19,7 @@ It is read from the shape of the code (where `require_auth` is called, which fun
 | resolve | the arbiter quorum (check_signers) | yes | The arbiter threshold divides the frozen money: `buyer_part` back to the buyer (0 up to all of it), the rest to the payees by their shares. There is no other recipient to choose. |
 | expire_dispute | anyone | yes | Anyone may call this 60 days after a dispute if the arbiters did not decide: the frozen money is split half and half (the buyer gets the odd unit), the payees' half by their shares. A missing arbiter can never keep money locked forever. |
 | cancel | the named caller in some cases, anyone in others (read the code) | yes | A deal that was never funded can be dropped: by the buyer at any time, by anyone after its deadline. It frees its place under the caps. |
+| claim | anyone | yes | Sends `who` what a payout could not deliver to them. Anyone may call it; the money goes only to `who`. A pause never stops it. |
 | set_paused | the arbiter quorum (check_signers) | yes | Stops new deals and new deposits only. Approve, release, refund, dispute, resolve, expire and cancel always work. |
 | set_token_paused | the arbiter quorum (check_signers) | yes | The same, for one token only. |
 | lower_caps | the arbiter quorum (check_signers) | yes | Lowers the caps of a token at once. It can only lower, and it never touches a deal that already exists. |
@@ -31,6 +32,7 @@ It is read from the shape of the code (where `require_auth` is called, which fun
 | get | anyone | no | - |
 | count | anyone | no | - |
 | locked | anyone | no | What the open deals of a token still owe or may still ask for (created deals count too: they hold a place under the caps). |
+| owed | anyone | no | What `claim` would send to `who`. |
 | token_info | anyone | no | - |
 | queued_token | anyone | no | - |
 | arbiters | anyone | no | - |
@@ -40,7 +42,7 @@ It is read from the shape of the code (where `require_auth` is called, which fun
 
 ### Review these first
 
-State-changing functions that anyone may call (5): `release`, `expire_dispute`, `cancel`, `apply_token`, `apply_arbiters`.
+State-changing functions that anyone may call (6): `release`, `expire_dispute`, `cancel`, `claim`, `apply_token`, `apply_arbiters`.
 Functions that need the arbiter quorum (8): `resolve`, `set_paused`, `set_token_paused`, `lower_caps`, `queue_token`, `cancel_token`, `queue_arbiters`, `cancel_arbiters`.
 Functions that can change the contract code: none.
 
@@ -62,11 +64,11 @@ Functions that can change the contract code: none.
 
 ### Errors
 
-1 BadAmount, 2 FeeTooHigh, 3 BadDeadline, 4 SamePerson, 5 Paused, 6 NotFound, 7 WrongState, 8 NotParty, 9 TooLate, 10 TooEarly, 11 NotAgreed, 12 BadSigners, 13 BadConfig, 14 NothingQueued, 15 Overflow, 16 BadPayees, 17 BadMilestones, 18 TokenNotAllowed, 19 OverCap.
+1 BadAmount, 2 FeeTooHigh, 3 BadDeadline, 4 SamePerson, 5 Paused, 6 NotFound, 7 WrongState, 8 NotParty, 9 TooLate, 10 TooEarly, 11 NotAgreed, 12 BadSigners, 13 BadConfig, 14 NothingQueued, 15 Overflow, 16 BadPayees, 17 BadMilestones, 18 TokenNotAllowed, 19 OverCap, 20 NothingOwed.
 
 ### Storage keys
 
-`Arbiters`, `Threshold`, `Paused`, `Count`, `Queued`, `Deal(u64)`, `Token(Address)`, `QToken(Address)`, `Committed(Address)`.
+`Arbiters`, `Threshold`, `Paused`, `Count`, `Queued`, `Deal(u64)`, `Token(Address)`, `QToken(Address)`, `Committed(Address)`, `Owed(Address, Address)`.
 
 ## Shares contract (contracts/shares/src/lib.rs)
 

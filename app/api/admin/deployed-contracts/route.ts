@@ -41,9 +41,10 @@ export async function POST(req: NextRequest) {
     if (body.action === 'add') {
       const c = validateEntry(body.entry);
       if (!c.ok) return bad('Invalid entry', 400, { issues: c.issues });
-      const added = await addDeployed(c.value, who.name);
+      // A new row is always hidden: showing it to users goes through the publish check below, never around it.
+      const added = await addDeployed({ ...c.value, visibility: 'private' }, who.name);
       if (!added) return bad('This contract is already in the list', 409);
-      await logAdmin('deployedcontracts.add', { contractId: c.value.contractId, kind: c.value.kind, status: c.value.status, by: who.name });
+      await logAdmin('deployedcontracts.add', { contractId: c.value.contractId, kind: c.value.kind, status: c.value.status, wasmHash: c.value.wasmHash, arbiters: c.value.arbiters, threshold: c.value.threshold, by: who.name });
       return NextResponse.json({ ok: true, warnings: c.warnings, contracts: await listDeployed() }, { headers: HEADERS });
     }
     if (body.action === 'status') {
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
         const days = t && t.read !== 'unreachable' && t.instance ? Math.min(daysLeft(t.instance), ...(t.code ? [daysLeft(t.code)] : [])) : t && t.read === 'not_found' ? 0 : null;
         const blockers = publishBlockers(row, days);
         if (blockers.length) return bad(blockerText(blockers), 409, { blockers });
+        // The recorded code fingerprint may have been typed by hand: what the network runs decides.
+        const live = await readWasmHash(id);
+        if (!live.ok) return bad('The code the contract runs could not be read from the network, so it is not published. Try again.', 409);
+        if (live.hash !== row.wasmHash) return bad('The recorded code fingerprint is not what the network runs. Read it from the chain, then publish.', 409);
       }
       const done = await setDeployedVisibility(id, body.visibility, who.name);
       if (!done) return bad('Not found', 404);

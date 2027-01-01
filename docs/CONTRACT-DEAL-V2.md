@@ -20,12 +20,19 @@ The escrow of Phase 325 has one buyer, one seller, one token, one payment. Real 
 10. **Immutable.** No upgrade function. A bug is fixed by deploying a new version; old deals finish on the old one.
 11. **Arbiters.** 1 to 9, a threshold, changed only by `queue_arbiters` (threshold signatures) and `apply_arbiters` after 48 hours, as in v1. Arbiters decide disputes, pause, and manage the token list. They hold no money and can send money only as in point 7.
 
+### Added by the security review of 2027-01-01 (approved by the owner on 2027-01-01; nothing is deployed on chain)
+- **NEW 4, a recipient that cannot receive.** A payee, the fee address or the buyer may be unable to receive (no trustline, frozen by the token issuer, account gone). Before, one such address made the whole payment fail, and money could stay locked for good, also past the 60-day rule. Now every other piece is paid, the deal moves to its next state, and the undelivered piece is kept in the contract under that address (`owed`). `claim(token, who)` sends it to `who` and to nobody else; anyone may call it and a pause never stops it. Nothing can redirect or take it back.
+- **NEW 5, a lower cap drops a queued raise.** `lower_caps` removes a raise of that token that is still waiting its 48 hours, so an emergency lowering cannot be undone by applying an old request.
+- **Events for the 48-hour window.** Queuing and cancelling a token or an arbiter change now emit events (`q_token`, `x_token`, `q_arbs`, `x_arbs`), with the proposed values and the time they may be applied.
+
+Still open for the owner: a queued change never expires; the fee and the fee address are chosen by whoever creates the deal (cap 5%); there is no waiting period before a deal becomes active (the 48 hours cover only arbiters, tokens and higher caps).
+
 ## 3. State
 `Created` -> `Funded` (milestones released one by one, `released` counts them) -> `Completed` (all released) | `Refunded` | `Disputed` -> `Resolved` | `Refunded` (by `expire_dispute`).
 A deal never goes back. Every payout function checks the state first, so a finished deal cannot pay again.
 
 ## 4. Functions
-`create(buyer, token, payees[(address, bps)], remainder_index, milestones[amounts], deadline, fee_bps, fee_to)` · `fund(id)` · `approve(id, milestone, who)` · `release(id, milestone)` · `refund(id, who)` · `dispute(id, who)` · `resolve(id, buyer_part, signers)` · `expire_dispute(id)` · `cancel(id)` · `set_paused(paused, signers)` · `set_token_paused(token, paused, signers)` · `lower_caps(token, per_deal, total, signers)` · `queue_token(token, per_deal, total, signers)` · `apply_token(token)` · `queue_arbiters` · `cancel_arbiters` · `apply_arbiters` · reads: `get`, `count`, `locked(token)`, `arbiters`, `threshold`, `paused`, `token_info`.
+`create(buyer, token, payees[(address, bps)], remainder_index, milestones[amounts], deadline, fee_bps, fee_to)` · `fund(id)` · `approve(id, milestone, who)` · `release(id, milestone)` · `refund(id, who)` · `dispute(id, who)` · `resolve(id, buyer_part, signers)` · `expire_dispute(id)` · `cancel(id)` · `claim(token, who)` · `set_paused(paused, signers)` · `set_token_paused(token, paused, signers)` · `lower_caps(token, per_deal, total, signers)` · `queue_token(token, per_deal, total, signers)` · `apply_token(token)` · `queue_arbiters` · `cancel_arbiters` · `apply_arbiters` · reads: `get`, `count`, `locked(token)`, `owed(token, who)`, `arbiters`, `threshold`, `paused`, `token_info`.
 Every change emits an event (create, fund, approve, release, refund, dispute, resolve, expire, pause, cap, token, arbiters), so the database can be reconciled with the chain.
 
 ## 5. Safety rules (each one becomes a lab scenario)

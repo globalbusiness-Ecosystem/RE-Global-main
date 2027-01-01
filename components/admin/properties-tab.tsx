@@ -58,7 +58,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
   const patch = (id: string, p: Record<string, unknown>) =>
     adminApi('/api/admin/properties?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ patch: p }) })
       .then(() => setItems((cur) => (cur || []).map((x) => (x.id === id ? { ...x, ...p } : x))))
-      .catch(fail);
+      .catch((e) => (e?.message === 'has_sales' ? fb.notify('error', tp('err_has_sales')) : fail(e)));
 
   const move = (id: string, section: Section) =>
     adminApi('/api/admin/properties?id=' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ move: section }) })
@@ -72,7 +72,7 @@ export default function PropertiesTab({ onUnauthorized }: { onUnauthorized: () =
     if (!(await fb.confirm({ title: t('delAsk', { title: p.title }), danger: true })).ok) return;
     adminApi('/api/admin/properties?id=' + encodeURIComponent(p.id), { method: 'DELETE' })
       .then(() => setItems((cur) => (cur || []).filter((x) => x.id !== p.id)))
-      .catch(fail);
+      .catch((e) => (e?.message === 'delete_has_sales' ? fb.notify('error', tp('err_delete_has_sales')) : fail(e)));
   };
 
   if (editing !== undefined) {
