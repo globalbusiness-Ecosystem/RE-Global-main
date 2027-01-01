@@ -45,7 +45,8 @@ describe('the key the chain keeps a deal under', () => {
 describe('the tie is checked, written once, and unique', () => {
   it('the route is owner only in effect: no role group, checks the chain read only, and logs the tie', () => {
     const r = read('app/api/admin/deal-binding/route.ts');
-    expect(r).toContain('isAdminRequest'); expect(r).toContain('dealOnChain(contractId, dealId)'); expect(r).toContain("entry.kind !== 'deal'");
+    expect(r).toContain('isAdminRequest'); expect(r).toContain('readDealNative(contractId, dealId)'); expect(r).toContain('checkBinding(');
+    expect(r.indexOf('check.problems.length) return')).toBeLessThan(r.indexOf('await bindDeal(')); expect(r).toContain("entry.kind !== 'deal'");
     for (const e of ['unreachable', 'not_found', 'locked', 'taken']) expect(r, e).toContain(e);
     expect(r).toContain("logAdmin('dealbinding.bind'");
     expect(r).not.toMatch(/Keypair|signTransaction|sendTransaction|secret/i);
