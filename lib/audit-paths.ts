@@ -31,6 +31,7 @@ const PATHS: Record<string, Entry> = {
   'contracts/anchor': ['تثبيت العقد', 'Contract anchor', 'critical'],
   'deal-binding': ['ربط الصفقات', 'Deal binding', 'important'],
   'deal-reconcile': ['تسوية الصفقات', 'Deal reconciliation', 'important'],
+  'reconciliation': ['المطابقة مع الشبكة', 'Comparison with the network', 'important'],
   'deployed-contracts': ['العقود المفعّلة', 'Active contracts', 'critical'],
   'display-settings': ['إعدادات العرض', 'Display settings', 'info'],
   distributions: ['توزيع الأرباح', 'Profit distributions', 'critical'],

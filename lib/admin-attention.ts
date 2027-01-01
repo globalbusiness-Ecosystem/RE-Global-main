@@ -10,6 +10,8 @@ import { countIncomplete } from '@/lib/listing-quality';
 import { checkPlatformAccount } from '@/lib/chain-check';
 import { complianceCounts } from '@/lib/compliance-store';
 import { contractTtlAlert } from '@/lib/ttl-alert-server';
+import { problemsOf } from '@/lib/reconciliation';
+import { lastReport } from '@/lib/reconciliation-server';
 
 const has = (k: string) => !!process.env[k];
 const count = async (q: FirebaseFirestore.Query) => (await q.count().get()).data().count;
@@ -42,7 +44,9 @@ export async function gatherAttention() {
   const comp = await complianceCounts().catch(() => ({ late: 0, soon: 0, openIncidents: 0 }));
   const contractTtl = await contractTtlAlert().catch(() => undefined);
   const openReports = await count(db.collection('listing_reports').where('status', '==', 'open')).catch(() => 0);
+  const reconcile = await lastReport().then((r) => (r ? problemsOf(r, Date.now()) : undefined)).catch(() => undefined);
   const input: AttentionInput = {
+    reconcile,
     env: { PI_API_KEY: has('PI_API_KEY'), PI_ISSUER_SECRET_KEY: has('PI_ISSUER_SECRET_KEY'), PI_ISSUER_PUBLIC_KEY: has('PI_ISSUER_PUBLIC_KEY'), ADMIN_SESSION_SECRET: has('ADMIN_SESSION_SECRET'), ADMIN_TOTP_SECRET: has('ADMIN_TOTP_SECRET'), ADMIN_PIN_STRONG: has('ADMIN_PIN') ? isStrongPin(process.env.ADMIN_PIN) : undefined, ADMIN_ALERT_EMAIL: (has('GMAIL_USER') && has('GMAIL_APP_PASSWORD')) || has('RESEND_API_KEY') ? has('ADMIN_ALERT_EMAIL') : undefined, CRON_SECRET: has('ADMIN_ALERT_EMAIL') ? has('CRON_SECRET') : undefined },
     usdProperties: props.docs.filter((d) => isUsdPegged(d.data().currency)).length,
     piRateSet: rate !== null,

@@ -6,6 +6,7 @@ import { formatUnits } from '@/lib/payout-split';
 import { shortDealRef } from '@/lib/deal-id';
 import { adminApi, UnauthorizedError, Badge, Btn, Card } from './admin-ui';
 import { useLabels } from './admin-lang';
+import ReconciliationCard from './reconciliation-card';
 import { RECON, WALR } from '@/lib/admin-panels-i18n';
 import type { Row as WalletRow, Summary as WalletSummary } from '@/lib/wallet-ready';
 
@@ -46,6 +47,8 @@ export default function DealReconcilePanel({ onUnauthorized }: { onUnauthorized:
   const all = rows.map((r) => ({ r, f: seen[r.platformId]?.findings ?? r.findings }));
   const problems = all.filter((x) => worst(x.f) === 'bad' || worst(x.f) === 'warn').length + orphans.length;
   return (
+    <div className="space-y-4">
+    <ReconciliationCard onUnauthorized={onUnauthorized} />
     <Card title={t('title')} right={<Badge tone={problems ? 'red' : 'green'}>{t('summary', { n: rows.length, p: problems })}</Badge>}>
       <p className="mb-3 text-xs text-muted-foreground">{t('intro')}</p>
       {msg && <p className="mb-3 text-xs text-foreground/80" role="status">{msg}</p>}
@@ -99,5 +102,6 @@ export default function DealReconcilePanel({ onUnauthorized }: { onUnauthorized:
         </div>
       )}
     </Card>
+    </div>
   );
 }

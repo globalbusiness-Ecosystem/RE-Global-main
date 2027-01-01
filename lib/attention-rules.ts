@@ -31,6 +31,8 @@ export type AttentionInput = {
   /** Paid card orders of web buyers that have no signed contract (the buyer sees nothing in Contracts). */
   cardOrdersWithoutContract?: number;
   kycPending?: number;
+  /** What the last comparison with the network found (see lib/reconciliation): deals that differ, and sent transactions with no answer or a late failure. */
+  reconcile?: { deals: number; dealsBad: number; stale: number; failed: number };
   /** Compliance register: incidents or privacy requests past their deadline / within a day or so of it, and incidents nobody has started on. */
   complianceLate?: number;
   complianceSoon?: number;
@@ -43,7 +45,7 @@ export type AttentionInput = {
 };
 
 /** `text` is the Arabic sentence (it goes into e-mails too). `vars` are the numbers inside it, so a screen can say the same thing in another language. */
-export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'trust' | 'users' | 'content'; vars?: Record<string, string | number> };
+export type AttentionItem = { id: string; level: 'bad' | 'warn'; text: string; tab: 'dashboard' | 'properties' | 'payments' | 'trust' | 'users' | 'content' | 'escrow'; vars?: Record<string, string | number> };
 
 /** A pending payout older than this counts as late (it is somebody's money). */
 export const LATE_PAYOUT_HOURS = 72;
@@ -86,6 +88,9 @@ export function buildAttention(i: AttentionInput): AttentionItem[] {
   }
   if ((i.complianceLate ?? 0) > 0) out.push({ id: 'compliance-late', level: 'bad', text: `${i.complianceLate} بند في سجل الامتثال عدّى موعده (إخطار حادثة أمنية أو رد على طلب بيانات): الهوية والامتثال ← سجل الامتثال.`, vars: { n: i.complianceLate ?? 0 }, tab: 'trust' });
   else if ((i.complianceSoon ?? 0) > 0) out.push({ id: 'compliance-soon', level: 'warn', text: `${i.complianceSoon} بند في سجل الامتثال موعده قرّب: الهوية والامتثال ← سجل الامتثال.`, vars: { n: i.complianceSoon ?? 0 }, tab: 'trust' });
+  const rec = i.reconcile;
+  if (rec && rec.deals > 0) out.push({ id: 'reconcile-deals', level: rec.dealsBad > 0 ? 'bad' : 'warn', text: `${rec.deals} صفقة على الشبكة مختلفة عن سجلات المنصة أو محتاجة تصرف: الضمان ← تسوية الصفقات.`, vars: { n: rec.deals }, tab: 'escrow' });
+  if (rec && rec.stale + rec.failed > 0) out.push({ id: 'reconcile-tx', level: 'warn', text: `معاملات مرسلة محتاجة نظرة: ${rec.stale} من غير رد من الشبكة و${rec.failed} فشلت: الضمان ← تسوية الصفقات.`, vars: { stale: rec.stale, failed: rec.failed }, tab: 'escrow' });
   const m = i.shareMismatches ?? [];
   if (m.length > 0) out.push({ id: 'share-mismatch', level: 'warn', text: `${m.length} عقار عدّاد الحصص المباعة فيه مش مطابق لمشتريات المستثمرين (${m.slice(0, 3).join('، ')}${m.length > 3 ? '...' : ''}): راجعهم قبل ما تعدّل في الحصص.`, vars: { n: m.length, titles: m.slice(0, 3).join(', ') + (m.length > 3 ? '...' : '') }, tab: 'payments' });
   if ((i.openReports ?? 0) > 0) out.push({ id: 'reports', level: 'warn', text: `${i.openReports} بلاغ على عقارات مستني مراجعتك (من صفحة العقار العامة): افتح لوحة التحكم ← بلاغات العقارات.`, vars: { n: i.openReports ?? 0 }, tab: 'dashboard' });
