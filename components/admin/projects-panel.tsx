@@ -53,6 +53,11 @@ export default function ProjectsPanel({ onUnauthorized }: { onUnauthorized: () =
     } catch (e) { say(e); } finally { setBusy(false); }
   };
 
+  const copyLink = (id: string) => {
+    const url = `${window.location.origin}/projects/${id}`;
+    navigator.clipboard.writeText(url).then(() => fb.notify('ok', t('copied')), () => fb.notify('error', url));
+  };
+
   if (editing !== undefined) return <ProjectForm initial={editing} say={say} onClose={() => { setEditing(undefined); load(); }} />;
   if (importing) return <ImportUnits project={importing} say={say} onClose={() => { setImporting(null); load(); }} />;
 
@@ -71,6 +76,7 @@ export default function ProjectsPanel({ onUnauthorized }: { onUnauthorized: () =
             <Badge tone={p.status === 'approved' ? 'green' : p.status === 'hidden' ? 'red' : 'gold'}>{t(`st_${p.status}` as Key)}</Badge>
             <Btn small onClick={() => setImporting(p)}>{t('import')}</Btn>
             <Btn small kind="ghost" onClick={() => setEditing(p)}>{t('edit')}</Btn>
+            {p.status === 'approved' && <Btn small kind="ghost" onClick={() => copyLink(p.id)}>{t('copyLink')}</Btn>}
             <Btn small kind="ghost" disabled={busy} onClick={() => setVisible(p, true)}>{t('publish')}</Btn>
             {p.status === 'approved' && <Btn small kind="danger" disabled={busy} onClick={() => setVisible(p, false)}>{t('unpublish')}</Btn>}
           </div>

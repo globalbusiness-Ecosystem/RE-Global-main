@@ -19,6 +19,7 @@ import FavoritesPage from '@/components/pages/favorites-page';
 import DashboardPage from '@/components/pages/dashboard-page';
 import AlertsPage from '@/components/pages/alerts-page';
 import PaymentPage from '@/components/pages/payment-page';
+import UnitDeepLink from '@/components/unit-deeplink';
 import ProfilePage from '@/components/pages/profile-page';
 
 // Lazy load category pages to reduce initial bundle size
@@ -487,6 +488,7 @@ export default function App() {
         </Suspense>
       </div>
       <BottomNav currentPage={currentPage} setCurrentPage={handlePageChange} language={language} alertCount={alertCount} />
+      <UnitDeepLink properties={properties} language={language} />
 
       {/* Admin PIN Modal */}
       {showAdminPin && (

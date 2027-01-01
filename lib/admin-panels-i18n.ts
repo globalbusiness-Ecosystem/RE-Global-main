@@ -3064,6 +3064,8 @@ export const DRL = {
 
 // Building projects with units (the admin panel for projects-panel.tsx).
 export const UNIT_PROJECTS = {
+  copyLink: { ar: '📋 نسخ رابط الصفحة', en: '📋 Copy page link' },
+  copied: { ar: 'اتنسخ الرابط', en: 'Link copied' },
   title: { ar: 'مشاريع الوحدات ({n})', en: 'Unit projects ({n})' },
   newProject: { ar: '+ مشروع جديد', en: '+ New project' },
   none: { ar: 'مفيش مشاريع لسه.', en: 'No projects yet.' },
