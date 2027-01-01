@@ -98,7 +98,7 @@ describe('commission at the moment of the sale', () => {
 
 describe('wiring', () => {
   it('both ways of buying write the commission after the contract exists', () => {
-    expect(src('app/api/contracts/sign/route.ts')).toContain('await accrueForContract(paymentId);');
+    expect(src('lib/purchase-record.ts')).toContain('await accrueForContract(paymentId);');
     expect(src('lib/card-contract.ts')).toContain('await accrueForContract(o.id);');
   });
   it('the sale line and the safety net share the same writer, so a contract is counted once', () => {

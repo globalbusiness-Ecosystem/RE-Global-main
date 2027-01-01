@@ -148,7 +148,7 @@ describe('stored documents', () => {
 describe('wiring', () => {
   const read = (p: string) => readFileSync(p, 'utf8');
   it('every place that writes a contract loads the admin terms and passes them in', () => {
-    for (const f of ['app/api/contracts/sign/route.ts', 'lib/card-contract.ts', 'lib/resale-contract.ts']) {
+    for (const f of ['lib/purchase-record.ts', 'lib/card-contract.ts', 'lib/resale-contract.ts']) {
       const s = read(f);
       expect(s, f).toContain('getContractTerms');
       expect(s, f).toContain('overrides: termsOverrides');

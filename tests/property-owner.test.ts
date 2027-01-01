@@ -84,7 +84,7 @@ describe('the Owner clause in a contract', () => {
 describe('wiring and privacy', () => {
   const read = (p: string) => readFileSync(p, 'utf8');
   it('every place that writes a contract loads the owner line and passes it in', () => {
-    for (const f of ['app/api/contracts/sign/route.ts', 'lib/card-contract.ts', 'lib/resale-contract.ts']) {
+    for (const f of ['lib/purchase-record.ts', 'lib/card-contract.ts', 'lib/resale-contract.ts']) {
       const s = read(f);
       expect(s, f).toContain('getOwnerLine');
       expect(s, f).toContain('owner: ownerLine');

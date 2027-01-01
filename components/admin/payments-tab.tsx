@@ -1,6 +1,7 @@
 'use client';
 
 import PayoutsPanel from './payouts-panel';
+import PaymentRecoveryPanel from './payment-recovery-panel';
 import DistributionsPanel from './distributions-panel';
 import PricingSettings from './pricing-settings';
 import MarketFeeSettings from './market-fee-settings';
@@ -27,7 +28,7 @@ export default function PaymentsTab({ onUnauthorized }: { onUnauthorized: () => 
       storeKey="payments"
       tabs={[
         { id: 'payments', icon: '💳', label: 'المدفوعات', group: 'money', render: () => <PaymentsList onUnauthorized={u} /> },
-        { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', group: 'money', render: () => <PayoutsPanel onUnauthorized={u} /> },
+        { id: 'payouts', icon: '💸', label: 'التحويلات والاستردادات', group: 'money', render: () => <><PaymentRecoveryPanel onUnauthorized={u} /><PayoutsPanel onUnauthorized={u} /></> },
         { id: 'distributions', icon: '📊', label: 'توزيع العوائد', group: 'money', render: () => <DistributionsPanel onUnauthorized={u} /> },
         { id: 'money-plan', icon: '🌍', label: 'الخطة المالية', group: 'money', render: () => <MoneyPlanPanel onUnauthorized={u} /> },
         { id: 'pricing', icon: '💱', label: 'سعر Pi', group: 'money', render: () => <PricingSettings onUnauthorized={u} /> },

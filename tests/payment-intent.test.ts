@@ -11,7 +11,7 @@ import { readIntent, saveIntent } from '@/lib/payment-intent';
 
 describe('the price approved is the price recorded', () => {
   it('is read back for the same payment and listing only, without undefined fields', async () => {
-    await saveIntent('pay1', 'a1', { amount: 500, shares: undefined } as never);
+    await saveIntent('pay1', { uid: 'u1', username: 'sara' }, { propertyId: 'a1', quote: { amount: 500, shares: undefined } });
     expect(await readIntent('pay1', 'a1')).toEqual({ amount: 500 });
     expect(await readIntent('pay1', 'other')).toBeNull();
     expect(await readIntent('pay2', 'a1')).toBeNull();

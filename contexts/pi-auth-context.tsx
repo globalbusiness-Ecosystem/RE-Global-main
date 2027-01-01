@@ -289,6 +289,8 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(authResult.accessToken);
       setApiToken(authResult.accessToken);
       setIsPiVerified(true);
+      // A payment that was paid but never recorded (the app closed, the network dropped): record it now. Non-blocking.
+      fetch('/api/payments/recover', { method: 'POST', headers: { Authorization: `Bearer ${authResult.accessToken}` } }).catch(() => undefined);
       // A payment left unfinished last time (app closed after paying): finish it or release what it held. Non-blocking.
       if (incompletePayment) {
         recoverIncompletePayment(incompletePayment, authResult.accessToken)

@@ -24,7 +24,7 @@ describe('signing keys', () => {
     expect(anchorSecret()).toBe(B.secret());
   });
   it('contracts no longer store the public key typed in the settings', () => {
-    for (const f of ['app/api/contracts/sign/route.ts', 'lib/resale-contract.ts', 'lib/card-contract.ts']) {
+    for (const f of ['lib/purchase-record.ts', 'lib/resale-contract.ts', 'lib/card-contract.ts']) {
       expect(src(f), f).not.toContain('process.env.PI_ISSUER_PUBLIC_KEY');
     }
   });
