@@ -42,10 +42,15 @@ All writes need the admin's signature, except the second step of a handover (sig
 - `record_sale(unit_id, buyer, count, payment)`: `payment` is the SHA-256 of the platform's payment id. One payment records one
   sale, ever. A unit reserved for someone else is refused. No personal data goes on chain.
 - `void_sale(payment)` reverses one sale (a refund). The sale stays on record, marked void, and its payment cannot be used again.
+  It is refused (`NotHeld`) while the buyer holds fewer shares than the sale gave, for instance after a transfer.
+- `transfer(unit_id, from, to, count, payment)` (version 2): records a resale. `from` must hold `count`; `sold` does not change.
+  The owner follows the holdings. The admin signs, not the seller: the seller agreed on the platform, by listing the shares.
+  Stopped like a sale. `payment` is the resale's payment; one payment records one sale **or** one transfer, ever.
+- `void_transfer(payment)` moves the shares back, for a record made by mistake. Refused once `to` no longer holds them.
 - `set_paused` / `set_unit_paused`: stop. A stopped register adds, changes, reserves and sells nothing; a stopped unit is not
-  reserved or sold. `release` and `void_sale` always work.
+  reserved or sold. `release`, `void_sale` and `void_transfer` always work.
 - `propose_admin`, then `accept_admin` by the new address; `cancel_admin` withdraws the proposal.
-- Read: `admin`, `pending_admin`, `paused`, `version`, `code`, `unit`, `status`, `holding`, `sale`. Anyone may call `extend_ttl`.
+- Read: `admin`, `pending_admin`, `paused`, `version`, `code`, `unit`, `status`, `holding`, `sale`, `transfer_of`. Anyone may call `extend_ttl`.
 
 ## Recording purchases
 
@@ -65,8 +70,11 @@ out each time from two things:
 - On success the public contract of the purchase gets `chainRecord` (transaction hash), shown on `/verify/[id]` (the QR code
   page) and in the PDF. Only the server writes it.
 - That transaction shows the buyer's wallet address, as the payment's own transaction already does.
-- **Resales between users are not carried over**: the contract has no transfer call. The list marks a buyer who resold.
-  Adding a transfer is a contract change, needed before the register can stand for current share ownership.
+- Resales (`share_transfers`) are listed the same way and recorded with `transfer`. `to` is the wallet that paid the resale.
+  `from` is the wallet among those the seller paid from that holds enough on chain, so the seller's own purchase has to be
+  recorded first. A seller whose shares are spread over two wallets cannot be recorded in one transfer.
+- A register created from version 1 has no `transfer`. To get it: unlink, upload the new file, create the contract, register
+  the units and record the purchases again (the list shows them all as waiting).
 
 ## Threats
 
@@ -76,8 +84,9 @@ out each time from two things:
 | A unit sold twice | `sold` never above `shares`; tested over mixed operations | - |
 | A payment recorded twice, or replayed after a refund | the payment hash is kept for good | the admin chooses what to hash |
 | Control handed to a wrong address | two steps: nothing changes until the new address signs | - |
+| Shares moved that the sender does not hold | `transfer` needs `from` to hold them; a voided sale needs them still there | - |
 | A buyer's unit taken during a reservation | sales to others are refused until it ends | the admin can `release` it |
-| **The admin key is stolen or misused** | every change is public; `void_sale` and new records leave a history | **the main risk.** The thief can write and void records, and the pause uses the same key. Use a multisignature account before mainnet. |
+| **The admin key is stolen or misused** | every change is public; voids, transfers and new records leave a history | **the main risk.** The thief can write, move and void records, and the pause uses the same key. Use a multisignature account before mainnet. |
 | A record archived by the network | every write extends its life up to a year; anyone may extend | holdings and sales of a quiet unit need an extension within the year |
 | A flaw in the code | tests, no money held | no upgrade: deploy a new contract and move the records |
 
@@ -91,7 +100,8 @@ register, hand over control, unlink.
 ## Rehearsal and cost
 
 The panel's server code was run end to end on the **public Stellar testnet** (2027-01-02) with a throwaway key and made-up
-units: upload, deploy, register, stop a unit, update, stop the register, hand over and cancel. **Not yet run on Pi Testnet**
+units: upload, deploy, register, stop a unit, update, stop the register, hand over and cancel; later also recording a sale, a resale transfer
+and voiding them. **Not yet run on Pi Testnet**
 (it needs a funded wallet). Fees seen there, in test XLM: upload about 6, deploy 0.1, 20 units about 5, other calls about 0.1.
 The first write after an upload cost about 148: it pays a year of storage for the contract code, shared by all projects.
 
@@ -99,4 +109,4 @@ The first write after an upload cost about 148: it pays a year of storage for th
 
 1. Outside audit.
 2. A multisignature admin account; the panel signs with one wallet today.
-3. Carrying resales to the register (a transfer call in the contract).
+3. Rehearsal of the whole flow on Pi Testnet.

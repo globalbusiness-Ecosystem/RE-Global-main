@@ -105,6 +105,8 @@ fn nothing_is_written_without_the_admin_signature() {
     assert!(c.try_set_paused(&true).is_err());
     assert!(c.try_set_unit_paused(&code(&env, 1), &true).is_err());
     assert!(c.try_update(&terms(&env, 1, 1)).is_err());
+    assert!(c.try_transfer(&code(&env, 1), &a, &a, &1, &pay(&env, 2)).is_err());
+    assert!(c.try_void_transfer(&pay(&env, 2)).is_err());
     assert_eq!(c.unit(&code(&env, 1)).sold, 0);
 }
 
@@ -169,6 +171,45 @@ fn control_moves_only_when_the_new_address_accepts() {
     assert_eq!((c.admin(), c.pending_admin()), (next.clone(), None));
 }
 
+#[test]
+fn a_resale_moves_shares_and_the_owner_follows() {
+    let (env, c) = setup();
+    let (a, b) = (Address::generate(&env), Address::generate(&env));
+    c.register(&vec![&env, terms(&env, 4, 100)]);
+    c.record_sale(&code(&env, 4), &a, &100, &pay(&env, 1));
+    c.transfer(&code(&env, 4), &a, &b, &30, &pay(&env, 2));
+    let u = c.unit(&code(&env, 4));
+    assert_eq!((u.sold, u.owner), (100, None));
+    assert_eq!((c.holding(&code(&env, 4), &a), c.holding(&code(&env, 4), &b)), (70, 30));
+    assert_eq!(c.transfer_of(&pay(&env, 2)).unwrap().to, b);
+    c.transfer(&code(&env, 4), &a, &b, &70, &pay(&env, 3));
+    assert_eq!(c.unit(&code(&env, 4)).owner, Some(b.clone()));
+    c.transfer(&code(&env, 4), &b, &b, &10, &pay(&env, 4));
+    assert_eq!((c.holding(&code(&env, 4), &b), c.unit(&code(&env, 4)).owner), (100, Some(b)));
+}
+
+#[test]
+fn only_what_is_held_moves_and_one_payment_records_once() {
+    let (env, c) = setup();
+    let (a, b) = (Address::generate(&env), Address::generate(&env));
+    c.record_sale(&code(&env, 2), &a, &1, &pay(&env, 1));
+    assert_eq!(c.try_transfer(&code(&env, 2), &b, &a, &1, &pay(&env, 2)), Err(Ok(Error::NotHeld)));
+    assert_eq!(c.try_transfer(&code(&env, 2), &a, &b, &2, &pay(&env, 2)), Err(Ok(Error::NotHeld)));
+    assert_eq!(c.try_transfer(&code(&env, 2), &a, &b, &0, &pay(&env, 2)), Err(Ok(Error::BadAmount)));
+    assert_eq!(c.try_transfer(&code(&env, 2), &a, &b, &1, &pay(&env, 1)), Err(Ok(Error::PaymentUsed)));
+    c.transfer(&code(&env, 2), &a, &b, &1, &pay(&env, 2));
+    assert_eq!(c.try_record_sale(&code(&env, 1), &a, &1, &pay(&env, 2)), Err(Ok(Error::PaymentUsed)));
+    // The first buyer no longer holds the unit: their sale cannot be voided until the resale is.
+    assert_eq!(c.try_void_sale(&pay(&env, 1)), Err(Ok(Error::NotHeld)));
+    c.set_paused(&true);
+    assert_eq!(c.try_transfer(&code(&env, 2), &b, &a, &1, &pay(&env, 3)), Err(Ok(Error::Paused)));
+    c.void_transfer(&pay(&env, 2));
+    assert_eq!(c.unit(&code(&env, 2)).owner, Some(a));
+    assert_eq!(c.try_void_transfer(&pay(&env, 2)), Err(Ok(Error::PaymentUsed)));
+    c.void_sale(&pay(&env, 1));
+    assert_eq!(c.unit(&code(&env, 2)).sold, 0);
+}
+
 /// Many mixed operations in a fixed pseudo-random order: after each one, what a unit says is sold equals what its buyers hold,
 /// and never more than its shares. Refused calls change nothing.
 #[test]
@@ -184,12 +225,19 @@ fn shares_always_add_up() {
     for i in 0..120u32 {
         let unit = code(&env, 1 + next(4));
         let who = buyers[next(3) as usize].clone();
-        match next(5) {
+        match next(8) {
             0 | 1 => {
                 let _ = c.try_record_sale(&unit, &who, &(1 + next(60)), &pay(&env, i as u8));
             }
             2 => {
                 let _ = c.try_void_sale(&pay(&env, next(i + 1) as u8));
+            }
+            4 | 5 => {
+                let to = buyers[next(3) as usize].clone();
+                let _ = c.try_transfer(&unit, &who, &to, &(1 + next(40)), &pay(&env, i as u8));
+            }
+            6 => {
+                let _ = c.try_void_transfer(&pay(&env, next(i + 1) as u8));
             }
             3 => {
                 let _ = c.try_set_unit_paused(&unit, &(next(4) == 0));
