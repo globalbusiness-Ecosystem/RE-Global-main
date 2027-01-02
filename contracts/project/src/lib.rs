@@ -12,7 +12,7 @@ pub const MAX_CODE_LEN: u32 = 32;
 pub const MAX_HOLD_SECS: u64 = 30 * 24 * 60 * 60;
 /// Units in one `register` call. Keeps the call well inside the network's per-transaction write limits.
 pub const MAX_BATCH: u32 = 20;
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 const DAY: u32 = 17_280; // ledgers per day (5 s)
 const TTL_MIN: u32 = 30 * DAY;
@@ -34,6 +34,7 @@ pub enum Error {
     BadDeadline = 10,
     Paused = 11,
     NothingPending = 12,
+    NotHeld = 13,
 }
 
 #[contracttype]
@@ -81,6 +82,17 @@ pub struct Sale {
     pub void: bool,
 }
 
+/// A resale: shares that moved from one holder to another.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Transfer {
+    pub unit_id: String,
+    pub from: Address,
+    pub to: Address,
+    pub count: u32,
+    pub void: bool,
+}
+
 #[contracttype]
 enum Key {
     Admin,
@@ -90,6 +102,8 @@ enum Key {
     Unit(String),
     Holding(String, Address),
     Sale(BytesN<32>),
+    Transfer(BytesN<32>),
+    Version,
 }
 
 #[contract]
@@ -134,6 +148,25 @@ fn set_holding(env: &Env, unit_id: &String, who: &Address, count: u32) {
         env.storage().persistent().set(&k, &count);
         bump(env, &k);
     }
+}
+
+/// A payment records one sale or one transfer, ever.
+fn payment_used(env: &Env, payment: &BytesN<32>) -> bool {
+    let s = env.storage().persistent();
+    s.has(&Key::Sale(payment.clone())) || s.has(&Key::Transfer(payment.clone()))
+}
+
+/// Moves `count` shares between two holders. `sold` does not change; the owner follows the holdings.
+fn shift(env: &Env, unit_id: &String, u: &mut Unit, from: &Address, to: &Address, count: u32) -> Result<(), Error> {
+    let has = holding_of(env, unit_id, from);
+    if has < count {
+        return Err(Error::NotHeld);
+    }
+    set_holding(env, unit_id, from, has - count);
+    let mine = holding_of(env, unit_id, to) + count; // read after the debit, so moving to oneself changes nothing
+    set_holding(env, unit_id, to, mine);
+    u.owner = if mine == u.shares { Some(to.clone()) } else { None };
+    Ok(())
 }
 
 fn is_paused(env: &Env) -> bool {
@@ -185,6 +218,7 @@ impl ProjectRegister {
         }
         env.storage().instance().set(&Key::Admin, &admin);
         env.storage().instance().set(&Key::Code, &code);
+        env.storage().instance().set(&Key::Version, &VERSION);
         Ok(())
     }
 
@@ -278,10 +312,10 @@ impl ProjectRegister {
     pub fn record_sale(env: Env, unit_id: String, buyer: Address, count: u32, payment: BytesN<32>) -> Result<(), Error> {
         require_admin(&env);
         require_running(&env)?;
-        let sale_key = Key::Sale(payment);
-        if env.storage().persistent().has(&sale_key) {
+        if payment_used(&env, &payment) {
             return Err(Error::PaymentUsed);
         }
+        let sale_key = Key::Sale(payment);
         let mut u = load(&env, &unit_id)?;
         if u.paused {
             return Err(Error::Paused);
@@ -319,8 +353,11 @@ impl ProjectRegister {
             return Err(Error::PaymentUsed);
         }
         let mut u = load(&env, &s.unit_id)?;
-        let left = holding_of(&env, &s.unit_id, &s.buyer) - s.count;
-        set_holding(&env, &s.unit_id, &s.buyer, left);
+        let has = holding_of(&env, &s.unit_id, &s.buyer);
+        if has < s.count {
+            return Err(Error::NotHeld);
+        }
+        set_holding(&env, &s.unit_id, &s.buyer, has - s.count);
         u.sold -= s.count;
         if u.owner == Some(s.buyer.clone()) {
             u.owner = None;
@@ -330,6 +367,47 @@ impl ProjectRegister {
         env.storage().persistent().set(&k, &s);
         bump(&env, &k);
         env.events().publish((symbol_short!("voided"), s.unit_id), (s.buyer, s.count));
+        Ok(())
+    }
+
+    /// Records a resale of `count` shares of a unit from one holder to another.
+    pub fn transfer(env: Env, unit_id: String, from: Address, to: Address, count: u32, payment: BytesN<32>) -> Result<(), Error> {
+        require_admin(&env);
+        require_running(&env)?;
+        if payment_used(&env, &payment) {
+            return Err(Error::PaymentUsed);
+        }
+        let mut u = load(&env, &unit_id)?;
+        if u.paused {
+            return Err(Error::Paused);
+        }
+        if count == 0 {
+            return Err(Error::BadAmount);
+        }
+        shift(&env, &unit_id, &mut u, &from, &to, count)?;
+        save(&env, &unit_id, &u);
+        let k = Key::Transfer(payment);
+        env.storage().persistent().set(&k, &Transfer { unit_id: unit_id.clone(), from: from.clone(), to: to.clone(), count, void: false });
+        bump(&env, &k);
+        env.events().publish((symbol_short!("transfer"), unit_id), (from, to, count));
+        Ok(())
+    }
+
+    /// Moves the shares of one transfer back, for a record made by mistake. Its payment can never be used again.
+    pub fn void_transfer(env: Env, payment: BytesN<32>) -> Result<(), Error> {
+        require_admin(&env);
+        let k = Key::Transfer(payment);
+        let mut t: Transfer = env.storage().persistent().get(&k).ok_or(Error::NotFound)?;
+        if t.void {
+            return Err(Error::PaymentUsed);
+        }
+        let mut u = load(&env, &t.unit_id)?;
+        shift(&env, &t.unit_id, &mut u, &t.to, &t.from, t.count)?;
+        save(&env, &t.unit_id, &u);
+        t.void = true;
+        env.storage().persistent().set(&k, &t);
+        bump(&env, &k);
+        env.events().publish((symbol_short!("voided"), t.unit_id), (t.from, t.count));
         Ok(())
     }
 
@@ -369,8 +447,8 @@ impl ProjectRegister {
     pub fn paused(env: Env) -> bool {
         is_paused(&env)
     }
-    pub fn version(_env: Env) -> u32 {
-        VERSION
+    pub fn version(env: Env) -> u32 {
+        env.storage().instance().get(&Key::Version).unwrap()
     }
     pub fn code(env: Env) -> String {
         env.storage().instance().get(&Key::Code).unwrap()
@@ -395,6 +473,9 @@ impl ProjectRegister {
     }
     pub fn sale(env: Env, payment: BytesN<32>) -> Option<Sale> {
         env.storage().persistent().get(&Key::Sale(payment))
+    }
+    pub fn transfer_of(env: Env, payment: BytesN<32>) -> Option<Transfer> {
+        env.storage().persistent().get(&Key::Transfer(payment))
     }
     /// Anyone may pay to keep a unit's record from being archived.
     pub fn extend_ttl(env: Env, unit_id: String) -> Result<(), Error> {

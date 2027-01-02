@@ -58,8 +58,8 @@ const unitsOf = async (projectId: string) =>
     .map((d) => d.data())
     .sort((a, b) => String(a.unitCode).localeCompare(String(b.unitCode), 'en', { numeric: true }));
 
-export type ChainState = { read: 'ok' | 'not_found' | 'unreachable'; admin: string; pending: string; paused: boolean; units: Record<string, ChainUnit> };
-const unread = (read: ChainState['read']): ChainState => ({ read, admin: '', pending: '', paused: false, units: {} });
+export type ChainState = { read: 'ok' | 'not_found' | 'unreachable'; version: number; admin: string; pending: string; paused: boolean; units: Record<string, ChainUnit> };
+const unread = (read: ChainState['read']): ChainState => ({ read, version: 1, admin: '', pending: '', paused: false, units: {} });
 const unitKey = (contractId: string, unitId: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
   contract: new Address(contractId).toScAddress(), key: vec([sym('Unit'), str(unitId)]), durability: xdr.ContractDataDurability.persistent(),
 }));
@@ -74,6 +74,7 @@ export async function readChain(contractId: string, unitIds: string[]): Promise<
       const name = String((scValToNative(e.key()) as unknown[])[0]);
       if (name === 'Admin') out.admin = String(scValToNative(e.val()));
       if (name === 'Pending') out.pending = String(scValToNative(e.val()));
+      if (name === 'Version') out.version = Number(scValToNative(e.val())); // version 1 stores none
       if (name === 'Paused') out.paused = scValToNative(e.val()) === true;
     }
     const now = Math.floor(Date.now() / 1000);
@@ -102,7 +103,7 @@ export async function overview(projectId: string) {
   const chain = row ? await readChain(row.contractId, rows.flatMap((r) => (r.terms ? [r.terms.unitId] : []))) : null;
   return {
     wasmHash, contract: row,
-    chain: chain && { read: chain.read, admin: chain.admin, pending: chain.pending, paused: chain.paused },
+    chain: chain && { read: chain.read, version: chain.version, admin: chain.admin, pending: chain.pending, paused: chain.paused },
     units: rows.map(({ p, terms }) => {
       const onChain = terms ? chain?.units[terms.unitId] : undefined;
       return {
@@ -125,28 +126,33 @@ async function purchasesOf(projectId: string): Promise<Purchase[]> {
   const out: Purchase[] = [];
   for (const ids of chunks([...codeOf.keys()], 30)) { // the database's limit of values in one query
     const [owned, shares, moved] = await Promise.all(['ownerships', 'share_holdings', 'share_transfers'].map((c) => adminDb.collection(c).where('propertyId', 'in', ids).get()));
-    const resellers = new Set(moved.docs.map((d) => `${d.data().fromUid}|${d.data().propertyId}`));
-    for (const [snap, whole] of [[owned, true], [shares, false]] as const) {
+    for (const [snap, kind] of [[owned, 'whole'], [shares, 'shares'], [moved, 'resale']] as const) {
       for (const d of snap.docs) {
         const x = d.data();
         const unitId = codeOf.get(String(x.propertyId)) ?? '';
         if (!unitId) continue;
-        out.push({ paymentId: d.id, unitId, username: String(x.username ?? ''), count: whole ? 1 : Number(x.shares) || 0, amount: Number(x.amount) || 0, status: String(x.status ?? ''), resold: !whole && resellers.has(`${x.uid}|${x.propertyId}`) });
+        const resale = kind === 'resale';
+        out.push({
+          paymentId: d.id, unitId, username: String((resale ? x.buyerName : x.username) ?? ''), uid: String((resale ? x.toUid : x.uid) ?? ''),
+          count: kind === 'whole' ? 1 : Number(x.shares) || 0, amount: Number(x.amount) || 0, status: String(x.status ?? ''),
+          ...(resale ? { resale: { fromUid: String(x.fromUid ?? ''), fromName: String(x.fromName ?? '') } } : {}),
+        });
       }
     }
   }
   return out.sort((a, b) => a.unitId.localeCompare(b.unitId, 'en', { numeric: true }));
 }
 
-const saleKey = (contractId: string, paymentId: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
-  contract: new Address(contractId).toScAddress(), key: vec([sym('Sale'), xdr.ScVal.scvBytes(paymentHash(paymentId))]), durability: xdr.ContractDataDurability.persistent(),
+const entryKey = (contractId: string, parts: xdr.ScVal[]) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+  contract: new Address(contractId).toScAddress(), key: vec(parts), durability: xdr.ContractDataDurability.persistent(),
 }));
 
 /** The chain's record of each payment, by payment hash. Throws when the network does not answer: "unknown" is never "not recorded". */
-async function readSales(contractId: string, paymentIds: string[]): Promise<Map<string, ChainSale>> {
+async function readRecords(contractId: string, purchases: Purchase[]): Promise<Map<string, ChainSale>> {
   const out = new Map<string, ChainSale>();
-  for (const part of chunks(paymentIds, 200)) {
-    const res = await retry(() => server().getLedgerEntries(...part.map((id) => saleKey(contractId, id))));
+  for (const part of chunks(purchases, 200)) {
+    const keys = part.map((p) => entryKey(contractId, [sym(p.resale ? 'Transfer' : 'Sale'), xdr.ScVal.scvBytes(paymentHash(p.paymentId))]));
+    const res = await retry(() => server().getLedgerEntries(...keys));
     for (const entry of res.entries) {
       const data = entry.val.contractData();
       const hash = Buffer.from((scValToNative(data.key()) as unknown[])[1] as Uint8Array).toString('hex');
@@ -155,6 +161,23 @@ async function readSales(contractId: string, paymentIds: string[]): Promise<Map<
     }
   }
   return out;
+}
+
+/** The wallet the seller of a resale holds the shares in: one of those they paid from that holds enough on chain. */
+async function sellerWallet(contractId: string, all: Purchase[], sale: Purchase): Promise<string | null> {
+  const got = all.filter((p) => p.uid === sale.resale!.fromUid && p.unitId === sale.unitId && p.status === 'confirmed');
+  const wallets = new Set<string>();
+  for (const p of got) {
+    const w = await payerOf(p.paymentId);
+    if (w) wallets.add(w);
+  }
+  if (!wallets.size) return null;
+  const res = await retry(() => server().getLedgerEntries(...[...wallets].map((w) => entryKey(contractId, [sym('Holding'), str(sale.unitId), new Address(w).toScVal()]))));
+  for (const entry of res.entries) {
+    const data = entry.val.contractData();
+    if (Number(scValToNative(data.val())) >= sale.count) return String((scValToNative(data.key()) as unknown[])[2]);
+  }
+  return null;
 }
 
 /** Asks the network about this project's transactions that were sent and never answered, so nothing stays half recorded. */
@@ -170,10 +193,10 @@ export async function salesOverview(projectId: string) {
   const state = await readChain(row.contractId, [...new Set(purchases.map((p) => p.unitId))]);
   if (state.read !== 'ok') return { read: state.read, sales: [] };
   let chain: Map<string, ChainSale>;
-  try { chain = await readSales(row.contractId, purchases.map((p) => p.paymentId)); } catch { return { read: 'unreachable' as const, sales: [] }; }
+  try { chain = await readRecords(row.contractId, purchases); } catch { return { read: 'unreachable' as const, sales: [] }; }
   const sales = purchases.flatMap((p) => {
     const s = saleState(p.status, chain.get(paymentHash(p.paymentId).toString('hex')));
-    return s ? [{ paymentId: p.paymentId, unitId: p.unitId, username: p.username, count: p.count, amount: p.amount, resold: p.resold, state: s, unitMissing: !state.units[p.unitId] }] : [];
+    return s ? [{ paymentId: p.paymentId, unitId: p.unitId, username: p.username, count: p.count, amount: p.amount, from: p.resale?.fromName ?? '', resale: !!p.resale, state: s, unitMissing: !state.units[p.unitId] }] : [];
   });
   return { read: 'ok' as const, sales };
 }
@@ -196,7 +219,7 @@ async function noteOnContract(paymentId: string, fields: Record<string, unknown>
 
 export type BuildInput = { op: Op; projectId: string; source: string; unitIds?: string[]; paused?: boolean; address?: string; wasm?: string; paymentId?: string };
 export type BuildResult =
-  | { ok: false; error: 'no_project' | 'no_contract' | 'has_contract' | 'no_wasm' | 'bad_wasm' | 'bad_units' | 'bad_address' | 'bad_purchase' | 'no_buyer_wallet' | 'source_not_found' | 'unreachable' }
+  | { ok: false; error: 'no_project' | 'no_contract' | 'has_contract' | 'no_wasm' | 'bad_wasm' | 'bad_units' | 'bad_address' | 'bad_purchase' | 'no_buyer_wallet' | 'seller_not_recorded' | 'source_not_found' | 'unreachable' }
   | { ok: false; error: 'refused'; contractError: string | null; message: string }
   | { ok: true; hash: string; xdr: string; fee: string };
 
@@ -242,18 +265,28 @@ async function prepare(i: BuildInput): Promise<Prepared | Exclude<BuildResult, {
     }
     case 'accept': return call('accept_admin', [], i.source);
     case 'cancel_admin': return call('cancel_admin', [], '');
-    case 'record_sale': case 'void_sale': {
-      // The unit, the count and the buyer come from the platform's records and from Pi, never from the request.
-      const purchase = (await purchasesOf(i.projectId)).find((p) => p.paymentId === i.paymentId);
+    case 'record_sale': case 'void_sale': case 'transfer': case 'void_transfer': {
+      // The unit, the count and both wallets come from the platform's records, Pi and the chain, never from the request.
+      const all = await purchasesOf(i.projectId);
+      const resale = i.op === 'transfer' || i.op === 'void_transfer';
+      const purchase = all.find((p) => p.paymentId === i.paymentId && !!p.resale === resale);
       if (!purchase) return { ok: false, error: 'bad_purchase' };
       const hash = xdr.ScVal.scvBytes(paymentHash(purchase.paymentId));
       const done = (x: Prepared): Prepared => ({ ...x, paymentId: purchase.paymentId });
-      if (i.op === 'void_sale') return done(call('void_sale', [hash], purchase.unitId));
+      if (i.op === 'void_sale' || i.op === 'void_transfer') return done(call(i.op, [hash], purchase.unitId));
       if (purchase.status !== 'confirmed' || purchase.count < 1) return { ok: false, error: 'bad_purchase' };
-      let buyer: string | null;
-      try { buyer = await payerOf(purchase.paymentId); } catch { return { ok: false, error: 'unreachable' }; }
-      if (!buyer) return { ok: false, error: 'no_buyer_wallet' };
-      return done(call('record_sale', [str(purchase.unitId), new Address(buyer).toScVal(), u32(purchase.count), hash], `${purchase.unitId} x${purchase.count}`));
+      try {
+        const buyer = await payerOf(purchase.paymentId);
+        if (!buyer) return { ok: false, error: 'no_buyer_wallet' };
+        const summary = `${purchase.unitId} x${purchase.count}`;
+        const tail = [new Address(buyer).toScVal(), u32(purchase.count), hash];
+        if (!resale) return done(call('record_sale', [str(purchase.unitId), ...tail], summary));
+        const seller = await sellerWallet(row.contractId, all, purchase);
+        if (!seller) return { ok: false, error: 'seller_not_recorded' };
+        return done(call('transfer', [str(purchase.unitId), new Address(seller).toScVal(), ...tail], summary));
+      } catch {
+        return { ok: false, error: 'unreachable' };
+      }
     }
   }
 }
@@ -315,8 +348,8 @@ export async function actionStatus(hash: string): Promise<{ status: TxStatus | '
   if (s.read !== 'ok' || s.status === 'NOT_FOUND') return { status: 'PENDING', error: '' };
   if (s.status === 'SUCCESS') {
     if (rec.op === 'upload') await contracts().doc('_wasm').set({ hash: rec.wasmHash, at: new Date().toISOString(), by: rec.by });
-    if (rec.op === 'record_sale') await noteOnContract(rec.paymentId, { chainRecord: { network: 'pi-testnet', contractId: rec.contractId, hash, at: new Date().toISOString() } });
-    if (rec.op === 'void_sale') await noteOnContract(rec.paymentId, { 'chainRecord.voidHash': hash });
+    if (rec.op === 'record_sale' || rec.op === 'transfer') await noteOnContract(rec.paymentId, { chainRecord: { network: 'pi-testnet', contractId: rec.contractId, hash, at: new Date().toISOString() } });
+    if (rec.op === 'void_sale' || rec.op === 'void_transfer') await noteOnContract(rec.paymentId, { 'chainRecord.voidHash': hash });
     if (rec.op === 'deploy' && isContractId(rec.contractId)) await contracts().doc(rec.projectId).set({ contractId: rec.contractId, wasmHash: rec.wasmHash, admin: rec.source, network: 'pi-testnet', at: new Date().toISOString(), by: rec.by });
   }
   await ref.update({ status: s.status, ledger: s.ledger, error: s.error });

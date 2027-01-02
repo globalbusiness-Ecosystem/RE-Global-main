@@ -144,6 +144,8 @@ Functions that can change the contract code: none.
 | release | the contract admin (require_admin) | yes | - |
 | record_sale | the contract admin (require_admin) | yes | Records that `buyer` paid for `count` shares of this unit (1 of 1 for a unit sold whole). |
 | void_sale | the contract admin (require_admin) | yes | Reverses one sale, for a refund. The sale stays on record and its payment can never be used again. |
+| transfer | the contract admin (require_admin) | yes | Records a resale of `count` shares of a unit from one holder to another. |
+| void_transfer | the contract admin (require_admin) | yes | Moves the shares of one transfer back, for a record made by mistake. Its payment can never be used again. |
 | propose_admin | the contract admin (require_admin) | yes | First step of handing over control. Nothing changes until the new address accepts, so a mistyped address costs nothing. |
 | accept_admin | the named caller (require_auth) | yes | Second step, signed by the proposed address. |
 | cancel_admin | the contract admin (require_admin) | yes | - |
@@ -156,6 +158,7 @@ Functions that can change the contract code: none.
 | status | anyone | no | - |
 | holding | anyone | no | - |
 | sale | anyone | no | - |
+| transfer_of | anyone | no | - |
 | extend_ttl | anyone | yes | Anyone may pay to keep a unit's record from being archived. |
 
 ### Review these first
@@ -172,16 +175,16 @@ Functions that can change the contract code: none.
 | MAX_CODE_LEN | u32 | 32 | - |
 | MAX_HOLD_SECS | u64 | 30 * 24 * 60 * 60 | - |
 | MAX_BATCH | u32 | 20 | - |
-| VERSION | u32 | 1 | - |
+| VERSION | u32 | 2 | - |
 | DAY | u32 | 17_280 | ledgers per day (5 s) |
 | TTL_MIN | u32 | 30 * DAY | - |
 | TTL_MAX | u32 | 365 * DAY | - |
 
 ### Errors
 
-1 BadConfig, 2 BadAmount, 3 NotFound, 4 Exists, 5 SoldOut, 6 Reserved, 7 InUse, 8 NotWhole, 9 PaymentUsed, 10 BadDeadline, 11 Paused, 12 NothingPending.
+1 BadConfig, 2 BadAmount, 3 NotFound, 4 Exists, 5 SoldOut, 6 Reserved, 7 InUse, 8 NotWhole, 9 PaymentUsed, 10 BadDeadline, 11 Paused, 12 NothingPending, 13 NotHeld.
 
 ### Storage keys
 
-`Admin`, `Pending`, `Paused`, `Code`, `Unit(String)`, `Holding(String, Address)`, `Sale(BytesN<32>)`.
+`Admin`, `Pending`, `Paused`, `Code`, `Unit(String)`, `Holding(String, Address)`, `Sale(BytesN<32>)`, `Transfer(BytesN<32>)`, `Version`.
 

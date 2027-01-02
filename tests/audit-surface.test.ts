@@ -24,8 +24,8 @@ const SHARES = [
 ];
 const PROJECT = [
   '__constructor:deploy:w', 'register:admin:w', 'update:admin:w', 'set_paused:admin:w', 'set_unit_paused:admin:w', 'reserve:admin:w', 'release:admin:w', 'record_sale:admin:w',
-  'void_sale:admin:w', 'propose_admin:admin:w', 'accept_admin:caller:w', 'cancel_admin:admin:w', 'admin:none:r', 'pending_admin:none:r', 'paused:none:r', 'version:none:r',
-  'code:none:r', 'unit:none:r', 'status:none:r', 'holding:none:r', 'sale:none:r', 'extend_ttl:none:w',
+  'void_sale:admin:w', 'transfer:admin:w', 'void_transfer:admin:w', 'propose_admin:admin:w', 'accept_admin:caller:w', 'cancel_admin:admin:w', 'admin:none:r', 'pending_admin:none:r', 'paused:none:r', 'version:none:r',
+  'code:none:r', 'unit:none:r', 'status:none:r', 'holding:none:r', 'sale:none:r', 'transfer_of:none:r', 'extend_ttl:none:w',
 ];
 const line = (e: { name: string; auth: string; writes: boolean }) => `${e.name}:${e.auth}:${e.writes ? 'w' : 'r'}`;
 

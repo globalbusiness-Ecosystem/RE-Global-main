@@ -9,14 +9,14 @@ import { PCHAIN, WLT } from '@/lib/admin-panels-i18n';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { signEnvelope } from '@/lib/wallet-adapter';
 import { walletApi } from '@/lib/wallet-store';
-import { MAX_BATCH, type Op, type SaleState, type UnitState } from '@/lib/project-contract';
+import { MAX_BATCH, TRANSFER_VERSION, type Op, type SaleState, type UnitState } from '@/lib/project-contract';
 
 const API = '/api/admin/project-contract';
 const PAGE = 20;
 type Key = keyof typeof PCHAIN & string;
 type Unit = { unitId: string; price: number; currency: string; shares: number; soldOnPlatform: boolean; state: UnitState; chain: { sold: number; held: boolean; paused: boolean } | null };
-type View = { wasmHash: string; contract: { contractId: string } | null; chain: { read: 'ok' | 'not_found' | 'unreachable'; admin: string; pending: string; paused: boolean } | null; units: Unit[] };
-type Sale = { paymentId: string; unitId: string; username: string; count: number; amount: number; resold: boolean; state: SaleState; unitMissing: boolean };
+type View = { wasmHash: string; contract: { contractId: string } | null; chain: { read: 'ok' | 'not_found' | 'unreachable'; version: number; admin: string; pending: string; paused: boolean } | null; units: Unit[] };
+type Sale = { paymentId: string; unitId: string; username: string; count: number; amount: number; from: string; resale: boolean; state: SaleState; unitMissing: boolean };
 type Sales = { read: 'ok' | 'not_found' | 'unreachable'; sales: Sale[] };
 const ORDER: SaleState[] = ['to_void', 'pending', 'recorded', 'voided'];
 type Built = { ok: true; hash: string; xdr: string; fee: string } | { ok: false; error: string; contractError?: string | null };
@@ -178,24 +178,28 @@ export default function ProjectContractsPanel({ onUnauthorized }: { onUnauthoriz
               <Card title={t('sales', { n: formatNumber(waiting, lang) })}>
                 <p className="text-xs text-muted-foreground">{t('salesHelp')}</p>
                 {!sales && <Empty>{t('loading')}</Empty>}
+                {chain.version < TRANSFER_VERSION && <p className="mt-1 text-xs text-yellow-300">{t('oldContract')}</p>}
                 {sales && sales.read !== 'ok' && <p className="mt-1 text-xs text-red-300">{t('unreachable')}</p>}
                 {sales?.read === 'ok' && bought.length === 0 && <Empty>{t('noSales')}</Empty>}
                 {bought.slice(0, shownSales).map((x) => (
                   <div key={x.paymentId} className="mt-2 border-t border-border pt-2">
-                    <p className="text-xs font-bold text-foreground" dir="ltr">{x.unitId} · @{x.username}</p>
+                    <p className="text-xs font-bold text-foreground" dir="ltr">{x.unitId} · {x.resale && `@${x.from} → `}@{x.username}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatMoney(x.amount, 'Pi', lang)}
-                      {x.count > 1 && ` · ${t('shareCount', { s: formatNumber(x.count, lang) })}`}
+                      {(x.count > 1 || x.resale) && ` · ${t('shareCount', { s: formatNumber(x.count, lang) })}`}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       <Badge tone={x.state === 'recorded' ? 'green' : x.state === 'pending' ? 'gold' : x.state === 'to_void' ? 'red' : 'gray'}>{t(`s_${x.state}`)}</Badge>
-                      {x.resold && <Badge tone="blue">{t('resold')}</Badge>}
+                      {x.resale && <Badge tone="blue">{t('resale')}</Badge>}
                       {x.state === 'pending' && x.unitMissing && <Badge tone="gray">{t('registerFirst')}</Badge>}
                       {x.state === 'pending' && !x.unitMissing && (
-                        <Btn small disabled={busy || !isAdmin || chain.paused} onClick={() => run('record_sale', t('opRecord', { u: x.unitId }), { paymentId: x.paymentId })}>{t('opRecordShort')}</Btn>
+                        <Btn small disabled={busy || !isAdmin || chain.paused || (x.resale && chain.version < TRANSFER_VERSION)}
+                          onClick={() => run(x.resale ? 'transfer' : 'record_sale', t(x.resale ? 'opTransfer' : 'opRecord', { u: x.unitId }), { paymentId: x.paymentId })}>
+                          {t(x.resale ? 'opTransferShort' : 'opRecordShort')}
+                        </Btn>
                       )}
                       {(x.state === 'to_void' || x.state === 'recorded') && (
-                        <Btn small kind={x.state === 'to_void' ? 'danger' : 'ghost'} disabled={busy || !isAdmin} onClick={() => run('void_sale', t('opVoid', { u: x.unitId }), { paymentId: x.paymentId }, true)}>{t('opVoidShort')}</Btn>
+                        <Btn small kind={x.state === 'to_void' ? 'danger' : 'ghost'} disabled={busy || !isAdmin} onClick={() => run(x.resale ? 'void_transfer' : 'void_sale', t('opVoid', { u: x.unitId }), { paymentId: x.paymentId }, true)}>{t('opVoidShort')}</Btn>
                       )}
                     </div>
                   </div>

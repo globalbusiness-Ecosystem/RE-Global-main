@@ -13,7 +13,9 @@ export type UnitTerms = { unitId: string; number: number; floor: number; price: 
 export type ChainUnit = { number: number; floor: number; price: string; currency: string; shares: number; sold: number; held: boolean; paused: boolean };
 export type UnitState = 'invalid' | 'missing' | 'same' | 'changed' | 'locked';
 
-export const OPS = ['upload', 'deploy', 'register', 'update', 'pause', 'unit_pause', 'propose', 'accept', 'cancel_admin', 'record_sale', 'void_sale'] as const;
+export const OPS = ['upload', 'deploy', 'register', 'update', 'pause', 'unit_pause', 'propose', 'accept', 'cancel_admin', 'record_sale', 'void_sale', 'transfer', 'void_transfer'] as const;
+/** The first contract version that records resales. */
+export const TRANSFER_VERSION = 2;
 export type Op = (typeof OPS)[number];
 export const isOp = (x: unknown): x is Op => (OPS as readonly unknown[]).includes(x);
 
@@ -57,15 +59,15 @@ export function readWasm(base64: unknown): Uint8Array | null {
 export const isAdminAddress = isAccountId;
 
 const ERRORS: Record<number, string> = {
-  1: 'BadConfig', 2: 'BadAmount', 3: 'NotFound', 4: 'Exists', 5: 'SoldOut', 6: 'Reserved', 7: 'InUse', 8: 'NotWhole', 9: 'PaymentUsed', 10: 'BadDeadline', 11: 'Paused', 12: 'NothingPending',
+  1: 'BadConfig', 2: 'BadAmount', 3: 'NotFound', 4: 'Exists', 5: 'SoldOut', 6: 'Reserved', 7: 'InUse', 8: 'NotWhole', 9: 'PaymentUsed', 10: 'BadDeadline', 11: 'Paused', 12: 'NothingPending', 13: 'NotHeld',
 };
 export function projectErrorName(message: string): string | null {
   const m = /Error\(Contract, #(\d{1,3})\)/.exec(message);
   return m ? ERRORS[Number(m[1])] ?? `#${m[1]}` : null;
 }
 
-/** A purchase as the platform holds it: shares of a tokenized unit, or a whole unit (count 1). */
-export type Purchase = { paymentId: string; unitId: string; username: string; count: number; amount: number; status: string; resold: boolean };
+/** A purchase as the platform holds it: shares of a tokenized unit, a whole unit (count 1), or a resale of shares. */
+export type Purchase = { paymentId: string; unitId: string; username: string; count: number; amount: number; status: string; uid: string; resale?: { fromUid: string; fromName: string } };
 export type ChainSale = { unitId: string; count: number; void: boolean };
 export type SaleState = 'pending' | 'recorded' | 'to_void' | 'voided';
 

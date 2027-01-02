@@ -706,6 +706,18 @@
           "doc": "Reverses one sale, for a refund. The sale stays on record and its payment can never be used again."
         },
         {
+          "name": "transfer",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Records a resale of `count` shares of a unit from one holder to another."
+        },
+        {
+          "name": "void_transfer",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Moves the shares of one transfer back, for a record made by mistake. Its payment can never be used again."
+        },
+        {
           "name": "propose_admin",
           "auth": "admin",
           "writes": true,
@@ -778,6 +790,12 @@
           "doc": ""
         },
         {
+          "name": "transfer_of",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
           "name": "extend_ttl",
           "auth": "none",
           "writes": true,
@@ -817,7 +835,7 @@
         {
           "name": "VERSION",
           "type": "u32",
-          "value": "1",
+          "value": "2",
           "note": ""
         },
         {
@@ -887,6 +905,10 @@
         {
           "name": "NothingPending",
           "code": 12
+        },
+        {
+          "name": "NotHeld",
+          "code": 13
         }
       ],
       "keys": [
@@ -896,7 +918,9 @@
         "Code",
         "Unit(String)",
         "Holding(String, Address)",
-        "Sale(BytesN<32>)"
+        "Sale(BytesN<32>)",
+        "Transfer(BytesN<32>)",
+        "Version"
       ]
     }
   ]
