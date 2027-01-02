@@ -8,14 +8,16 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const SOURCES = [
   { name: 'Deal contract', path: 'contracts/deal/src/lib.rs' },
   { name: 'Shares contract', path: 'contracts/shares/src/lib.rs' },
+  { name: 'Project register contract', path: 'contracts/project/src/lib.rs' },
 ].map((c) => ({ ...c, src: read(c.path) }));
 
 describe('the screen shows what the code says', () => {
   it('the data file is exactly what the generator writes from the Rust source (run: node scripts/audit-surface.mjs)', () => {
     expect(read('lib/audit-surface.generated.json')).toBe(JSON.stringify(surfaceData(SOURCES), null, 2) + '\n');
   });
-  it('the data the screen imports is that file, for both contracts', () => {
-    expect(AUDIT.contracts.map((c) => c.name)).toEqual(['Deal contract', 'Shares contract']);
+  it('the data the screen imports is that file, for every contract', () => {
+    expect(AUDIT.contracts.map((c) => c.name)).toEqual(['Deal contract', 'Shares contract', 'Project register contract']);
+    expect(AUDIT.contracts[2].anyone).toEqual(['extend_ttl']);
     expect(AUDIT.contracts[0].anyone).toEqual(['release', 'expire_dispute', 'cancel', 'claim', 'apply_token', 'apply_arbiters']);
     expect(AUDIT.contracts[1].anyone).toEqual(['apply_arbiters']);
     for (const c of AUDIT.contracts) expect(c.codeChange, c.name).toEqual([]);
@@ -26,7 +28,7 @@ describe('the screen shows what the code says', () => {
       expect(c.anyone).toEqual(c.entries.filter((e) => e.writes && (e.auth === 'none' || e.auth === 'conditional')).map((e) => e.name));
       expect(c.quorum).toEqual(c.entries.filter((e) => e.auth === 'quorum').map((e) => e.name));
       expect(doc).toContain(`State-changing functions that anyone may call (${c.anyone.length}): ${c.anyone.map((n) => '`' + n + '`').join(', ')}.`);
-      expect(doc).toContain(`Functions that need the arbiter quorum (${c.quorum.length}): ${c.quorum.map((n) => '`' + n + '`').join(', ')}.`);
+      expect(doc).toContain(`Functions that need the arbiter quorum (${c.quorum.length}): ${c.quorum.map((n) => '`' + n + '`').join(', ') || 'none'}.`);
     }
   });
   it('the copied text names every function with who may call it', () => {
@@ -48,7 +50,7 @@ describe('the tab', () => {
   });
   it('every word exists in both languages and every way of calling has its text', () => {
     for (const [k, w] of Object.entries(AUDS)) { expect(w.ar.length, k).toBeGreaterThan(1); expect(/\p{Script=Arabic}/u.test(w.en), k).toBe(false); }
-    for (const a of ['caller', 'quorum', 'conditional', 'none', 'deploy']) expect((AUDS as Record<string, unknown>)[`w_${a}`], a).toBeTruthy();
+    for (const a of ['caller', 'admin', 'quorum', 'conditional', 'none', 'deploy']) expect((AUDS as Record<string, unknown>)[`w_${a}`], a).toBeTruthy();
     const used = new Set(AUDIT.contracts.flatMap((c) => c.entries.map((e) => e.auth)));
     for (const a of used) expect((AUDS as Record<string, unknown>)[`w_${a}`], a).toBeTruthy();
   });

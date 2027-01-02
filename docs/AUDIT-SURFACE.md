@@ -129,3 +129,59 @@ Functions that can change the contract code: none.
 
 `Params`, `Arbiters`, `Threshold`, `Paused`, `Queued`, `Bal(Address)`, `Allowed(Address)`, `Acc(Address)`, `Dust(Address)`, `Paid(Address, Address)`, `Owed(Address, Address)`.
 
+## Project register contract (contracts/project/src/lib.rs)
+
+### Entry points
+
+| Function | Who may call | Changes state | In the code |
+| --- | --- | --- | --- |
+| __constructor | deploy time only | yes | Runs once, when the contract is deployed. `code` is the short code of the project. |
+| register | the contract admin (require_admin) | yes | Adds up to `MAX_BATCH` units. All or nothing: one refused unit cancels the call. |
+| update | the contract admin (require_admin) | yes | Only a unit with nothing sold and no running reservation can change. A stopped unit stays stopped. |
+| set_paused | the contract admin (require_admin) | yes | Stops the whole register: no unit is added, changed, reserved or sold. Releases and refunds (`void_sale`) still work. |
+| set_unit_paused | the contract admin (require_admin) | yes | Stops reservations and sales of one unit. |
+| reserve | the contract admin (require_admin) | yes | - |
+| release | the contract admin (require_admin) | yes | - |
+| record_sale | the contract admin (require_admin) | yes | Records that `buyer` paid for `count` shares of this unit (1 of 1 for a unit sold whole). |
+| void_sale | the contract admin (require_admin) | yes | Reverses one sale, for a refund. The sale stays on record and its payment can never be used again. |
+| propose_admin | the contract admin (require_admin) | yes | First step of handing over control. Nothing changes until the new address accepts, so a mistyped address costs nothing. |
+| accept_admin | the named caller (require_auth) | yes | Second step, signed by the proposed address. |
+| cancel_admin | the contract admin (require_admin) | yes | - |
+| admin | anyone | no | - |
+| pending_admin | anyone | no | - |
+| paused | anyone | no | - |
+| version | anyone | no | - |
+| code | anyone | no | - |
+| unit | anyone | no | - |
+| status | anyone | no | - |
+| holding | anyone | no | - |
+| sale | anyone | no | - |
+| extend_ttl | anyone | yes | Anyone may pay to keep a unit's record from being archived. |
+
+### Review these first
+
+State-changing functions that anyone may call (1): `extend_ttl`.
+Functions that need the arbiter quorum (0): none.
+Functions that can change the contract code: none.
+
+### Constants
+
+| Name | Type | Value | Note |
+| --- | --- | --- | --- |
+| MAX_SHARES | u32 | 1_000_000 | - |
+| MAX_CODE_LEN | u32 | 32 | - |
+| MAX_HOLD_SECS | u64 | 30 * 24 * 60 * 60 | - |
+| MAX_BATCH | u32 | 20 | - |
+| VERSION | u32 | 1 | - |
+| DAY | u32 | 17_280 | ledgers per day (5 s) |
+| TTL_MIN | u32 | 30 * DAY | - |
+| TTL_MAX | u32 | 365 * DAY | - |
+
+### Errors
+
+1 BadConfig, 2 BadAmount, 3 NotFound, 4 Exists, 5 SoldOut, 6 Reserved, 7 InUse, 8 NotWhole, 9 PaymentUsed, 10 BadDeadline, 11 Paused, 12 NothingPending.
+
+### Storage keys
+
+`Admin`, `Pending`, `Paused`, `Code`, `Unit(String)`, `Holding(String, Address)`, `Sale(BytesN<32>)`.
+

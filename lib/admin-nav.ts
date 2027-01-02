@@ -32,6 +32,7 @@ export const NAV: NavEntry[] = [
   e('escrow', 'escrow', 'path', '🛤️', 'مسار العقار', 'Property road', 'عقار property مضيف host ربط عقد مراحل لوحة مسار نشر استثمار استخدام'),
   e('escrow', 'escrow', 'overview', '⚙️', 'الإعدادات والتوقيع', 'Settings and signing', 'محكمين arbiters threshold توقيع موزع multisig اوامر النشر deploy'),
   e('escrow', 'escrow', 'registry', '📋', 'العقود المفعّلة', 'Active contracts', 'عقود منشورة deployed تسجيل register كود hash ظهور للمستخدمين visibility'),
+  e('escrow', 'escrow', 'projects-chain', '🏗️', 'عقود المشاريع', 'Project contracts', 'مشروع مول وحدات وحده عقد رئيسي project mall units register soroban ايقاف'),
   e('escrow', 'escrow', 'shares', '🧩', 'نشر الحصص', 'Deploy shares', 'حصص shares registry سجل الملكية'),
   e('escrow', 'escrow', 'lab', '🧪', 'المعمل', 'Security lab', 'معمل أمان اختبار اختراق ثغرات security lab pentest audit مراجعة سيناريوهات scenarios'),
   e('payments', 'payments', 'shares', '🧩', 'سوق الحصص', 'Share market', 'حصص holdings رسوم fees'),

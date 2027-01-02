@@ -8,6 +8,7 @@ import { surfaceData, surfaceMarkdown } from './audit-surface-lib.mjs';
 const CONTRACTS = [
   { name: 'Deal contract', path: 'contracts/deal/src/lib.rs' },
   { name: 'Shares contract', path: 'contracts/shares/src/lib.rs' },
+  { name: 'Project register contract', path: 'contracts/project/src/lib.rs' },
 ].map((c) => ({ ...c, src: readFileSync(c.path, 'utf8') }));
 const OUT = [
   ['docs/AUDIT-SURFACE.md', surfaceMarkdown(CONTRACTS)],

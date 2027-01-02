@@ -21,7 +21,7 @@ describe('naming a recorded change by its route', () => {
     expect(pathLabel('/api/admin/nothing-here', 'en')).toBe('nothing-here');
   });
   it('the contract, money, identity and security routes are sensitive; plain content is routine', () => {
-    for (const p of ['contract-paused', 'contract-settings', 'escrow-config', 'deployed-contracts', 'payouts', 'distributions', 'kyc', 'pricing', 'platform-mode', 'admins', 'wallet-blocklist', 'revoke-sessions']) expect(pathRisk(`/api/admin/${p}`), p).toBe('critical');
+    for (const p of ['contract-paused', 'contract-settings', 'escrow-config', 'deployed-contracts', 'payouts', 'distributions', 'kyc', 'pricing', 'platform-mode', 'admins', 'wallet-blocklist', 'revoke-sessions', 'project-contract']) expect(pathRisk(`/api/admin/${p}`), p).toBe('critical');
     for (const p of ['texts', 'branding', 'announcements', 'translate']) expect(pathRisk(`/api/admin/${p}`), p).toBe('info');
   });
 });
