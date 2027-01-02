@@ -3,8 +3,8 @@
 One contract per building project (a mall, a tower, a masterplan). Inside it every unit has its own record, its own tranche of
 shares and its own owner. A change to one unit never touches another.
 
-**Status: tested locally. Driven from the admin panel on Pi Testnet; not audited, not for mainnet.** Purchases are not
-recorded on it yet: a unit's sale is still held by the platform's own records (one listing document per unit).
+**Status: tested locally. Driven from the admin panel on Pi Testnet; not audited, not for mainnet.** A completed purchase is recorded on it when the
+admin signs it. The platform's own records stay the ones that decide a unit's sale.
 
 ## What it is, and is not
 
@@ -47,6 +47,27 @@ All writes need the admin's signature, except the second step of a handover (sig
 - `propose_admin`, then `accept_admin` by the new address; `cancel_admin` withdraws the proposal.
 - Read: `admin`, `pending_admin`, `paused`, `version`, `code`, `unit`, `status`, `holding`, `sale`. Anyone may call `extend_ttl`.
 
+## Recording purchases
+
+The payment path does not call the chain, so the network can never make a purchase fail or get lost. The panel works the list
+out each time from two things:
+
+| Platform record | Chain record of the payment | Shown as | Admin action |
+|---|---|---|---|
+| confirmed | none | waiting to be recorded | `record_sale` |
+| confirmed | live | recorded | (`void_sale` by hand) |
+| cancelled | live | cancelled, still recorded | `void_sale` |
+| any | void | voided | none: that payment can never be recorded again |
+
+- Purchases come from `ownerships` (whole units, count 1) and `share_holdings` (shares). Rents are not ownership and are left out.
+  A purchase held for review is not listed until it is confirmed.
+- The unit must be registered first. The buyer address is the wallet Pi reports the payment came from (`from_address`).
+- On success the public contract of the purchase gets `chainRecord` (transaction hash), shown on `/verify/[id]` (the QR code
+  page) and in the PDF. Only the server writes it.
+- That transaction shows the buyer's wallet address, as the payment's own transaction already does.
+- **Resales between users are not carried over**: the contract has no transfer call. The list marks a buyer who resold.
+  Adding a transfer is a contract change, needed before the register can stand for current share ownership.
+
 ## Threats
 
 | Threat | What holds it | What remains |
@@ -78,4 +99,4 @@ The first write after an upload cost about 148: it pays a year of storage for th
 
 1. Outside audit.
 2. A multisignature admin account; the panel signs with one wallet today.
-3. Recording completed purchases (`reserve`, `record_sale`, `void_sale`) from the admin panel, and checking them against the chain.
+3. Carrying resales to the register (a transfer call in the contract).

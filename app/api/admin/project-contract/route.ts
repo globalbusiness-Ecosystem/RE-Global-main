@@ -5,13 +5,14 @@ import { logAdmin } from '@/lib/admin-audit';
 import { isAccountId } from '@/lib/escrow-config';
 import { isHash } from '@/lib/tx-inspect';
 import { isOp } from '@/lib/project-contract';
-import { actionStatus, buildAction, overview, sendAction, unlinkContract, uploadedWasm } from '@/lib/project-contract-server';
+import { actionStatus, buildAction, overview, salesOverview, sendAction, unlinkContract, uploadedWasm } from '@/lib/project-contract-server';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 // Owner only: this path is in no role group, so every staff role is refused by default (see lib/admin-roles.ts).
 // GET ?projectId=   the project's contract and each unit, compared with the chain
+// GET ?projectId=&view=sales   each purchase of the project's units, and whether the chain has it
 // GET ?hash=        what happened to a sent transaction
 // POST { action: 'build', op, projectId, source, ... }   returns an UNSIGNED transaction, simulated
 // POST { action: 'send', xdr }                           passes on a transaction built here and signed by the admin's wallet
@@ -33,7 +34,8 @@ export async function GET(req: NextRequest) {
     }
     const projectId = p.get('projectId');
     if (projectId === null) return reply({ ok: true, wasmHash: await uploadedWasm() });
-    return ID.test(projectId) ? reply({ ok: true, ...(await overview(projectId)) }) : bad('Invalid request');
+    if (!ID.test(projectId)) return bad('Invalid request');
+    return reply({ ok: true, ...(p.get('view') === 'sales' ? await salesOverview(projectId) : await overview(projectId)) });
   } catch (err) {
     console.error('[admin/project-contract] read error:', err);
     return bad('Server error', 500);
@@ -67,6 +69,7 @@ export async function POST(req: NextRequest) {
       paused: b.paused === true,
       address: typeof b.address === 'string' ? b.address : '',
       wasm: typeof b.wasm === 'string' ? b.wasm : '',
+      paymentId: typeof b.paymentId === 'string' && ID.test(b.paymentId) ? b.paymentId : '',
     }, who.name);
     return reply({ ok: true, result });
   } catch (err) {

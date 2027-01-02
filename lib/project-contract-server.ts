@@ -6,7 +6,7 @@ import { NETWORKS, isContractId } from '@/lib/escrow-config';
 import { INCLUSION_FEE, VALID_SECONDS } from '@/lib/tx-build-server';
 import { readStatus } from '@/lib/tx-submit-server';
 import { isFinalStatus, type TxStatus } from '@/lib/tx-inspect';
-import { MAX_BATCH, isAdminAddress, projectErrorName, readWasm, termsOf, unitState, type ChainUnit, type Op, type UnitTerms } from '@/lib/project-contract';
+import { MAX_BATCH, isAdminAddress, projectErrorName, readWasm, saleState, termsOf, unitState, type ChainSale, type ChainUnit, type Op, type Purchase, type UnitTerms } from '@/lib/project-contract';
 
 // The project register contract, driven from the admin panel. This code holds NO key: it builds a transaction, the admin's own
 // wallet signs it, and only a transaction built here (same hash) is ever passed to the network.
@@ -114,13 +114,93 @@ export async function overview(projectId: string) {
   };
 }
 
-export type BuildInput = { op: Op; projectId: string; source: string; unitIds?: string[]; paused?: boolean; address?: string; wasm?: string };
+// ---- Purchases ----
+/** What goes on chain in place of the platform's payment id: its SHA-256. One payment records one sale, ever. */
+export const paymentHash = (paymentId: string) => createHash('sha256').update(paymentId).digest();
+const chunks = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
+/** Every purchase of a unit of this project: whole units from `ownerships`, shares from `share_holdings`. */
+async function purchasesOf(projectId: string): Promise<Purchase[]> {
+  const codeOf = new Map((await adminDb.collection('properties').where('projectId', '==', projectId).get()).docs.map((d) => [d.id, String(d.data().unitCode ?? '')]));
+  const out: Purchase[] = [];
+  for (const ids of chunks([...codeOf.keys()], 30)) { // the database's limit of values in one query
+    const [owned, shares, moved] = await Promise.all(['ownerships', 'share_holdings', 'share_transfers'].map((c) => adminDb.collection(c).where('propertyId', 'in', ids).get()));
+    const resellers = new Set(moved.docs.map((d) => `${d.data().fromUid}|${d.data().propertyId}`));
+    for (const [snap, whole] of [[owned, true], [shares, false]] as const) {
+      for (const d of snap.docs) {
+        const x = d.data();
+        const unitId = codeOf.get(String(x.propertyId)) ?? '';
+        if (!unitId) continue;
+        out.push({ paymentId: d.id, unitId, username: String(x.username ?? ''), count: whole ? 1 : Number(x.shares) || 0, amount: Number(x.amount) || 0, status: String(x.status ?? ''), resold: !whole && resellers.has(`${x.uid}|${x.propertyId}`) });
+      }
+    }
+  }
+  return out.sort((a, b) => a.unitId.localeCompare(b.unitId, 'en', { numeric: true }));
+}
+
+const saleKey = (contractId: string, paymentId: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+  contract: new Address(contractId).toScAddress(), key: vec([sym('Sale'), xdr.ScVal.scvBytes(paymentHash(paymentId))]), durability: xdr.ContractDataDurability.persistent(),
+}));
+
+/** The chain's record of each payment, by payment hash. Throws when the network does not answer: "unknown" is never "not recorded". */
+async function readSales(contractId: string, paymentIds: string[]): Promise<Map<string, ChainSale>> {
+  const out = new Map<string, ChainSale>();
+  for (const part of chunks(paymentIds, 200)) {
+    const res = await retry(() => server().getLedgerEntries(...part.map((id) => saleKey(contractId, id))));
+    for (const entry of res.entries) {
+      const data = entry.val.contractData();
+      const hash = Buffer.from((scValToNative(data.key()) as unknown[])[1] as Uint8Array).toString('hex');
+      const s = scValToNative(data.val()) as Record<string, unknown>;
+      out.set(hash, { unitId: String(s.unit_id), count: Number(s.count), void: s.void === true });
+    }
+  }
+  return out;
+}
+
+/** Asks the network about this project's transactions that were sent and never answered, so nothing stays half recorded. */
+async function settlePending(projectId: string) {
+  const open = await txs().where('projectId', '==', projectId).where('status', '==', 'PENDING').get();
+  for (const d of open.docs.slice(0, 10)) await actionStatus(d.id);
+}
+
+export async function salesOverview(projectId: string) {
+  await settlePending(projectId);
+  const [row, purchases] = await Promise.all([contractOf(projectId), purchasesOf(projectId)]);
+  if (!row) return { read: 'ok' as const, sales: [] };
+  const state = await readChain(row.contractId, [...new Set(purchases.map((p) => p.unitId))]);
+  if (state.read !== 'ok') return { read: state.read, sales: [] };
+  let chain: Map<string, ChainSale>;
+  try { chain = await readSales(row.contractId, purchases.map((p) => p.paymentId)); } catch { return { read: 'unreachable' as const, sales: [] }; }
+  const sales = purchases.flatMap((p) => {
+    const s = saleState(p.status, chain.get(paymentHash(p.paymentId).toString('hex')));
+    return s ? [{ paymentId: p.paymentId, unitId: p.unitId, username: p.username, count: p.count, amount: p.amount, resold: p.resold, state: s, unitMissing: !state.units[p.unitId] }] : [];
+  });
+  return { read: 'ok' as const, sales };
+}
+
+/** The Stellar address the buyer paid from, as Pi reports it for the payment. */
+async function payerOf(paymentId: string): Promise<string | null> {
+  const key = process.env.PI_API_KEY;
+  if (!key) return null;
+  const res = await fetch(`https://api.minepi.com/v2/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: `Key ${key}` }, cache: 'no-store' });
+  if (!res.ok) return null;
+  const from = (await res.json())?.from_address;
+  return typeof from === 'string' && isAdminAddress(from) ? from : null;
+}
+
+/** Writes the chain's receipt on the public contract of a purchase, which /verify/[id] and its QR code show. */
+async function noteOnContract(paymentId: string, fields: Record<string, unknown>) {
+  const ref = adminDb.collection('contracts').doc(paymentId);
+  if ((await ref.get()).exists) await ref.update(fields);
+}
+
+export type BuildInput = { op: Op; projectId: string; source: string; unitIds?: string[]; paused?: boolean; address?: string; wasm?: string; paymentId?: string };
 export type BuildResult =
-  | { ok: false; error: 'no_project' | 'no_contract' | 'has_contract' | 'no_wasm' | 'bad_wasm' | 'bad_units' | 'bad_address' | 'source_not_found' | 'unreachable' }
+  | { ok: false; error: 'no_project' | 'no_contract' | 'has_contract' | 'no_wasm' | 'bad_wasm' | 'bad_units' | 'bad_address' | 'bad_purchase' | 'no_buyer_wallet' | 'source_not_found' | 'unreachable' }
   | { ok: false; error: 'refused'; contractError: string | null; message: string }
   | { ok: true; hash: string; xdr: string; fee: string };
 
-type Prepared = { op: xdr.Operation; contractId: string; wasmHash: string; summary: string };
+type Prepared = { op: xdr.Operation; contractId: string; wasmHash: string; summary: string; paymentId?: string };
 
 async function prepare(i: BuildInput): Promise<Prepared | Exclude<BuildResult, { ok: true }>> {
   const project = (await adminDb.collection('projects').doc(i.projectId).get()).data();
@@ -162,6 +242,19 @@ async function prepare(i: BuildInput): Promise<Prepared | Exclude<BuildResult, {
     }
     case 'accept': return call('accept_admin', [], i.source);
     case 'cancel_admin': return call('cancel_admin', [], '');
+    case 'record_sale': case 'void_sale': {
+      // The unit, the count and the buyer come from the platform's records and from Pi, never from the request.
+      const purchase = (await purchasesOf(i.projectId)).find((p) => p.paymentId === i.paymentId);
+      if (!purchase) return { ok: false, error: 'bad_purchase' };
+      const hash = xdr.ScVal.scvBytes(paymentHash(purchase.paymentId));
+      const done = (x: Prepared): Prepared => ({ ...x, paymentId: purchase.paymentId });
+      if (i.op === 'void_sale') return done(call('void_sale', [hash], purchase.unitId));
+      if (purchase.status !== 'confirmed' || purchase.count < 1) return { ok: false, error: 'bad_purchase' };
+      let buyer: string | null;
+      try { buyer = await payerOf(purchase.paymentId); } catch { return { ok: false, error: 'unreachable' }; }
+      if (!buyer) return { ok: false, error: 'no_buyer_wallet' };
+      return done(call('record_sale', [str(purchase.unitId), new Address(buyer).toScVal(), u32(purchase.count), hash], `${purchase.unitId} x${purchase.count}`));
+    }
   }
 }
 
@@ -184,7 +277,7 @@ export async function buildAction(i: BuildInput, by: string): Promise<BuildResul
     const built = rpc.assembleTransaction(tx, sim).build();
     const hash = built.hash().toString('hex');
     const contractId = i.op === 'deploy' && sim.result?.retval ? String(scValToNative(sim.result.retval)) : p.contractId;
-    await txs().doc(hash).set({ projectId: i.projectId, op: i.op, source: i.source, contractId, wasmHash: p.wasmHash, summary: p.summary, by, at: new Date().toISOString(), status: 'BUILT', error: '' });
+    await txs().doc(hash).set({ projectId: i.projectId, op: i.op, source: i.source, contractId, wasmHash: p.wasmHash, summary: p.summary, ...(p.paymentId ? { paymentId: p.paymentId } : {}), by, at: new Date().toISOString(), status: 'BUILT', error: '' });
     return { ok: true, hash, xdr: built.toXDR(), fee: built.fee };
   } catch {
     return { ok: false, error: 'unreachable' };
@@ -222,6 +315,8 @@ export async function actionStatus(hash: string): Promise<{ status: TxStatus | '
   if (s.read !== 'ok' || s.status === 'NOT_FOUND') return { status: 'PENDING', error: '' };
   if (s.status === 'SUCCESS') {
     if (rec.op === 'upload') await contracts().doc('_wasm').set({ hash: rec.wasmHash, at: new Date().toISOString(), by: rec.by });
+    if (rec.op === 'record_sale') await noteOnContract(rec.paymentId, { chainRecord: { network: 'pi-testnet', contractId: rec.contractId, hash, at: new Date().toISOString() } });
+    if (rec.op === 'void_sale') await noteOnContract(rec.paymentId, { 'chainRecord.voidHash': hash });
     if (rec.op === 'deploy' && isContractId(rec.contractId)) await contracts().doc(rec.projectId).set({ contractId: rec.contractId, wasmHash: rec.wasmHash, admin: rec.source, network: 'pi-testnet', at: new Date().toISOString(), by: rec.by });
   }
   await ref.update({ status: s.status, ledger: s.ledger, error: s.error });

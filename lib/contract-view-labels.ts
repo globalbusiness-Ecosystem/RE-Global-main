@@ -8,6 +8,8 @@ type Row = Record<NavLanguage, string>;
 const LANGS: NavLanguage[] = ['en', 'ar', 'fr', 'es', 'pt', 'ur', 'zh'];
 
 export const CONTRACT_VIEW_LABELS = {
+  saleOnChain: { en: 'Purchase recorded on Pi Testnet (transaction)', ar: 'الشراء مسجّل على Pi Testnet (المعاملة)', fr: 'Achat inscrit sur Pi Testnet (transaction)', es: 'Compra registrada en Pi Testnet (transacción)', pt: 'Compra registrada na Pi Testnet (transação)', ur: 'خریداری Pi Testnet پر درج ہے (ٹرانزیکشن)', zh: '购买已记录在 Pi Testnet（交易）' },
+  saleVoided: { en: 'That record was later voided (transaction)', ar: 'التسجيل ده اتلغى بعد كده (المعاملة)', fr: 'Cette inscription a ensuite été annulée (transaction)', es: 'Ese registro se anuló después (transacción)', pt: 'Esse registro foi anulado depois (transação)', ur: 'یہ اندراج بعد میں منسوخ کر دیا گیا (ٹرانزیکشن)', zh: '该记录后来已作废（交易）' },
   unitCode: { en: 'Unit', ar: 'الوحدة', fr: 'Lot', es: 'Unidad', pt: 'Unidade', ur: 'یونٹ', zh: '单元' },
   unitNumber: { en: 'Unit number', ar: 'رقم الوحدة', fr: 'Numéro de lot', es: 'Número de unidad', pt: 'Número da unidade', ur: 'یونٹ نمبر', zh: '单元号' },
   unitFloor: { en: 'Floor', ar: 'الدور', fr: 'Étage', es: 'Planta', pt: 'Piso', ur: 'منزل', zh: '楼层' },

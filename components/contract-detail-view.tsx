@@ -196,6 +196,8 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
     if (who) writeLine(`${who.kind === 'name' ? 'Name on record' : 'Personal invite code'}: ${who.value}`);
     if (contract.paymentId) writeLine(`Payment ID: ${contract.paymentId}`);
     if (contract.txid) writeLine(`Transaction ID: ${contract.txid}`);
+    if (contract.chainRecord) writeLine(`Purchase recorded on Pi Testnet: ${contract.chainRecord.hash} (contract ${contract.chainRecord.contractId})`);
+    if (contract.chainRecord?.voidHash) writeLine(`Record voided: ${contract.chainRecord.voidHash}`);
     if (chain) {
       y += 6;
       writeLine('ON-CHAIN GUARANTEE (TEST NETWORK)', 11, true);
@@ -369,6 +371,8 @@ export function ContractDetailView({ contract, onClose, language = 'en' }: { con
             </div>
             {contract.paymentId && <CopyField label={cv('paymentId', language)} value={contract.paymentId} />}
             {contract.txid && <CopyField label={cv('transactionId', language)} value={contract.txid} />}
+            {contract.chainRecord && <CopyField label={cv('saleOnChain', language)} value={contract.chainRecord.hash} />}
+            {contract.chainRecord?.voidHash && <CopyField label={cv('saleVoided', language)} value={contract.chainRecord.voidHash} />}
           </div>
 
           <div className="rounded-[4px] border border-amber-500/15 bg-amber-500/[0.03] p-3.5">

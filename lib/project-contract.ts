@@ -13,7 +13,7 @@ export type UnitTerms = { unitId: string; number: number; floor: number; price: 
 export type ChainUnit = { number: number; floor: number; price: string; currency: string; shares: number; sold: number; held: boolean; paused: boolean };
 export type UnitState = 'invalid' | 'missing' | 'same' | 'changed' | 'locked';
 
-export const OPS = ['upload', 'deploy', 'register', 'update', 'pause', 'unit_pause', 'propose', 'accept', 'cancel_admin'] as const;
+export const OPS = ['upload', 'deploy', 'register', 'update', 'pause', 'unit_pause', 'propose', 'accept', 'cancel_admin', 'record_sale', 'void_sale'] as const;
 export type Op = (typeof OPS)[number];
 export const isOp = (x: unknown): x is Op => (OPS as readonly unknown[]).includes(x);
 
@@ -62,4 +62,20 @@ const ERRORS: Record<number, string> = {
 export function projectErrorName(message: string): string | null {
   const m = /Error\(Contract, #(\d{1,3})\)/.exec(message);
   return m ? ERRORS[Number(m[1])] ?? `#${m[1]}` : null;
+}
+
+/** A purchase as the platform holds it: shares of a tokenized unit, or a whole unit (count 1). */
+export type Purchase = { paymentId: string; unitId: string; username: string; count: number; amount: number; status: string; resold: boolean };
+export type ChainSale = { unitId: string; count: number; void: boolean };
+export type SaleState = 'pending' | 'recorded' | 'to_void' | 'voided';
+
+/**
+ * Where a purchase stands, from the platform's record and the chain's. Nothing else is stored about it, so a transaction
+ * that fails or is never signed leaves the purchase waiting. Null: nothing to do (it was never owned and never recorded).
+ */
+export function saleState(status: string, chain: ChainSale | undefined): SaleState | null {
+  const owned = status === 'confirmed';
+  if (!chain) return owned ? 'pending' : null;
+  if (chain.void) return 'voided';
+  return owned ? 'recorded' : 'to_void';
 }
