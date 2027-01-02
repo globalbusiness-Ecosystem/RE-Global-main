@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import EscrowConfigPanel from './escrow-config-panel';
 import DeployedContractsPanel from './deployed-contracts-panel';
+import ProjectContractsPanel from './project-contracts-panel';
 import SharesDeployPanel from './shares-deploy-panel';
 import SecurityLabPanel from './security-lab-panel';
 import PropertyPathPanel from './property-path-panel';
@@ -64,6 +65,7 @@ export default function EscrowTab({ onUnauthorized }: { onUnauthorized: () => vo
         { id: 'balances', icon: '💰', label: 'المحافظ وعملاتها', group: 'path', render: () => <WalletBalancesPanel onUnauthorized={u} /> },
         { id: 'overview', icon: '⚙️', label: 'الإعدادات والتوقيع', group: 'contracts', render: () => <EscrowConfigPanel onUnauthorized={u} /> },
         { id: 'registry', icon: '📋', label: 'العقود المفعّلة', group: 'contracts', render: () => <DeployedContractsPanel onUnauthorized={u} onChanged={load} /> },
+        { id: 'projects-chain', icon: '🏗️', label: 'عقود المشاريع', group: 'contracts', render: () => <ProjectContractsPanel onUnauthorized={u} /> },
         { id: 'shares', icon: '🧩', label: 'نشر الحصص', group: 'contracts', render: () => <SharesDeployPanel onUnauthorized={u} /> },
         { id: 'ttl', icon: '⏳', label: 'صلاحية التخزين', group: 'contracts', render: () => <TtlPanel onUnauthorized={u} /> },
         { id: 'emergency', icon: '🛑', label: 'الإيقاف الطارئ', group: 'contracts', render: () => <EmergencyPanel onUnauthorized={u} /> },

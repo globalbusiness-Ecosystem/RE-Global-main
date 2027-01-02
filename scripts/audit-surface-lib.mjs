@@ -19,7 +19,7 @@ export function parseEntryPoints(src) {
     const body = lines.slice(i, end + 1);
     const hasAuth = (depth) => body.some((l) => /require_auth\(\)/.test(l) && (depth === 'top' ? /^ {8}\S/.test(l) : /^ {12,}\S/.test(l)));
     const name = m[1];
-    const auth = name.startsWith('__') ? 'deploy' : body.some((l) => l.includes('check_signers(')) ? 'quorum' : hasAuth('top') ? 'caller' : hasAuth('deep') ? 'conditional' : 'none';
+    const auth = name.startsWith('__') ? 'deploy' : body.some((l) => l.includes('check_signers(')) ? 'quorum' : body.some((l) => /^ {8}require_admin\(/.test(l)) ? 'admin' : hasAuth('top') ? 'caller' : hasAuth('deep') ? 'conditional' : 'none';
     const open = body.findIndex((l) => l.trimEnd().endsWith('{'));
     const inner = body.slice(open + 1);
     const at = inner.findIndex((l) => l.includes('check_signers('));
@@ -47,6 +47,7 @@ export function parseKeys(src) {
 const WHO = {
   caller: 'the named caller (require_auth)',
   quorum: 'the arbiter quorum (check_signers)',
+  admin: 'the contract admin (require_admin)',
   conditional: 'the named caller in some cases, anyone in others (read the code)',
   none: 'anyone',
   deploy: 'deploy time only',

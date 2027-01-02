@@ -4,7 +4,7 @@ import raw from '@/lib/audit-surface.generated.json';
 // `node scripts/audit-surface.mjs` writes from the Rust source; tests/audit-surface-tab.test.ts fails when that file is older than the code.
 // Pure: nothing here reads the network or the database.
 
-export type Auth = 'caller' | 'quorum' | 'conditional' | 'none' | 'deploy';
+export type Auth = 'caller' | 'admin' | 'quorum' | 'conditional' | 'none' | 'deploy';
 export type AuditEntry = { name: string; auth: Auth; writes: boolean; doc: string };
 export type AuditContract = {
   name: string; path: string; entries: AuditEntry[]; anyone: string[]; quorum: string[]; codeChange: string[];

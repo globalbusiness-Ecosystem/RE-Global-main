@@ -646,6 +646,258 @@
         "Paid(Address, Address)",
         "Owed(Address, Address)"
       ]
+    },
+    {
+      "name": "Project register contract",
+      "path": "contracts/project/src/lib.rs",
+      "entries": [
+        {
+          "name": "__constructor",
+          "auth": "deploy",
+          "writes": true,
+          "doc": "Runs once, when the contract is deployed. `code` is the short code of the project."
+        },
+        {
+          "name": "register",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Adds up to `MAX_BATCH` units. All or nothing: one refused unit cancels the call."
+        },
+        {
+          "name": "update",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Only a unit with nothing sold and no running reservation can change. A stopped unit stays stopped."
+        },
+        {
+          "name": "set_paused",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Stops the whole register: no unit is added, changed, reserved or sold. Releases and refunds (`void_sale`) still work."
+        },
+        {
+          "name": "set_unit_paused",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Stops reservations and sales of one unit."
+        },
+        {
+          "name": "reserve",
+          "auth": "admin",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "release",
+          "auth": "admin",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "record_sale",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Records that `buyer` paid for `count` shares of this unit (1 of 1 for a unit sold whole)."
+        },
+        {
+          "name": "void_sale",
+          "auth": "admin",
+          "writes": true,
+          "doc": "Reverses one sale, for a refund. The sale stays on record and its payment can never be used again."
+        },
+        {
+          "name": "propose_admin",
+          "auth": "admin",
+          "writes": true,
+          "doc": "First step of handing over control. Nothing changes until the new address accepts, so a mistyped address costs nothing."
+        },
+        {
+          "name": "accept_admin",
+          "auth": "caller",
+          "writes": true,
+          "doc": "Second step, signed by the proposed address."
+        },
+        {
+          "name": "cancel_admin",
+          "auth": "admin",
+          "writes": true,
+          "doc": ""
+        },
+        {
+          "name": "admin",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "pending_admin",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "paused",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "version",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "code",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "unit",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "status",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "holding",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "sale",
+          "auth": "none",
+          "writes": false,
+          "doc": ""
+        },
+        {
+          "name": "extend_ttl",
+          "auth": "none",
+          "writes": true,
+          "doc": "Anyone may pay to keep a unit's record from being archived."
+        }
+      ],
+      "anyone": [
+        "extend_ttl"
+      ],
+      "quorum": [],
+      "codeChange": [],
+      "constants": [
+        {
+          "name": "MAX_SHARES",
+          "type": "u32",
+          "value": "1_000_000",
+          "note": ""
+        },
+        {
+          "name": "MAX_CODE_LEN",
+          "type": "u32",
+          "value": "32",
+          "note": ""
+        },
+        {
+          "name": "MAX_HOLD_SECS",
+          "type": "u64",
+          "value": "30 * 24 * 60 * 60",
+          "note": ""
+        },
+        {
+          "name": "MAX_BATCH",
+          "type": "u32",
+          "value": "20",
+          "note": ""
+        },
+        {
+          "name": "VERSION",
+          "type": "u32",
+          "value": "1",
+          "note": ""
+        },
+        {
+          "name": "DAY",
+          "type": "u32",
+          "value": "17_280",
+          "note": "ledgers per day (5 s)"
+        },
+        {
+          "name": "TTL_MIN",
+          "type": "u32",
+          "value": "30 * DAY",
+          "note": ""
+        },
+        {
+          "name": "TTL_MAX",
+          "type": "u32",
+          "value": "365 * DAY",
+          "note": ""
+        }
+      ],
+      "errors": [
+        {
+          "name": "BadConfig",
+          "code": 1
+        },
+        {
+          "name": "BadAmount",
+          "code": 2
+        },
+        {
+          "name": "NotFound",
+          "code": 3
+        },
+        {
+          "name": "Exists",
+          "code": 4
+        },
+        {
+          "name": "SoldOut",
+          "code": 5
+        },
+        {
+          "name": "Reserved",
+          "code": 6
+        },
+        {
+          "name": "InUse",
+          "code": 7
+        },
+        {
+          "name": "NotWhole",
+          "code": 8
+        },
+        {
+          "name": "PaymentUsed",
+          "code": 9
+        },
+        {
+          "name": "BadDeadline",
+          "code": 10
+        },
+        {
+          "name": "Paused",
+          "code": 11
+        },
+        {
+          "name": "NothingPending",
+          "code": 12
+        }
+      ],
+      "keys": [
+        "Admin",
+        "Pending",
+        "Paused",
+        "Code",
+        "Unit(String)",
+        "Holding(String, Address)",
+        "Sale(BytesN<32>)"
+      ]
     }
   ]
 }

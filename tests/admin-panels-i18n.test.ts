@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS, KYC, PAYMENTS, PAYOUTS, TYPE_NAMES, UNIT_PROJECTS, fill, pick, typeLabel } from '@/lib/admin-panels-i18n';
+import { CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS, KYC, PAYMENTS, PAYOUTS, TYPE_NAMES, PCHAIN, UNIT_PROJECTS, fill, pick, typeLabel } from '@/lib/admin-panels-i18n';
 import { dateLocale } from '@/lib/admin-i18n';
 import { fmtDate } from '@/components/admin/admin-ui';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const ARABIC = new RegExp('[' + String.fromCharCode(0x600) + '-' + String.fromCharCode(0x6ff) + ']');
-const DICTS = { PAYMENTS, PAYOUTS, KYC, CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS, UNIT_PROJECTS } as Record<string, Record<string, { ar: string; en: string }>>;
+const DICTS = { PAYMENTS, PAYOUTS, KYC, CARD_ORDERS, COMPLIANCE, DISTRIBUTIONS, UNIT_PROJECTS, PCHAIN } as Record<string, Record<string, { ar: string; en: string }>>;
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 
 describe('fill and pick', () => {

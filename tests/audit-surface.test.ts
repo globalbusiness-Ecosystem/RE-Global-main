@@ -6,8 +6,9 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const CONTRACTS = [
   { name: 'Deal contract', path: 'contracts/deal/src/lib.rs' },
   { name: 'Shares contract', path: 'contracts/shares/src/lib.rs' },
+  { name: 'Project register contract', path: 'contracts/project/src/lib.rs' },
 ].map((c) => ({ ...c, src: read(c.path) }));
-const [deal, shares] = CONTRACTS;
+const [deal, shares, project] = CONTRACTS;
 
 // "name:who:changes" for every entry point, written out by hand. A new function, or a changed way of authorizing one, fails here until a person has looked at it.
 const DEAL = [
@@ -20,6 +21,11 @@ const SHARES = [
   '__constructor:deploy:w', 'name:none:r', 'symbol:none:r', 'decimals:none:r', 'total_supply:none:r', 'balance:none:r', 'params:none:r', 'transfer:caller:w', 'deposit_income:caller:w',
   'claimable:none:r', 'claim:caller:w', 'allow:quorum:w', 'disallow:quorum:w', 'is_allowed:none:r', 'set_paused:quorum:w', 'queue_arbiters:quorum:w', 'cancel_arbiters:quorum:w',
   'apply_arbiters:none:w', 'arbiters:none:r', 'threshold:none:r', 'paused:none:r', 'queued:none:r',
+];
+const PROJECT = [
+  '__constructor:deploy:w', 'register:admin:w', 'update:admin:w', 'set_paused:admin:w', 'set_unit_paused:admin:w', 'reserve:admin:w', 'release:admin:w', 'record_sale:admin:w',
+  'void_sale:admin:w', 'propose_admin:admin:w', 'accept_admin:caller:w', 'cancel_admin:admin:w', 'admin:none:r', 'pending_admin:none:r', 'paused:none:r', 'version:none:r',
+  'code:none:r', 'unit:none:r', 'status:none:r', 'holding:none:r', 'sale:none:r', 'extend_ttl:none:w',
 ];
 const line = (e: { name: string; auth: string; writes: boolean }) => `${e.name}:${e.auth}:${e.writes ? 'w' : 'r'}`;
 
@@ -37,6 +43,7 @@ describe('the document is the code', () => {
 describe('who can call what', () => {
   it('the deal contract has exactly the entry points and the authorization written above', () => { expect(parseEntryPoints(deal.src).map(line)).toEqual(DEAL); });
   it('the shares contract has exactly the entry points and the authorization written above', () => { expect(parseEntryPoints(shares.src).map(line)).toEqual(SHARES); });
+  it('the project register writes only for its admin, except the second step of a handover and keeping a record alive', () => { expect(parseEntryPoints(project.src).map(line)).toEqual(PROJECT); });
   it('every function that needs the arbiter quorum checks it before it changes anything', () => {
     for (const c of CONTRACTS) for (const e of parseEntryPoints(c.src).filter((x) => x.auth === 'quorum')) expect(e.checkBeforeWrites, `${c.name}: ${e.name}`).toBe(true);
   });
@@ -45,7 +52,7 @@ describe('who can call what', () => {
     expect(open(deal)).toEqual(['release', 'expire_dispute', 'cancel', 'claim', 'apply_token', 'apply_arbiters']);
     expect(open(shares)).toEqual(['apply_arbiters']);
   });
-  it('nothing in either contract can change the contract code', () => {
+  it('nothing in any of the contracts can change the contract code', () => {
     for (const c of CONTRACTS) {
       expect(c.src, c.name).not.toContain('update_current_contract_wasm');
       expect(parseEntryPoints(c.src).map((e) => e.name).filter((n) => /upgrade|wasm/.test(n)), c.name).toEqual([]);

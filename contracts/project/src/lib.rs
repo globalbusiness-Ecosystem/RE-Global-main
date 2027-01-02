@@ -2,13 +2,17 @@
 #![allow(deprecated)] // events are published the same way as in the other contracts
 //! RE Global project register: one contract per building project. Every unit has its own record, its own tranche of shares and
 //! its own owner, keyed by its unit code, so recording a sale of one unit can never change another. It holds no money and no
-//! token; the admin address writes what the platform sold. Design: docs/CONTRACT-PROJECT.md. No upgrade function.
+//! token; the admin address writes what the platform sold. The admin can stop the whole register or one unit, and hands control
+//! over in two steps. Design: docs/CONTRACT-PROJECT.md. No upgrade function.
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, symbol_short, Address, BytesN, Env, String};
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, symbol_short, Address, BytesN, Env, String, Symbol, Vec};
 
 pub const MAX_SHARES: u32 = 1_000_000;
 pub const MAX_CODE_LEN: u32 = 32;
 pub const MAX_HOLD_SECS: u64 = 30 * 24 * 60 * 60;
+/// Units in one `register` call. Keeps the call well inside the network's per-transaction write limits.
+pub const MAX_BATCH: u32 = 20;
+pub const VERSION: u32 = 1;
 
 const DAY: u32 = 17_280; // ledgers per day (5 s)
 const TTL_MIN: u32 = 30 * DAY;
@@ -28,6 +32,8 @@ pub enum Error {
     NotWhole = 8,
     PaymentUsed = 9,
     BadDeadline = 10,
+    Paused = 11,
+    NothingPending = 12,
 }
 
 #[contracttype]
@@ -36,6 +42,7 @@ pub enum Status {
     Available,
     Reserved,
     Sold,
+    Paused,
 }
 
 #[contracttype]
@@ -44,11 +51,25 @@ pub struct Unit {
     pub number: u32,
     pub floor: i32,
     pub price: i128,
+    pub currency: Symbol,
     pub shares: u32,
     pub sold: u32,
     pub owner: Option<Address>,
     pub held_by: Option<Address>,
     pub held_until: u64,
+    pub paused: bool,
+}
+
+/// What the admin says about a unit when adding or changing it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnitTerms {
+    pub unit_id: String,
+    pub number: u32,
+    pub floor: i32,
+    pub price: i128,
+    pub currency: Symbol,
+    pub shares: u32,
 }
 
 #[contracttype]
@@ -63,6 +84,8 @@ pub struct Sale {
 #[contracttype]
 enum Key {
     Admin,
+    Pending,
+    Paused,
     Code,
     Unit(String),
     Holding(String, Address),
@@ -113,11 +136,44 @@ fn set_holding(env: &Env, unit_id: &String, who: &Address, count: u32) {
     }
 }
 
-fn check_terms(price: i128, shares: u32) -> Result<(), Error> {
-    if price <= 0 || shares == 0 || shares > MAX_SHARES {
+fn is_paused(env: &Env) -> bool {
+    env.storage().instance().get(&Key::Paused).unwrap_or(false)
+}
+
+fn require_running(env: &Env) -> Result<(), Error> {
+    if is_paused(env) {
+        return Err(Error::Paused);
+    }
+    Ok(())
+}
+
+fn check_terms(t: &UnitTerms) -> Result<(), Error> {
+    if t.unit_id.is_empty() || t.unit_id.len() > MAX_CODE_LEN {
+        return Err(Error::BadConfig);
+    }
+    if t.price <= 0 || t.shares == 0 || t.shares > MAX_SHARES {
         return Err(Error::BadAmount);
     }
     Ok(())
+}
+
+fn fresh(t: &UnitTerms, paused: bool) -> Unit {
+    Unit {
+        number: t.number,
+        floor: t.floor,
+        price: t.price,
+        currency: t.currency.clone(),
+        shares: t.shares,
+        sold: 0,
+        owner: None,
+        held_by: None,
+        held_until: 0,
+        paused,
+    }
+}
+
+fn announce(env: &Env, t: &UnitTerms) {
+    env.events().publish((symbol_short!("unit"), t.unit_id.clone()), (t.number, t.floor, t.price, t.currency.clone(), t.shares));
 }
 
 #[contractimpl]
@@ -132,37 +188,62 @@ impl ProjectRegister {
         Ok(())
     }
 
-    pub fn register(env: Env, unit_id: String, number: u32, floor: i32, price: i128, shares: u32) -> Result<(), Error> {
+    /// Adds up to `MAX_BATCH` units. All or nothing: one refused unit cancels the call.
+    pub fn register(env: Env, units: Vec<UnitTerms>) -> Result<(), Error> {
         require_admin(&env);
-        if unit_id.is_empty() || unit_id.len() > MAX_CODE_LEN {
+        require_running(&env)?;
+        if units.is_empty() || units.len() > MAX_BATCH {
             return Err(Error::BadConfig);
         }
-        check_terms(price, shares)?;
-        if env.storage().persistent().has(&Key::Unit(unit_id.clone())) {
-            return Err(Error::Exists);
+        for t in units.iter() {
+            check_terms(&t)?;
+            if env.storage().persistent().has(&Key::Unit(t.unit_id.clone())) {
+                return Err(Error::Exists);
+            }
+            save(&env, &t.unit_id, &fresh(&t, false));
+            announce(&env, &t);
         }
-        save(&env, &unit_id, &Unit { number, floor, price, shares, sold: 0, owner: None, held_by: None, held_until: 0 });
-        env.events().publish((symbol_short!("unit"), unit_id), (number, floor, price, shares));
         Ok(())
     }
 
-    /// Only a unit with nothing sold and no running reservation can change.
-    pub fn update(env: Env, unit_id: String, number: u32, floor: i32, price: i128, shares: u32) -> Result<(), Error> {
+    /// Only a unit with nothing sold and no running reservation can change. A stopped unit stays stopped.
+    pub fn update(env: Env, terms: UnitTerms) -> Result<(), Error> {
         require_admin(&env);
-        check_terms(price, shares)?;
-        let u = load(&env, &unit_id)?;
+        require_running(&env)?;
+        check_terms(&terms)?;
+        let u = load(&env, &terms.unit_id)?;
         if u.sold > 0 || held(&env, &u) {
             return Err(Error::InUse);
         }
-        save(&env, &unit_id, &Unit { number, floor, price, shares, sold: 0, owner: None, held_by: None, held_until: 0 });
-        env.events().publish((symbol_short!("unit"), unit_id), (number, floor, price, shares));
+        save(&env, &terms.unit_id, &fresh(&terms, u.paused));
+        announce(&env, &terms);
         Ok(())
     }
 
-    /// Locks a whole unit for one buyer until `until` (ledger time).
-    pub fn reserve(env: Env, unit_id: String, buyer: Address, until: u64) -> Result<(), Error> {
+    /// Stops the whole register: no unit is added, changed, reserved or sold. Releases and refunds (`void_sale`) still work.
+    pub fn set_paused(env: Env, paused: bool) {
+        require_admin(&env);
+        env.storage().instance().set(&Key::Paused, &paused);
+        env.events().publish((symbol_short!("paused"),), paused);
+    }
+
+    /// Stops reservations and sales of one unit.
+    pub fn set_unit_paused(env: Env, unit_id: String, paused: bool) -> Result<(), Error> {
         require_admin(&env);
         let mut u = load(&env, &unit_id)?;
+        u.paused = paused;
+        save(&env, &unit_id, &u);
+        env.events().publish((symbol_short!("paused"), unit_id), paused);
+        Ok(())
+    }
+
+    pub fn reserve(env: Env, unit_id: String, buyer: Address, until: u64) -> Result<(), Error> {
+        require_admin(&env);
+        require_running(&env)?;
+        let mut u = load(&env, &unit_id)?;
+        if u.paused {
+            return Err(Error::Paused);
+        }
         if u.shares != 1 {
             return Err(Error::NotWhole);
         }
@@ -196,11 +277,15 @@ impl ProjectRegister {
     /// Records that `buyer` paid for `count` shares of this unit (1 of 1 for a unit sold whole).
     pub fn record_sale(env: Env, unit_id: String, buyer: Address, count: u32, payment: BytesN<32>) -> Result<(), Error> {
         require_admin(&env);
+        require_running(&env)?;
         let sale_key = Key::Sale(payment);
         if env.storage().persistent().has(&sale_key) {
             return Err(Error::PaymentUsed);
         }
         let mut u = load(&env, &unit_id)?;
+        if u.paused {
+            return Err(Error::Paused);
+        }
         if count == 0 {
             return Err(Error::BadAmount);
         }
@@ -248,15 +333,44 @@ impl ProjectRegister {
         Ok(())
     }
 
-    pub fn set_admin(env: Env, new_admin: Address) {
+    /// First step of handing over control. Nothing changes until the new address accepts, so a mistyped address costs nothing.
+    pub fn propose_admin(env: Env, new_admin: Address) {
         require_admin(&env);
-        new_admin.require_auth();
-        env.storage().instance().set(&Key::Admin, &new_admin);
-        env.events().publish((symbol_short!("admin"),), new_admin);
+        env.storage().instance().set(&Key::Pending, &new_admin);
+        env.events().publish((symbol_short!("proposed"),), new_admin);
+    }
+
+    /// Second step, signed by the proposed address.
+    pub fn accept_admin(env: Env) -> Result<(), Error> {
+        let next: Address = env.storage().instance().get(&Key::Pending).ok_or(Error::NothingPending)?;
+        next.require_auth();
+        env.storage().instance().set(&Key::Admin, &next);
+        env.storage().instance().remove(&Key::Pending);
+        env.storage().instance().extend_ttl(TTL_MIN, TTL_MAX);
+        env.events().publish((symbol_short!("admin"),), next);
+        Ok(())
+    }
+
+    pub fn cancel_admin(env: Env) -> Result<(), Error> {
+        require_admin(&env);
+        if !env.storage().instance().has(&Key::Pending) {
+            return Err(Error::NothingPending);
+        }
+        env.storage().instance().remove(&Key::Pending);
+        Ok(())
     }
 
     pub fn admin(env: Env) -> Address {
         admin_of(&env)
+    }
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&Key::Pending)
+    }
+    pub fn paused(env: Env) -> bool {
+        is_paused(&env)
+    }
+    pub fn version(_env: Env) -> u32 {
+        VERSION
     }
     pub fn code(env: Env) -> String {
         env.storage().instance().get(&Key::Code).unwrap()
@@ -268,6 +382,8 @@ impl ProjectRegister {
         let u = load(&env, &unit_id)?;
         Ok(if u.sold >= u.shares {
             Status::Sold
+        } else if u.paused || is_paused(&env) {
+            Status::Paused
         } else if held(&env, &u) {
             Status::Reserved
         } else {

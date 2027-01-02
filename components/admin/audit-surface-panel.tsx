@@ -7,9 +7,9 @@ import { useLabels } from './admin-lang';
 import { AUDS } from '@/lib/admin-panels-i18n';
 
 type Key = keyof typeof AUDS & string;
-const TONE: Record<Auth, 'gray' | 'gold' | 'blue' | 'green'> = { none: 'gold', conditional: 'gold', caller: 'blue', quorum: 'green', deploy: 'gray' };
+const TONE: Record<Auth, 'gray' | 'gold' | 'blue' | 'green'> = { none: 'gold', conditional: 'gold', caller: 'blue', admin: 'blue', quorum: 'green', deploy: 'gray' };
 
-// The two contracts that hold money or shares, as an outside auditor wants to read them: who may call what. It only shows data that was
+// The contracts that hold money or shares, and the project register, as an outside auditor wants to read them: who may call what. It only shows data that was
 // written from the Rust source when the app was built. Nothing is read from the network and nothing is sent.
 export default function AuditSurfacePanel() {
   const { t } = useLabels(AUDS);
