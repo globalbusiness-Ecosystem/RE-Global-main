@@ -9,13 +9,16 @@ import { PCHAIN, WLT } from '@/lib/admin-panels-i18n';
 import { formatMoney, formatNumber } from '@/lib/format';
 import { signEnvelope } from '@/lib/wallet-adapter';
 import { walletApi } from '@/lib/wallet-store';
-import { MAX_BATCH, type Op, type UnitState } from '@/lib/project-contract';
+import { MAX_BATCH, type Op, type SaleState, type UnitState } from '@/lib/project-contract';
 
 const API = '/api/admin/project-contract';
 const PAGE = 20;
 type Key = keyof typeof PCHAIN & string;
 type Unit = { unitId: string; price: number; currency: string; shares: number; soldOnPlatform: boolean; state: UnitState; chain: { sold: number; held: boolean; paused: boolean } | null };
 type View = { wasmHash: string; contract: { contractId: string } | null; chain: { read: 'ok' | 'not_found' | 'unreachable'; admin: string; pending: string; paused: boolean } | null; units: Unit[] };
+type Sale = { paymentId: string; unitId: string; username: string; count: number; amount: number; resold: boolean; state: SaleState; unitMissing: boolean };
+type Sales = { read: 'ok' | 'not_found' | 'unreachable'; sales: Sale[] };
+const ORDER: SaleState[] = ['to_void', 'pending', 'recorded', 'voided'];
 type Built = { ok: true; hash: string; xdr: string; fee: string } | { ok: false; error: string; contractError?: string | null };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -35,6 +38,8 @@ export default function ProjectContractsPanel({ onUnauthorized }: { onUnauthoriz
   const [to, setTo] = useState('');
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const [sales, setSales] = useState<Sales | null>(null);
+  const [shownSales, setShownSales] = useState(PAGE);
 
   const fail = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) return onUnauthorized();
@@ -54,8 +59,11 @@ export default function ProjectContractsPanel({ onUnauthorized }: { onUnauthoriz
     adminApi<View>(`${API}?projectId=${encodeURIComponent(projectId)}`)
       .then((d) => { setView(d); setError(''); })
       .catch((e) => (e instanceof UnauthorizedError ? onUnauthorized() : setError(e.message)));
+    adminApi<Sales>(`${API}?projectId=${encodeURIComponent(projectId)}&view=sales`)
+      .then(setSales)
+      .catch((e) => (e instanceof UnauthorizedError ? onUnauthorized() : setError(e.message)));
   }, [projectId, onUnauthorized]);
-  useEffect(() => { setView(null); setShown(PAGE); load(); }, [load]);
+  useEffect(() => { setView(null); setSales(null); setShown(PAGE); setShownSales(PAGE); load(); }, [load]);
 
   /** Build, sign in the wallet, send, then wait for the network's answer. */
   const run = async (op: Op, what: string, extra: Record<string, unknown> = {}, danger = false) => {
@@ -98,6 +106,8 @@ export default function ProjectContractsPanel({ onUnauthorized }: { onUnauthoriz
   const missing = view?.units.filter((u) => u.state === 'missing') ?? [];
   const s = q.trim().toLowerCase();
   const list = (view?.units ?? []).filter((u) => !s || u.unitId.toLowerCase().includes(s));
+  const bought = [...(sales?.sales ?? [])].sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state));
+  const waiting = bought.filter((x) => x.state === 'pending' || x.state === 'to_void').length;
 
   return (
     <>
@@ -165,6 +175,33 @@ export default function ProjectContractsPanel({ onUnauthorized }: { onUnauthoriz
 
           {live && (
             <>
+              <Card title={t('sales', { n: formatNumber(waiting, lang) })}>
+                <p className="text-xs text-muted-foreground">{t('salesHelp')}</p>
+                {!sales && <Empty>{t('loading')}</Empty>}
+                {sales && sales.read !== 'ok' && <p className="mt-1 text-xs text-red-300">{t('unreachable')}</p>}
+                {sales?.read === 'ok' && bought.length === 0 && <Empty>{t('noSales')}</Empty>}
+                {bought.slice(0, shownSales).map((x) => (
+                  <div key={x.paymentId} className="mt-2 border-t border-border pt-2">
+                    <p className="text-xs font-bold text-foreground" dir="ltr">{x.unitId} · @{x.username}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatMoney(x.amount, 'Pi', lang)}
+                      {x.count > 1 && ` · ${t('shareCount', { s: formatNumber(x.count, lang) })}`}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <Badge tone={x.state === 'recorded' ? 'green' : x.state === 'pending' ? 'gold' : x.state === 'to_void' ? 'red' : 'gray'}>{t(`s_${x.state}`)}</Badge>
+                      {x.resold && <Badge tone="blue">{t('resold')}</Badge>}
+                      {x.state === 'pending' && x.unitMissing && <Badge tone="gray">{t('registerFirst')}</Badge>}
+                      {x.state === 'pending' && !x.unitMissing && (
+                        <Btn small disabled={busy || !isAdmin || chain.paused} onClick={() => run('record_sale', t('opRecord', { u: x.unitId }), { paymentId: x.paymentId })}>{t('opRecordShort')}</Btn>
+                      )}
+                      {(x.state === 'to_void' || x.state === 'recorded') && (
+                        <Btn small kind={x.state === 'to_void' ? 'danger' : 'ghost'} disabled={busy || !isAdmin} onClick={() => run('void_sale', t('opVoid', { u: x.unitId }), { paymentId: x.paymentId }, true)}>{t('opVoidShort')}</Btn>
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {bought.length > shownSales && <div className="mt-2 text-center"><Btn small kind="ghost" onClick={() => setShownSales(shownSales + PAGE)}>{t('more', { n: bought.length - shownSales })}</Btn></div>}
+              </Card>
               <Card title={t('units', { n: formatNumber(view.units.length, lang), m: formatNumber(missing.length, lang) })}>
                 {missing.length > 0 && (
                   <Btn small disabled={busy || !isAdmin || chain.paused} onClick={() => run('register', t('opRegister', { n: Math.min(missing.length, MAX_BATCH) }), { unitIds: missing.slice(0, MAX_BATCH).map((u) => u.unitId) })}>

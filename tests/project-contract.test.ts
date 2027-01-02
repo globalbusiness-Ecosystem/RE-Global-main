@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Account, Keypair, Networks, Operation, TransactionBuilder, scValToNative } from '@stellar/stellar-sdk';
-import { MAX_BATCH, MAX_SHARES, MAX_CODE_LEN, chainPrice, projectErrorName, readWasm, termsOf, unitState, type ChainUnit } from '@/lib/project-contract';
+import { MAX_BATCH, MAX_SHARES, MAX_CODE_LEN, chainPrice, projectErrorName, readWasm, saleState, termsOf, unitState, type ChainUnit } from '@/lib/project-contract';
 
 const db = vi.hoisted(() => {
   const data = new Map<string, Record<string, unknown>>();
@@ -60,6 +60,25 @@ describe('a unit on chain', () => {
     expect(src).toContain(`MAX_CODE_LEN: u32 = ${MAX_CODE_LEN};`);
     expect(MAX_SHARES).toBe(1_000_000);
     for (const m of src.match(/pub enum Error \{([^}]*)\}/)![1].matchAll(/(\w+) = (\d+),/g)) expect(projectErrorName(`Error(Contract, #${m[2]})`)).toBe(m[1]);
+  });
+});
+
+describe('a purchase', () => {
+  const live = { unitId: 'MALL-F1-U002', count: 1, void: false };
+  it('waits until the chain has it, whatever happened to earlier transactions', () => {
+    expect(saleState('confirmed', undefined)).toBe('pending');
+    expect(saleState('confirmed', live)).toBe('recorded');
+  });
+  it('is voided after a cancellation, and one never owned is left alone', () => {
+    expect(saleState('cancelled', live)).toBe('to_void');
+    expect(saleState('cancelled', { ...live, void: true })).toBe('voided');
+    expect(saleState('cancelled', undefined)).toBeNull();
+    expect(saleState('review', undefined)).toBeNull();
+  });
+  it('never slows or breaks the payment itself', () => {
+    for (const f of ['lib/purchase-record.ts', 'app/api/payments/approve/route.ts', 'app/api/payments/complete/route.ts', 'app/api/contracts/sign/route.ts']) {
+      expect(readFileSync(f, 'utf8'), f).not.toContain('project-contract');
+    }
   });
 });
 
